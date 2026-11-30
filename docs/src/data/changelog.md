@@ -1,4 +1,4 @@
-# 17.0.0 (344)
+# 17.0.0 (345)
 
 **New:**
 
@@ -44,6 +44,7 @@
 
 **Fixed:**
 
+- Connect: RocketSim no longer adds CoreUI "No theme registered" errors and similar image messages to your app's Xcode console. It now reads the app icon directly from your app bundle, and only once.
 - CLI: `rocketsim interact type` works again on Simulators whose first keyboard is the US English hardware keyboard, instead of refusing to type.
 - CLI: `rocketsim video record` with the plain style now rotates landscape and mid-recording-rotation recordings correctly, and no longer leaves temporary files behind.
 - Network conditions: RocketSim's network filter only accepts commands from RocketSim, and releases the filtered apps when RocketSim quits.
