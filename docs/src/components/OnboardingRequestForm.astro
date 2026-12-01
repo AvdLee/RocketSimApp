@@ -267,12 +267,19 @@ const trialAction = `${teamsUrl}/api/signup/trial?utm_source=website&utm_medium=
     // Creates the Teams trial through the same LicenseKit endpoint as the
     // /for-teams form. Returns the error to show, or null when the booker has
     // a trial (new, or an existing license) and the request can continue.
+    type TrialResult =
+      | { error: { type: string; message: string } }
+      | { error: null; created: boolean };
+
     const startTrial = async (
       props: Record<string, string>,
-    ): Promise<{ type: string; message: string } | null> => {
-      const unknownError = {
-        type: "composite",
-        message: "We couldn't start your trial. Please try again.",
+      trialData: FormData,
+    ): Promise<TrialResult> => {
+      const unknownError: TrialResult = {
+        error: {
+          type: "composite",
+          message: "We couldn't start your trial. Please try again.",
+        },
       };
       const trackFailure = (status: number, type: string) => {
         track("Onboarding Request Failed", {
@@ -287,7 +294,7 @@ const trialAction = `${teamsUrl}/api/signup/trial?utm_source=website&utm_medium=
         const response = await fetch(form.action, {
           method: "POST",
           headers: { Accept: "application/json" },
-          body: new FormData(form),
+          body: trialData,
         });
         const payload: unknown = await response.json();
 
@@ -297,7 +304,7 @@ const trialAction = `${teamsUrl}/api/signup/trial?utm_source=website&utm_medium=
         }
         if ("error" in payload) {
           trackFailure(response.status, payload.error.type);
-          return payload.error;
+          return { error: payload.error };
         }
         if (!response.ok) {
           trackFailure(response.status, "unknown");
@@ -306,10 +313,11 @@ const trialAction = `${teamsUrl}/api/signup/trial?utm_source=website&utm_medium=
 
         // A new trial and an existing license both count: the booker still
         // wants an onboarding. The trial redirect itself is ignored.
-        if (redirectOutcome(payload.redirectUrl) !== "created") {
+        const created = redirectOutcome(payload.redirectUrl) === "created";
+        if (!created) {
           track("Onboarding Request Trial Existing", props);
         }
-        return null;
+        return { error: null, created };
       } catch {
         trackFailure(0, "upstream");
         return unknownError;
@@ -321,14 +329,15 @@ const trialAction = `${teamsUrl}/api/signup/trial?utm_source=website&utm_medium=
     // page offers the Calendly link directly.
     const subscribeToKit = async (
       props: Record<string, string>,
+      submitted: { email: string; name: string; teamSize: string },
     ): Promise<void> => {
       const kitUrl = form.dataset.kitUrl;
       if (!kitUrl) return;
 
       const body = new FormData();
-      body.set("email_address", fieldValue("email"));
-      body.set("first_name", fieldValue("full_name").split(/\s+/)[0] ?? "");
-      body.set("fields[trial_team_size]", fieldValue("trial_team_size"));
+      body.set("email_address", submitted.email);
+      body.set("first_name", submitted.name.split(/\s+/)[0] ?? "");
+      body.set("fields[trial_team_size]", submitted.teamSize);
 
       try {
         const response = await fetch(kitUrl, {
@@ -372,7 +381,15 @@ const trialAction = `${teamsUrl}/api/signup/trial?utm_source=website&utm_medium=
       isSubmitting = true;
       clearErrors();
 
+      // Capture the values once, so edits made while requests are pending
+      // can't make the trial and the booking email diverge.
       const wantsTrial = isTrialOn();
+      const trialData = new FormData(form);
+      const submitted = {
+        email: fieldValue("email"),
+        name: fieldValue("full_name"),
+        teamSize: fieldValue("trial_team_size"),
+      };
       const props = {
         ...baseProps,
         trial: wantsTrial ? "yes" : "no",
@@ -393,22 +410,26 @@ const trialAction = `${teamsUrl}/api/signup/trial?utm_source=website&utm_medium=
       let isRedirecting = false;
 
       try {
+        // "1" only when a new trial was created, "existing" for a booker who
+        // already has a license, "0" when they didn't ask for a trial.
+        let trialParam = "0";
         if (wantsTrial) {
-          const trialError = await startTrial(props);
-          if (trialError) {
-            showError(trialError.type, trialError.message);
+          const trial = await startTrial(props, trialData);
+          if (trial.error) {
+            showError(trial.error.type, trial.error.message);
             return;
           }
+          trialParam = trial.created ? "1" : "existing";
         }
 
-        await subscribeToKit(props);
+        await subscribeToKit(props, submitted);
         track("Onboarding Request Succeeded", props);
 
         // Keep the form disabled while the browser navigates away, so the
         // request can't be submitted twice.
         isRedirecting = true;
         window.location.assign(
-          `/book-onboarding/thank-you/?trial=${wantsTrial ? "1" : "0"}`,
+          `/book-onboarding/thank-you/?trial=${trialParam}`,
         );
       } finally {
         if (!isRedirecting) {
