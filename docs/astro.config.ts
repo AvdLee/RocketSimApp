@@ -157,6 +157,8 @@ export default defineConfig({
           "https://www.rocketsim.app/claim-offer",
           "https://www.rocketsim.app/emails-notify",
           "https://www.rocketsim.app/signup/trial/thank-you",
+          "https://www.rocketsim.app/book-onboarding",
+          "https://www.rocketsim.app/book-onboarding/thank-you",
           "https://www.rocketsim.app/404",
           "https://www.rocketsim.app/docs/404",
           // Redirects to `/`, where the homepage it previewed now lives.

@@ -1,144 +1,9 @@
 ---
+import "@/styles/trial-form.css";
 import { teamsUrl } from "@/lib/utils/teamsUrl";
 
 const trialAction = `${teamsUrl}/api/signup/trial?utm_source=website&utm_medium=website&utm_content=for_teams_hero_form`;
 ---
-
-<style>
-  .trial-card {
-    width: 100%;
-    padding: 1.5rem;
-
-    background: #101010;
-    border: 0.0625rem solid rgb(255 255 255 / 12%);
-    border-radius: 1rem;
-  }
-
-  .trial-card__eyebrow {
-    margin: 0 0 0.375rem;
-
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--primary-color);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .trial-card h2 {
-    margin: 0;
-
-    font-size: 1.375rem;
-    font-weight: 600;
-    color: #fff;
-  }
-
-  .trial-card__intro {
-    margin: 0.5rem 0 1.25rem;
-
-    font-size: 0.875rem;
-    color: var(--text-color);
-  }
-
-  .trial-form {
-    display: grid;
-    gap: 0.875rem;
-  }
-
-  .trial-form__field {
-    display: grid;
-    gap: 0.375rem;
-  }
-
-  .trial-form label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--text-color-light);
-  }
-
-  .trial-form input {
-    width: 100%;
-    padding: 0.75rem 0.875rem;
-
-    font: inherit;
-    color: #fff;
-
-    background: #050505;
-    border: 0.0625rem solid rgb(255 255 255 / 18%);
-    border-radius: 0.5rem;
-  }
-
-  .trial-form input::placeholder {
-    color: #777;
-  }
-
-  .trial-form input:focus-visible {
-    border-color: var(--primary-color);
-    outline: 0.0625rem solid var(--ring);
-    outline-offset: 0.0625rem;
-  }
-
-  .trial-form input[aria-invalid="true"] {
-    border-color: #ff7b7b;
-  }
-
-  .trial-form__error {
-    margin: 0;
-
-    font-size: 0.75rem;
-    color: #ff9b9b;
-    line-height: 1.4;
-  }
-
-  .trial-form__submit {
-    width: 100%;
-    margin-top: 0.25rem;
-    border: 0;
-    cursor: pointer;
-  }
-
-  .trial-form__submit:disabled {
-    cursor: wait;
-    opacity: 0.7;
-  }
-
-  .trial-form__trust {
-    margin: 0;
-
-    font-size: 0.75rem;
-    color: #888;
-    line-height: 1.5;
-    text-align: center;
-  }
-
-  .trial-form__proof {
-    margin: 1rem 0 0;
-
-    font-size: 0.8125rem;
-    color: var(--text-color-light);
-    line-height: 1.5;
-    text-align: center;
-  }
-
-  .trial-form__pricing {
-    display: block;
-    margin-top: 1rem;
-
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--primary-color);
-    text-align: center;
-    text-decoration: none;
-  }
-
-  .trial-form__pricing:hover {
-    text-decoration: underline;
-  }
-
-  .trial-form__pricing:focus-visible {
-    border-radius: 0.25rem;
-    outline: 0.125rem solid var(--ring);
-  }
-</style>
 
 <div class="trial-card">
   <p class="trial-card__eyebrow">14-day free trial</p>
@@ -236,49 +101,12 @@ const trialAction = `${teamsUrl}/api/signup/trial?utm_source=website&utm_medium=
 </div>
 
 <script>
-  type TrialErrorType =
-    | "email"
-    | "business_email"
-    | "full_name"
-    | "trial_team_size"
-    | "composite";
-
-  type TrialError = {
-    type: TrialErrorType;
-    message: string;
-  };
-
-  // Response contract of the LicenseKit /api/signup/trial endpoint. Keep in
-  // sync with TrialApiResponse in LicenseKit's api.signup.trial route.
-  type TrialResponse = { error: TrialError } | { redirectUrl: string };
-
-  declare global {
-    interface Window {
-      plausible?: (
-        eventName: string,
-        options?: { props?: Record<string, string> },
-      ) => void;
-    }
-  }
-
-  const isTrialResponse = (payload: unknown): payload is TrialResponse => {
-    if (typeof payload !== "object" || payload === null) return false;
-    if ("redirectUrl" in payload) {
-      return typeof payload.redirectUrl === "string";
-    }
-    if ("error" in payload) {
-      const error = payload.error;
-      return (
-        typeof error === "object" &&
-        error !== null &&
-        "type" in error &&
-        typeof error.type === "string" &&
-        "message" in error &&
-        typeof error.message === "string"
-      );
-    }
-    return false;
-  };
+  import {
+    failureType,
+    isTrialResponse,
+    redirectOutcome,
+    teamSizeBucket,
+  } from "@/lib/teamsTrial";
 
   const teamsTrialFormInit = () => {
     const form = document.querySelector("[data-teams-trial-form]");
@@ -374,45 +202,6 @@ const trialAction = `${teamsUrl}/api/signup/trial?utm_source=website&utm_medium=
       true,
     );
 
-    const failureType = (status: number, type: string): string => {
-      if (
-        type === "business_email" ||
-        type === "upstream" ||
-        type === "origin"
-      ) {
-        return type;
-      }
-      if (
-        type === "email" ||
-        type === "full_name" ||
-        type === "trial_team_size"
-      ) {
-        return "validation";
-      }
-      if (status === 403) return "origin";
-      if (status >= 500) return "upstream";
-      return "unknown";
-    };
-
-    const redirectOutcome = (
-      redirectUrl: string,
-    ): "created" | "existing_license" | "other" => {
-      let parsed: URL;
-      try {
-        parsed = new URL(redirectUrl);
-      } catch {
-        return "other";
-      }
-      if (parsed.pathname.includes("/signup/trial/thank-you")) return "created";
-      if (
-        parsed.pathname.includes("/login") ||
-        parsed.searchParams.get("error") === "license_already_exists"
-      ) {
-        return "existing_license";
-      }
-      return "other";
-    };
-
     let isSubmitting = false;
 
     form.addEventListener("submit", async (event) => {
@@ -426,20 +215,10 @@ const trialAction = `${teamsUrl}/api/signup/trial?utm_source=website&utm_medium=
         teamSizeInput instanceof HTMLInputElement
           ? Number(teamSizeInput.value)
           : 0;
-      const teamSizeBucket =
-        teamSize <= 5
-          ? "1-5"
-          : teamSize <= 10
-            ? "6-10"
-            : teamSize <= 25
-              ? "11-25"
-              : teamSize <= 50
-                ? "26-50"
-                : "51+";
       // Attempt only. Outcome events below are the decision-grade results.
       const props = {
         ...baseProps,
-        team_size: teamSizeBucket,
+        team_size: teamSizeBucket(teamSize),
         signup_surface: "inline_hero",
       };
 
