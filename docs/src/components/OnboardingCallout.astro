@@ -1,0 +1,140 @@
+---
+interface Props {
+  // Where the callout sits, reported with the click so Plausible can tell the
+  // placements apart. See ANALYTICS.md.
+  surface: string;
+  placement: string;
+  eyebrow?: string;
+  title: string;
+  text: string;
+  label?: string;
+}
+
+const {
+  surface,
+  placement,
+  eyebrow = "Free personal onboarding",
+  title,
+  text,
+  label = "Book your free onboarding",
+} = Astro.props;
+---
+
+<div class="onboarding-callout">
+  <div class="onboarding-callout__copy">
+    <p class="onboarding-callout__eyebrow">{eyebrow}</p>
+    <h2 class="onboarding-callout__title">{title}</h2>
+    <p class="onboarding-callout__text">{text}</p>
+    <div class="onboarding-callout__author">
+      <img
+        src="/images/author-image-antoine.jpg"
+        alt="Antoine van der Lee"
+        width="56"
+        height="56"
+        loading="lazy"
+      />
+      <p>
+        <strong>Antoine van der Lee</strong>
+        <span
+          >Creator of RocketSim. Author of SwiftLee and SwiftLee Weekly.</span
+        >
+      </p>
+    </div>
+  </div>
+  <div class="onboarding-callout__action">
+    <a
+      href="/book-onboarding/"
+      class={`btn btn-primary plausible-event-name=CTA:+Onboarding+-+Book plausible-event-surface=${surface} plausible-event-placement=${placement} plausible-event-format=button`}
+    >
+      {label}
+    </a>
+    <p>No credit card required</p>
+  </div>
+</div>
+
+<style>
+  .onboarding-callout {
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+    padding: 2.5rem 2rem;
+    background: #1d1d1f;
+    border-radius: 1.5rem;
+  }
+
+  .onboarding-callout__eyebrow {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    color: var(--primary-color, #0093ff);
+  }
+
+  .onboarding-callout__title {
+    max-width: 34rem;
+    margin: 0.75rem 0 0;
+    font-size: clamp(1.75rem, 3.2vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.2;
+    color: #fff;
+    text-wrap: balance;
+  }
+
+  .onboarding-callout__text {
+    max-width: 36rem;
+    margin: 1rem 0 0;
+    line-height: 1.6;
+    color: var(--text-color);
+  }
+
+  .onboarding-callout__author {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin-top: 1.75rem;
+  }
+
+  .onboarding-callout__author img {
+    width: 3.5rem;
+    height: 3.5rem;
+    object-fit: cover;
+    border: 0.0625rem solid rgb(255 255 255 / 18%);
+    border-radius: 50%;
+  }
+
+  .onboarding-callout__author p {
+    display: grid;
+    gap: 0.125rem;
+    margin: 0;
+  }
+
+  .onboarding-callout__author strong {
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .onboarding-callout__author span {
+    font-size: 0.875rem;
+    color: var(--text-color);
+  }
+
+  .onboarding-callout__action {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: center;
+  }
+
+  .onboarding-callout__action p {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-color);
+  }
+
+  @media (min-width: 800px) {
+    .onboarding-callout {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 3.5rem;
+      padding: 3rem 3.5rem;
+    }
+  }
+</style>

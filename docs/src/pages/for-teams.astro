@@ -7,6 +7,7 @@ import { teamsTrialUrl } from "@/lib/utils/teamsUrl";
 import InsightMarquee from "../components/insights/InsightMarquee.astro";
 import RepresentativeDataNote from "../components/insights/RepresentativeDataNote.astro";
 import InsightShowcaseCard from "../components/insights/InsightShowcaseCard.astro";
+import OnboardingCallout from "../components/OnboardingCallout.astro";
 import TeamsTrialForm from "../components/TeamsTrialForm.astro";
 import OnlineTeamManager from "../old/components/OnlineTeamManager.astro";
 import TrustedBrands from "@/partials/TrustedBrands.astro";
@@ -252,6 +253,17 @@ const structuredData = {
           </a>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="section-sm" aria-label="Free personal onboarding">
+    <div class="container">
+      <OnboardingCallout
+        surface="for-teams"
+        placement="for-teams-onboarding"
+        title="Let me onboard your team to RocketSim personally"
+        text="In one live call, I show your iOS developers how to get the most out of RocketSim, from agentic development to the hidden features, and answer your questions directly. It is free, with or without a trial."
+      />
     </div>
   </section>
 

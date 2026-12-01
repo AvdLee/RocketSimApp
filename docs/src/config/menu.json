@@ -35,6 +35,10 @@
       "url": "/docs/support/faq/"
     },
     {
+      "name": "Book an onboarding",
+      "url": "/book-onboarding/"
+    },
+    {
       "name": "Email",
       "url": "mailto:support@rocketsim.app"
     }

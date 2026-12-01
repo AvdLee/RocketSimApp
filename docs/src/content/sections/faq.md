@@ -15,6 +15,9 @@ list:
     question: "Can I invite my whole team during the Teams trial?"
     answer: "Yes, you can invite your entire team. Simply specify your team size when starting the trial, and you'll receive the corresponding number of seats."
   - enable: true
+    question: "Can we get help getting started?"
+    answer: "Yes. Every team can book a free personal onboarding with Antoine, the creator of RocketSim. In one live call he shows your developers the features, agentic development, and hidden workflows, and answers your questions. **[Book your free onboarding](/book-onboarding/).**"
+  - enable: true
     question: "What happens when my trial is over?"
     answer: "You will have the option to convert to a paying plan or you'll lose access to RocketSim Pro features and team build insights."
   - enable: true
