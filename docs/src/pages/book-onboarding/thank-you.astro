@@ -1,0 +1,107 @@
+---
+import config from "@/config/config.json";
+import Base from "@/layouts/Base.astro";
+import { onboardingCalendlyUrl } from "@/lib/utils/onboardingUrl";
+
+const {
+  site: { base_url },
+} = config;
+
+const seo = {
+  title: "Book your onboarding - RocketSim",
+  description: "Pick a time for your RocketSim onboarding call.",
+  canonical: `${base_url}/book-onboarding/thank-you`,
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+---
+
+<Base seo={seo}>
+  <section class="thank-you">
+    <div class="container">
+      <h1>Pick a time for your onboarding with me</h1>
+      <p class="thank-you__text">
+        Thanks for your request. Book a time that suits you now, or use the link
+        in the email I just sent.
+      </p>
+      <p class="thank-you__text" data-trial-only hidden>
+        Your 14-day RocketSim trial is ready too. Open the invitation email to
+        set your password and connect your first developer.
+      </p>
+      <div class="thank-you__actions">
+        <a class="btn btn-primary" href={onboardingCalendlyUrl}>
+          Book your onboarding
+        </a>
+        <a class="btn btn-secondary" href="/docs/getting-started/onboarding/">
+          Read the setup guide
+        </a>
+      </div>
+      <p class="thank-you__footnote">
+        No email yet? Check your spam folder or <a
+          href="mailto:support@rocketsim.app">contact support</a
+        >.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .thank-you {
+    padding: 10rem 0 8rem;
+    text-align: center;
+  }
+
+  h1 {
+    max-width: 40rem;
+    margin: 0 auto 1.5rem;
+    font-size: clamp(2.25rem, 5vw, 3.5rem);
+    font-weight: 650;
+    color: #fff;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  .thank-you__text {
+    max-width: 36rem;
+    margin: 0 auto 1rem;
+    font-size: 1.125rem;
+    color: var(--text-color);
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+
+  .thank-you__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 2.5rem;
+  }
+
+  .thank-you__footnote {
+    margin: 2rem 0 0;
+    font-size: 0.875rem;
+    color: var(--text-color);
+  }
+
+  .thank-you__footnote a {
+    text-decoration: underline;
+  }
+</style>
+
+<script>
+  const showTrialNote = () => {
+    const hasTrial =
+      new URLSearchParams(window.location.search).get("trial") === "1";
+    document
+      .querySelectorAll<HTMLElement>("[data-trial-only]")
+      .forEach((element) => {
+        element.hidden = !hasTrial;
+      });
+  };
+
+  document.addEventListener("astro:page-load", showTrialNote);
+</script>

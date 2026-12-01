@@ -89,6 +89,28 @@ replaces the hero's "Explore features" link. It stops at launch.
   somewhere other than the thank-you page, including existing-license login
   recovery. Property: `reason` (`existing_license`, `other`).
 
+## Onboarding request form events
+
+The form on `/book-onboarding/` (`surface=book-onboarding`,
+`placement=book-onboarding-hero`) creates a Teams trial through the same
+endpoint as `/for-teams/` when its trial toggle is on, then subscribes the
+booker to a Kit form that triggers the Calendly email. It does not fire the
+`Teams Trial Signup *` events, so onboarding requests stay separate from
+regular trial signups.
+
+- `Onboarding Request Form Started` fires once when a visitor first interacts
+  with the form.
+- `Onboarding Request Submitted` is a submit attempt. Properties: `trial`
+  (`yes`, `no`) and `team_size` (bucketed).
+- `Onboarding Request Trial Existing` fires when the trial step finds an
+  existing license for the email. The request continues.
+- `Onboarding Request Succeeded` fires before the redirect to the thank-you
+  page. A failed Kit subscription does not block it; check
+  `Onboarding Request Failed` with `step=kit` for those.
+- `Onboarding Request Failed` fires when the trial step (`step=trial`) or the
+  Kit subscription (`step=kit`) fails. Properties: `error_type` and
+  `http_status`.
+
 `CTA: Team Page - Start Trial` stays on hosted trial links. It no longer fires
 for an inline submit.
 

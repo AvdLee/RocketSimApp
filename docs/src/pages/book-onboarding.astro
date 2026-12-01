@@ -1,0 +1,195 @@
+---
+import config from "@/config/config.json";
+import Base from "@/layouts/Base.astro";
+import OnboardingRequestForm from "../components/OnboardingRequestForm.astro";
+import TrustedBrands from "@/partials/TrustedBrands.astro";
+
+const {
+  site: { base_url },
+} = config;
+
+// A link we share directly with teams, so keep it out of search results.
+const seo = {
+  title: "Book your RocketSim onboarding with Antoine - RocketSim",
+  description:
+    "Book a free, personal RocketSim onboarding call with Antoine van der Lee, the creator of RocketSim.",
+  canonical: `${base_url}/book-onboarding`,
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+---
+
+<Base seo={seo}>
+  <header class="onboarding-hero">
+    <div class="container onboarding-hero__grid">
+      <div class="onboarding-hero__copy">
+        <p class="eyebrow">Personal onboarding</p>
+        <h1>Let me onboard your team to RocketSim personally</h1>
+        <p class="onboarding-hero__intro">
+          In one live call, I show you how your iOS developers get the most out
+          of RocketSim, and you get your questions answered directly.
+        </p>
+        <ul class="onboarding-hero__benefits">
+          <li>I show you all the features RocketSim offers</li>
+          <li>I show you how to use RocketSim for agentic development</li>
+          <li>I show you the hidden features RocketSim also offers</li>
+          <li>
+            You can ask me anything about agentic development with the Simulator
+          </li>
+        </ul>
+        <div class="onboarding-hero__author">
+          <img
+            src="/images/author-image-antoine.jpg"
+            alt="Antoine van der Lee"
+            width="56"
+            height="56"
+            loading="eager"
+          />
+          <p>
+            <strong>Antoine van der Lee</strong>
+            <span
+              >Creator of RocketSim. Author of SwiftLee and SwiftLee Weekly.</span
+            >
+          </p>
+        </div>
+      </div>
+      <div class="onboarding-hero__form">
+        <OnboardingRequestForm />
+      </div>
+    </div>
+  </header>
+
+  <TrustedBrands />
+</Base>
+
+<style>
+  .onboarding-hero {
+    padding: 8rem 0 4rem;
+    overflow-x: clip;
+    background:
+      radial-gradient(
+        circle at 20% 15%,
+        rgb(0 147 255 / 13%),
+        transparent 32rem
+      ),
+      radial-gradient(
+        circle at 85% 25%,
+        rgb(0 105 217 / 10%),
+        transparent 28rem
+      );
+  }
+
+  .onboarding-hero__grid {
+    display: grid;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  .onboarding-hero__copy {
+    max-width: 42rem;
+  }
+
+  .eyebrow {
+    margin: 0 0 0.8rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  h1 {
+    max-width: 44rem;
+    margin: 0;
+    font-size: clamp(2.4rem, 5.5vw, 4.4rem);
+    font-weight: 650;
+    color: #fff;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    text-wrap: balance;
+  }
+
+  .onboarding-hero__intro {
+    max-width: 38rem;
+    margin: 1.5rem 0 0;
+    font-size: 1.08rem;
+    color: var(--text-color);
+    line-height: 1.65;
+  }
+
+  .onboarding-hero__benefits {
+    display: grid;
+    gap: 0.65rem;
+    padding: 0;
+    margin: 1.5rem 0 0;
+    color: #d4d4d8;
+    list-style: none;
+  }
+
+  .onboarding-hero__benefits li {
+    position: relative;
+    padding-left: 1.6rem;
+  }
+
+  .onboarding-hero__benefits li::before {
+    position: absolute;
+    left: 0;
+    color: var(--primary-color);
+    content: "✓";
+  }
+
+  .onboarding-hero__author {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin-top: 2rem;
+  }
+
+  .onboarding-hero__author img {
+    width: 3.5rem;
+    height: 3.5rem;
+    object-fit: cover;
+    border: 0.0625rem solid rgb(255 255 255 / 18%);
+    border-radius: 50%;
+  }
+
+  .onboarding-hero__author p {
+    display: grid;
+    gap: 0.125rem;
+    margin: 0;
+  }
+
+  .onboarding-hero__author strong {
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .onboarding-hero__author span {
+    font-size: 0.875rem;
+    color: var(--text-color);
+  }
+
+  .onboarding-hero__form {
+    width: 100%;
+    max-width: 30rem;
+    margin-inline: auto;
+  }
+
+  @media (min-width: 800px) {
+    .onboarding-hero {
+      padding: 11rem 0 6rem;
+    }
+
+    .onboarding-hero__grid {
+      grid-template-columns: minmax(0, 1.2fr) minmax(20rem, 0.8fr);
+      gap: 4rem;
+    }
+
+    .onboarding-hero__form {
+      position: sticky;
+      top: 7rem;
+    }
+  }
+</style>

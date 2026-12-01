@@ -1,0 +1,426 @@
+---
+import "@/styles/trial-form.css";
+import { teamsUrl } from "@/lib/utils/teamsUrl";
+import { onboardingKitFormUrl } from "@/lib/utils/onboardingUrl";
+
+const trialAction = `${teamsUrl}/api/signup/trial?utm_source=website&utm_medium=website&utm_content=book_onboarding_form`;
+---
+
+<style>
+  .onboarding-toggle {
+    display: flex;
+    gap: 0.875rem;
+    align-items: flex-start;
+    padding: 0.875rem;
+
+    cursor: pointer;
+
+    background: #050505;
+    border: 0.0625rem solid rgb(255 255 255 / 18%);
+    border-radius: 0.75rem;
+  }
+
+  .onboarding-toggle__title {
+    display: block;
+
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .onboarding-toggle__hint {
+    display: block;
+    margin-top: 0.25rem;
+
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--text-color);
+    line-height: 1.5;
+  }
+
+  .trial-form .onboarding-toggle input {
+    position: relative;
+    flex: none;
+    width: 2.25rem;
+    height: 1.25rem;
+    padding: 0;
+    margin-top: 0.0625rem;
+
+    appearance: none;
+    cursor: pointer;
+
+    background: rgb(255 255 255 / 20%);
+    border: 0;
+    border-radius: 62.4375rem;
+    transition: background-color 0.15s ease;
+  }
+
+  .trial-form .onboarding-toggle input::after {
+    position: absolute;
+    top: 0.125rem;
+    left: 0.125rem;
+
+    width: 1rem;
+    height: 1rem;
+
+    content: "";
+
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.15s ease;
+  }
+
+  .trial-form .onboarding-toggle input:checked {
+    background: var(--primary-color);
+  }
+
+  .trial-form .onboarding-toggle input:checked::after {
+    transform: translateX(1rem);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .trial-form .onboarding-toggle input,
+    .trial-form .onboarding-toggle input::after {
+      transition: none;
+    }
+  }
+</style>
+
+<div class="trial-card">
+  <p class="trial-card__eyebrow">Personal onboarding</p>
+  <h2>Book your onboarding with me</h2>
+  <p class="trial-card__intro">
+    Tell me about your team. I email you a link to book a time right away.
+  </p>
+  <form
+    class="trial-form"
+    action={trialAction}
+    method="post"
+    data-onboarding-form
+    data-kit-url={onboardingKitFormUrl}
+  >
+    <div class="trial-form__field">
+      <label for="onboarding-email">Work email</label>
+      <input
+        id="onboarding-email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        placeholder="you@company.com"
+        aria-describedby="onboarding-email-error"
+        required
+      />
+      <p
+        class="trial-form__error"
+        id="onboarding-email-error"
+        data-trial-error="email"
+        hidden
+      >
+      </p>
+    </div>
+    <div class="trial-form__field">
+      <label for="onboarding-name">Full name</label>
+      <input
+        id="onboarding-name"
+        name="full_name"
+        type="text"
+        autocomplete="name"
+        placeholder="Your name"
+        aria-describedby="onboarding-name-error"
+        required
+      />
+      <p
+        class="trial-form__error"
+        id="onboarding-name-error"
+        data-trial-error="full_name"
+        hidden
+      >
+      </p>
+    </div>
+    <div class="trial-form__field">
+      <label for="onboarding-size">How big is your team?</label>
+      <input
+        id="onboarding-size"
+        name="trial_team_size"
+        type="number"
+        inputmode="numeric"
+        min="1"
+        max="1000"
+        placeholder="Number of iOS developers"
+        aria-describedby="onboarding-size-error"
+        required
+      />
+      <p
+        class="trial-form__error"
+        id="onboarding-size-error"
+        data-trial-error="trial_team_size"
+        hidden
+      >
+      </p>
+    </div>
+    <label class="onboarding-toggle" for="onboarding-trial">
+      <input
+        id="onboarding-trial"
+        name="start_trial"
+        type="checkbox"
+        role="switch"
+        checked
+      />
+      <span>
+        <span class="onboarding-toggle__title">
+          Start my free 14-day RocketSim trial
+        </span>
+        <span class="onboarding-toggle__hint">
+          No credit card required. Our call is more useful with a trial running
+          for your team.
+        </span>
+      </span>
+    </label>
+    <p
+      class="trial-form__error"
+      data-trial-error="composite"
+      role="alert"
+      aria-live="polite"
+      hidden
+    >
+    </p>
+    <button class="button trial-form__submit" type="submit">
+      Request Onboarding
+    </button>
+    <p class="trial-form__trust">
+      By requesting onboarding, you agree to receive emails from me about your
+      onboarding and RocketSim. You can unsubscribe at any time.
+    </p>
+  </form>
+  <p class="trial-form__proof">
+    Trusted by 250+ teams, including Meta, Strava, and Google.
+  </p>
+</div>
+
+<script>
+  import {
+    failureType,
+    isTrialResponse,
+    redirectOutcome,
+    teamSizeBucket,
+  } from "@/lib/teamsTrial";
+
+  const onboardingFormInit = () => {
+    const form = document.querySelector("[data-onboarding-form]");
+    if (!(form instanceof HTMLFormElement)) return;
+    if (form.dataset.initialized === "true") return;
+    form.dataset.initialized = "true";
+
+    const track = (eventName: string, props: Record<string, string>) => {
+      window.plausible?.(eventName, { props });
+    };
+
+    const baseProps = {
+      surface: "book-onboarding",
+      placement: "book-onboarding-hero",
+      format: "inline-form",
+      source: "website",
+    };
+    let hasTrackedInteraction = false;
+
+    const clearErrors = () => {
+      form
+        .querySelectorAll<HTMLInputElement>("[aria-invalid]")
+        .forEach((input) => input.removeAttribute("aria-invalid"));
+      form
+        .querySelectorAll<HTMLElement>("[data-trial-error]")
+        .forEach((errorElement) => {
+          errorElement.hidden = true;
+          errorElement.textContent = "";
+        });
+    };
+
+    const showError = (type: string, message: string) => {
+      const fieldName = type === "business_email" ? "email" : type;
+      const errorElement =
+        form.querySelector<HTMLElement>(`[data-trial-error="${fieldName}"]`) ??
+        // Unknown error types still need to surface something to the visitor.
+        form.querySelector<HTMLElement>('[data-trial-error="composite"]');
+      if (!errorElement) return;
+
+      errorElement.textContent = message;
+      errorElement.hidden = false;
+
+      const input = form.elements.namedItem(fieldName);
+      if (input instanceof HTMLInputElement) {
+        input.setAttribute("aria-invalid", "true");
+        input.focus();
+      }
+    };
+
+    form.addEventListener("focusin", () => {
+      if (hasTrackedInteraction) return;
+      hasTrackedInteraction = true;
+      track("Onboarding Request Form Started", baseProps);
+    });
+
+    const fieldValue = (name: string): string => {
+      const input = form.elements.namedItem(name);
+      return input instanceof HTMLInputElement ? input.value.trim() : "";
+    };
+
+    // Creates the Teams trial through the same LicenseKit endpoint as the
+    // /for-teams form. Returns the error to show, or null when the booker has
+    // a trial (new, or an existing license) and the request can continue.
+    const startTrial = async (
+      props: Record<string, string>,
+    ): Promise<{ type: string; message: string } | null> => {
+      const unknownError = {
+        type: "composite",
+        message: "We couldn't start your trial. Please try again.",
+      };
+      const trackFailure = (status: number, type: string) => {
+        track("Onboarding Request Failed", {
+          ...props,
+          step: "trial",
+          error_type: failureType(status, type),
+          http_status: String(status),
+        });
+      };
+
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: new FormData(form),
+        });
+        const payload: unknown = await response.json();
+
+        if (!isTrialResponse(payload)) {
+          trackFailure(response.status, "unknown");
+          return unknownError;
+        }
+        if ("error" in payload) {
+          trackFailure(response.status, payload.error.type);
+          return payload.error;
+        }
+        if (!response.ok) {
+          trackFailure(response.status, "unknown");
+          return unknownError;
+        }
+
+        // A new trial and an existing license both count: the booker still
+        // wants an onboarding. The trial redirect itself is ignored.
+        if (redirectOutcome(payload.redirectUrl) !== "created") {
+          track("Onboarding Request Trial Existing", props);
+        }
+        return null;
+      } catch {
+        trackFailure(0, "upstream");
+        return unknownError;
+      }
+    };
+
+    // Subscribing to the Kit form triggers the automation that emails the
+    // Calendly link. A failure here does not block the booker: the thank-you
+    // page offers the Calendly link directly.
+    const subscribeToKit = async (
+      props: Record<string, string>,
+    ): Promise<void> => {
+      const kitUrl = form.dataset.kitUrl;
+      if (!kitUrl) return;
+
+      const body = new FormData();
+      body.set("email_address", fieldValue("email"));
+      body.set("first_name", fieldValue("full_name").split(/\s+/)[0] ?? "");
+      body.set("fields[trial_team_size]", fieldValue("trial_team_size"));
+
+      try {
+        const response = await fetch(kitUrl, {
+          method: "POST",
+          headers: { Accept: "application/json", "X-CKJS-Version": "6" },
+          body,
+        });
+        const payload: unknown = await response.json();
+        const status =
+          typeof payload === "object" && payload !== null && "status" in payload
+            ? payload.status
+            : null;
+        if (!response.ok || status !== "success") {
+          track("Onboarding Request Failed", {
+            ...props,
+            step: "kit",
+            error_type: status === "quarantined" ? "quarantined" : "unknown",
+            http_status: String(response.status),
+          });
+        }
+      } catch {
+        track("Onboarding Request Failed", {
+          ...props,
+          step: "kit",
+          error_type: "upstream",
+          http_status: "0",
+        });
+      }
+    };
+
+    const isTrialOn = (): boolean => {
+      const toggle = form.elements.namedItem("start_trial");
+      return toggle instanceof HTMLInputElement && toggle.checked;
+    };
+
+    let isSubmitting = false;
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (isSubmitting) return;
+      isSubmitting = true;
+      clearErrors();
+
+      const wantsTrial = isTrialOn();
+      const props = {
+        ...baseProps,
+        trial: wantsTrial ? "yes" : "no",
+        team_size: teamSizeBucket(Number(fieldValue("trial_team_size"))),
+      };
+
+      track("Onboarding Request Submitted", props);
+
+      const submitButton = form.querySelector<HTMLButtonElement>(
+        ".trial-form__submit",
+      );
+      const submitLabel = submitButton?.textContent;
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Requesting onboarding…";
+      }
+
+      let isRedirecting = false;
+
+      try {
+        if (wantsTrial) {
+          const trialError = await startTrial(props);
+          if (trialError) {
+            showError(trialError.type, trialError.message);
+            return;
+          }
+        }
+
+        await subscribeToKit(props);
+        track("Onboarding Request Succeeded", props);
+
+        // Keep the form disabled while the browser navigates away, so the
+        // request can't be submitted twice.
+        isRedirecting = true;
+        window.location.assign(
+          `/book-onboarding/thank-you/?trial=${wantsTrial ? "1" : "0"}`,
+        );
+      } finally {
+        if (!isRedirecting) {
+          isSubmitting = false;
+          if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = submitLabel ?? "Request Onboarding";
+          }
+        }
+      }
+    });
+  };
+
+  document.addEventListener("astro:page-load", onboardingFormInit);
+</script>
