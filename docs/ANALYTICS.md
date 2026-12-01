@@ -102,8 +102,9 @@ apart:
 - `landing-split-teams` (`surface=landing`, `format=link`): the link in the
   homepage's "For your team" card.
 
-Pricing, FAQ, footer, and docs links are plain links without events. Measure
-them through `Onboarding Request Form Started` page referrers.
+Pricing, FAQ, footer, and docs links are plain links without events, so
+they are not tracked. The booking form does not record where a visitor came
+from; add explicit source attribution before relying on those placements.
 
 ## Onboarding request form events
 
