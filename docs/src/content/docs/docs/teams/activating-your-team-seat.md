@@ -8,6 +8,10 @@ sidebar:
 
 Installing RocketSim from the Mac App Store doesn't unlock RocketSim Pro on its own. To use your team's license, you activate a **seat** on your Mac. It takes about a minute, and you can do it again whenever you get a new Mac.
 
+:::tip[Rolling RocketSim out to your team?]
+Antoine, the creator of RocketSim, runs a [free personal onboarding](/book-onboarding/) for your developers. In one live call he shows the features, agentic development, and hidden workflows, and answers your questions.
+:::
+
 ## Activate with one click
 
 1. Install RocketSim from the [Mac App Store](https://apps.apple.com/app/apple-store/id1504940162).

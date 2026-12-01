@@ -3,6 +3,7 @@ import { getEntry } from "astro:content";
 
 import config from "@/config/config.json";
 import Base from "@/layouts/Base.astro";
+import OnboardingCallout from "../../../components/OnboardingCallout.astro";
 import SectionHeader from "../../../old/components/SectionHeader.astro";
 import NewsLetterForm from "../../../old/components/NewsLetterForm.astro";
 
@@ -85,6 +86,11 @@ const seo = {
     margin-top: 1.5rem;
   }
 
+  .onboarding {
+    margin-top: 0;
+    text-align: left;
+  }
+
   .newsletter {
     padding: 4rem 0;
     margin: 0;
@@ -125,6 +131,18 @@ const seo = {
         </p>
       </div>
     </section>
+    <section class="onboarding">
+      <div class="container">
+        <OnboardingCallout
+          surface="trial-thank-you"
+          placement="trial-thank-you-onboarding"
+          eyebrow="Make the most of your trial"
+          title="Let me walk your team through RocketSim"
+          text="Book a free onboarding call with me. I show you and your developers the workflows that save the most time, and you can ask me anything."
+        />
+      </div>
+    </section>
+
     <section class="newsletter">
       <SectionHeader
         title="Get more from RocketSim"

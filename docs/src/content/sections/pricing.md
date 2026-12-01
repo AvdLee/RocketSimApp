@@ -19,6 +19,9 @@ plans:
       - enable: true
         included: false
         feature: License management
+      - enable: true
+        included: false
+        feature: Free personal onboarding
     price:
       yearly:
         amount: 0
@@ -47,6 +50,9 @@ plans:
       - enable: true
         included: false
         feature: License management
+      - enable: true
+        included: false
+        feature: Free personal onboarding
     price:
       yearly:
         amount: "In-app"
@@ -76,6 +82,9 @@ plans:
       - enable: true
         included: true
         feature: License management
+      - enable: true
+        included: true
+        feature: Free personal onboarding
       - enable: true
         included: false
         feature: "Local-only Build Insights mode (Enterprise)"

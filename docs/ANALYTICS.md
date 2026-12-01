@@ -89,6 +89,22 @@ replaces the hero's "Explore features" link. It stops at launch.
   somewhere other than the thank-you page, including existing-license login
   recovery. Property: `reason` (`existing_license`, `other`).
 
+## Onboarding call-to-action events
+
+`CTA: Onboarding - Book` fires when a visitor clicks a link to
+`/book-onboarding/`. Filter on the `placement` property to tell the places
+apart:
+
+- `for-teams-onboarding` (`surface=for-teams`): the onboarding section on
+  `/for-teams/`.
+- `trial-thank-you-onboarding` (`surface=trial-thank-you`): the callout on the
+  Teams trial thank-you page.
+- `landing-split-teams` (`surface=landing`, `format=link`): the link in the
+  homepage's "For your team" card.
+
+Pricing, FAQ, footer, and docs links are plain links without events. Measure
+them through `Onboarding Request Form Started` page referrers.
+
 ## Onboarding request form events
 
 The form on `/book-onboarding/` (`surface=book-onboarding`,

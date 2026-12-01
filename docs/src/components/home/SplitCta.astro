@@ -2,6 +2,7 @@
 import { appStoreUrl } from "@/lib/utils/appStoreUrl";
 import { teamsTrialUrl } from "@/lib/utils/teamsUrl";
 
+import ArrowLink from "./ArrowLink.astro";
 import Button from "./Button.astro";
 
 // The mid-page call to action, one card for developers and one for teams.
@@ -29,6 +30,12 @@ const cards = [
     href: trialHref,
     event: "plausible-event-name=CTA:+Homepage+Split+-+Trial",
     external: false,
+    secondary: {
+      label: "Book a free personal onboarding",
+      href: "/book-onboarding/",
+      event:
+        "plausible-event-name=CTA:+Onboarding+-+Book plausible-event-surface=landing plausible-event-placement=landing-split-teams plausible-event-format=link",
+    },
   },
 ];
 ---
@@ -39,25 +46,35 @@ const cards = [
 >
   <div class="grid gap-5 md:grid-cols-2">
     {
-      cards.map(({ who, title, text, label, href, event, external }, index) => (
-        <div
-          class="flex flex-col items-start gap-3 rounded-lg bg-surface p-9"
-          data-reveal
-          style={`--reveal-order: ${index}`}
-        >
-          <p class="text-copy font-semibold text-primary">{who}</p>
-          <h2 class="text-title-3">{title}</h2>
-          <p class="mb-2 text-copy text-muted">{text}</p>
-          <Button
-            href={href}
-            class:list={["mt-auto", event]}
-            target={external ? "_blank" : undefined}
-            rel={external ? "noopener" : undefined}
+      cards.map(
+        (
+          { who, title, text, label, href, event, external, secondary },
+          index,
+        ) => (
+          <div
+            class="flex flex-col items-start gap-3 rounded-lg bg-surface p-9"
+            data-reveal
+            style={`--reveal-order: ${index}`}
           >
-            {label}
-          </Button>
-        </div>
-      ))
+            <p class="text-copy font-semibold text-primary">{who}</p>
+            <h2 class="text-title-3">{title}</h2>
+            <p class="mb-2 text-copy text-muted">{text}</p>
+            {secondary && (
+              <ArrowLink href={secondary.href} class={secondary.event}>
+                {secondary.label}
+              </ArrowLink>
+            )}
+            <Button
+              href={href}
+              class:list={["mt-auto", event]}
+              target={external ? "_blank" : undefined}
+              rel={external ? "noopener" : undefined}
+            >
+              {label}
+            </Button>
+          </div>
+        ),
+      )
     }
   </div>
   <p class="mt-5 text-center text-small text-muted">

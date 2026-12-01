@@ -9,6 +9,10 @@ RocketSim 17 requires macOS 26.0 or later.
 
 During the first launch, you'll be asked to provide several permissions that are required for RocketSim to function properly. RocketSim is a sandboxed application, meaning it's secure but also requires explicit access to certain capabilities.
 
+:::tip[Setting up RocketSim for a team?]
+Book a [free personal onboarding](/book-onboarding/) with Antoine, the creator of RocketSim. He walks your developers through the setup and answers your questions in one live call.
+:::
+
 ## Setting up permissions
 
 RocketSim requires a few permissions to be able to access the Simulator and its builds.

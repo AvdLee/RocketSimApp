@@ -9,6 +9,10 @@ Many large teams make use of RocketSim to improve their development workflow. De
 
 This article provides an overview of features that work best for specific cases, allowing you to explore what RocketSim has to offer.
 
+:::tip[Want a guided tour for your team?]
+Antoine, the creator of RocketSim, runs a [free personal onboarding](/book-onboarding/) where he shows your developers the workflows that fit your team best.
+:::
+
 ## RocketSim for Teams
 
 Brand new since 2025 is our RocketSim for Teams dashboard.
