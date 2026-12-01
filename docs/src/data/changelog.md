@@ -2,10 +2,14 @@
 
 **New:**
 
+- Thumbnails: a new "Thumbnail Appearance" section in the Captures settings lets you choose which side of the screen the capture thumbnails appear on and make them follow the screen your cursor is on. Thumbnails that are already showing adjust right away. The Welcome window now opens Settings in the regular Settings window, like the menu bar does.
+- Thumbnails: fixed swiping a thumbnail away, where only the picture moved while its border stayed behind. Thumbnails also sit closer to the Dock, with a gap that follows the size of your Dock.
 - Flows: shared pages expire after 30 days without activity, with a reminder email so you can keep a review open with one click.
 
 **Improved:**
 
+- Agent Skill: you can now install the RocketSim Agent Skill for Cursor, Claude, Codex, and other agents even when their skills folder doesn't exist yet. RocketSim creates it for you, in onboarding and in Settings.
+- Onboarding and Settings: simplified the command line tool and Agent Skill setup by removing the Flows example.
 - Flows: share a flow online with one link, only when you choose to. Reviewers open a read-only page without installing anything, and can leave comments after confirming their email. You review every screen before publishing, can hide parts of a screen, see new comments in RocketSim, and stop sharing at any time. Sharing is off until you turn it on. Manage your shared flows from the Share panel (Touch ID required) or at flows.rocketsim.app.
 - Recordings and exported videos: whites stay white on macOS 27 instead of coming out slightly gray, and colors match what you see in the Simulator.
 - CLI: `rocketsim video record --flow <name> --touches --zoom > demo.mp4` records a polished demo video of a saved flow. The recording starts, the flow runs at a watchable pace, a human-like pointer moves from tap to tap and exactly with the slider it drags, and the recording ends when the flow does. The camera zooms in only where it helps, such as small controls and sliders, keeps the headline and main button of tall screens in view, and leaves the app name badge in place. When your app changes, record the flow again to get an up-to-date video.
@@ -45,6 +49,7 @@
 **Fixed:**
 
 - Connect: RocketSim no longer adds CoreUI "No theme registered" errors and similar image messages to your app's Xcode console. It now reads the app icon directly from your app bundle, and only once.
+- CLI: `rocketsim interact rotate` now rotates an iPhone Duo, on whichever panel is showing the app, so folded and unfolded Duo layouts can be captured in landscape. Flows can use the `orientation` variant on an iPhone Duo as well.
 - CLI: `rocketsim interact type` works again on Simulators whose first keyboard is the US English hardware keyboard, instead of refusing to type.
 - CLI: `rocketsim video record` with the plain style now rotates landscape and mid-recording-rotation recordings correctly, and no longer leaves temporary files behind.
 - Network conditions: RocketSim's network filter only accepts commands from RocketSim, and releases the filtered apps when RocketSim quits.
