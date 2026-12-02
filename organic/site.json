@@ -8,17 +8,33 @@
   "sitemap_index": "/sitemap-index.xml",
   "conversion": {
     "label": "App Store Install visitors",
-    "goal_terms": ["app store install", "app+store+install"]
+    "goal_terms": [
+      "app store install",
+      "app+store+install"
+    ]
   },
   "inspection": {
     "max_urls": 60,
     "groups": [
-      { "pattern": "^/blog/", "sample": 10 },
-      { "pattern": "^/docs/docs/", "sample": 15 },
-      { "pattern": "^/features/", "sample": 8 }
+      {
+        "pattern": "^/blog/",
+        "sample": 10
+      },
+      {
+        "pattern": "^/docs/docs/",
+        "sample": 15
+      },
+      {
+        "pattern": "^/features/",
+        "sample": 8
+      }
     ]
   },
-  "http_checks": ["/robots.txt", "/llms.txt", "/sitemap-index.xml"],
+  "http_checks": [
+    "/robots.txt",
+    "/llms.txt",
+    "/sitemap-index.xml"
+  ],
   "markdown_twins": true,
   "agent": {
     "writable": [
@@ -27,12 +43,13 @@
       "docs/src/content/docs/**",
       "docs/src/collections/feature-page/**",
       "docs/src/collections/homepage-chapter/**",
-      "docs/src/content/sections/faq.md",
       "docs/src/integrations/llms-txt-post-process.ts"
     ],
     "protected": [
       "docs/src/content/sections/pricing.md",
-      "docs/src/content/sections/compare-plans.md"
+      "docs/src/content/sections/compare-plans.md",
+      "docs/src/content/sections/faq.md",
+      "docs/src/content/docs/docs/teams/how-to-get-rocketsim-approved-at-work.md"
     ],
     "max_files": 25,
     "max_new_files": 4,
