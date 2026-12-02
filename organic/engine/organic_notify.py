@@ -1,0 +1,612 @@
+#!/usr/bin/env python3
+"""Organic loop emails: run summary, Cursor API key expiry reminder, test email.
+
+The weekly workflow calls `summary` after the agent finishes. In `merge.mode: auto` the pull
+request is already merged by then, in `manual` mode it waits for the owner.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import html
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable, Sequence
+from urllib.parse import urlparse
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import organic_config  # noqa: E402
+
+RESEND_ENDPOINT = "https://api.resend.com/emails"
+DEFAULT_EMAIL_FROM = organic_config.DEFAULT_SITE["email"]["from"]
+LATEST_JSON_PATH = f"{organic_config.ORGANIC_DIR}/reports/latest.json"
+
+PostCallable = Callable[[str, bytes, dict[str, str]], tuple[int, str]]
+
+
+class NotifyError(RuntimeError):
+    """Raised when organic notify cannot complete safely."""
+
+
+def extract_email_summary(body: str) -> str:
+    lines = _section_content_lines(body, "Email summary")
+    if lines is None:
+        return (
+            "This pull request has no email summary. "
+            "Open the pull request on GitHub to review the full report."
+        )
+    bullets = [line for line in lines if line.lstrip().startswith(("-", "*"))]
+    kept = bullets if bullets else [line for line in lines if line.strip()]
+    return "\n".join(kept).strip()
+
+
+def extract_needs_you(body: str) -> list[str]:
+    lines = _section_content_lines(body, "Needs you")
+    if lines is None:
+        return []
+    items: list[str] = []
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith(("-", "*")):
+            items.append(stripped.lstrip("-*").strip())
+    return items
+
+
+
+def format_delta(
+    current: int | float | None,
+    previous: int | float | None,
+) -> str:
+    if current is None:
+        return "n/a"
+    if isinstance(current, float) and current == int(current):
+        formatted = f"{int(current):,}"
+    elif isinstance(current, float):
+        formatted = f"{current:,.2f}"
+    else:
+        formatted = f"{int(current):,}"
+    if previous is None or previous == 0:
+        return formatted
+    if isinstance(previous, float):
+        pct = ((current - previous) / previous) * 100.0
+    else:
+        pct = ((current - previous) / float(previous)) * 100.0
+    sign = "+" if pct >= 0 else ""
+    return f"{formatted} ({sign}{pct:.1f}%)"
+
+
+LIST_STYLE = "margin:0 0 8px 0;padding-left:22px;"
+
+
+def _indexing_lines(headline: dict[str, Any]) -> list[str]:
+    """Plain-language results of the automatic Search Console indexing requests."""
+    indexing = headline.get("indexing")
+    if not isinstance(indexing, dict) or not indexing:
+        return []
+    if indexing.get("status") != "ok":
+        reason = str(indexing.get("reason") or "unknown reason")
+        if reason in ("not enabled", "ORGANIC_REQUEST_INDEXING is not set to true"):
+            return []
+        return [f"Automatic indexing requests did not run: {reason}"]
+
+    def paths(urls: Sequence[str]) -> str:
+        return ", ".join(urlparse(url).path or url for url in urls)
+
+    lines: list[str] = []
+    if indexing.get("requested"):
+        lines.append(f"Requested indexing in Search Console: {paths(indexing['requested'])}")
+    if indexing.get("indexed_since_request"):
+        lines.append(f"Now indexed after our request: {paths(indexing['indexed_since_request'])}")
+    if indexing.get("waiting"):
+        lines.append(f"Requested earlier, waiting for Google: {paths(indexing['waiting'])}")
+    if indexing.get("failed"):
+        lines.append(f"Indexing request failed: {paths(indexing['failed'])}")
+    if indexing.get("gave_up"):
+        lines.append(
+            "Still not indexed after repeated requests, the page itself needs a look: "
+            f"{paths(indexing['gave_up'])}"
+        )
+    return lines
+
+
+def _indexing_section(headline: dict[str, Any]) -> tuple[str, str]:
+    lines = _indexing_lines(headline)
+    if not lines:
+        return "", ""
+    items = "".join(f"<li style='margin:0 0 8px 0;'>{html.escape(line)}</li>" for line in lines)
+    return (
+        f"{_heading('Search Console indexing')}<ul style='{LIST_STYLE}'>{items}</ul>",
+        "SEARCH CONSOLE INDEXING\n" + "\n".join(f"- {line}" for line in lines) + "\n\n",
+    )
+
+
+def _heading(title: str) -> str:
+    return f"<h2 style='font-size:16px;margin:24px 0 8px 0;'>{html.escape(title)}</h2>"
+
+
+def _linkify(text: str) -> str:
+    """Escape text and turn bare http(s) URLs into links."""
+    escaped = html.escape(text)
+    return re.sub(
+        r"(https?://[^\s<]+?)([.,;:)]*(?:\s|$))",
+        lambda match: f'<a href="{match.group(1)}">{match.group(1)}</a>{match.group(2)}',
+        escaped,
+    )
+
+
+def _format_value(value: int | float | None, decimals: int = 0) -> str:
+    if value is None:
+        return "-"
+    return f"{value:,.{decimals}f}"
+
+
+def _change_text(
+    current: int | float | None,
+    previous: int | float | None,
+    *,
+    decimals: int = 0,
+    lower_is_better: bool = False,
+) -> str:
+    if current is None or previous is None:
+        return "-"
+    difference = current - previous
+    if difference == 0:
+        return "no change"
+    sign = "+" if difference > 0 else "-"
+    absolute = f"{sign}{abs(difference):,.{decimals}f}"
+    if lower_is_better:
+        return f"{absolute} ({'better' if difference < 0 else 'worse'})"
+    if previous == 0:
+        return f"{absolute} (new)"
+    return f"{absolute} ({sign}{abs(difference) / previous * 100:,.0f}%)"
+
+
+def _numbers_rows(headline: dict[str, Any]) -> list[tuple[str, str, str, str]]:
+    indexed = headline.get("indexed_urls")
+    published = headline.get("published_urls")
+    rows = [
+        ("Search impressions", "gsc_impressions", "gsc_impressions_prev", 0, False),
+        ("Search clicks", "gsc_clicks", "gsc_clicks_prev", 0, False),
+        ("Average position", "avg_position", "avg_position_prev", 1, True),
+        ("Website visitors", "plausible_visitors", "plausible_visitors_prev", 0, False),
+        ("AI assistant visitors", "ai_visitors", "ai_visitors_prev", 0, False),
+        (
+            str(headline.get("conversion_label") or "Conversion visitors"),
+            "conversion_visitors",
+            "conversion_visitors_prev",
+            0,
+            False,
+        ),
+    ]
+    result: list[tuple[str, str, str, str]] = []
+    for label, current_key, previous_key, decimals, lower in rows:
+        current = headline.get(current_key)
+        previous = headline.get(previous_key)
+        result.append(
+            (
+                label,
+                _format_value(current, decimals),
+                _format_value(previous, decimals),
+                _change_text(current, previous, decimals=decimals, lower_is_better=lower),
+            )
+        )
+    result.append(("Queries in top 20", _format_value(headline.get("queries_top20")), "-", "-"))
+    result.append(("Pages indexed by Google", _indexed_of_published(headline), "-", "-"))
+    sitemap_urls = headline.get("sitemap_urls")
+    if isinstance(sitemap_urls, (int, float)) and sitemap_urls > (headline.get("published_urls") or 0):
+        result[-1] = (
+            "Pages indexed by Google (sampled)",
+            _indexed_of_published(headline),
+            "-",
+            f"{_format_value(sitemap_urls)} in sitemap",
+        )
+    return result
+
+
+def _window_label(window: Any) -> str:
+    if not isinstance(window, (list, tuple)) or len(window) != 2:
+        return ""
+    try:
+        start = dt.date.fromisoformat(str(window[0]))
+        end = dt.date.fromisoformat(str(window[1]))
+    except ValueError:
+        return ""
+    return f"{start.day} {start.strftime('%b')} to {end.day} {end.strftime('%b')}"
+
+
+def _numbers_section(headline: dict[str, Any]) -> tuple[str, str]:
+    windows = headline.get("windows") if isinstance(headline.get("windows"), dict) else {}
+    now_label = _window_label(windows.get("current")) or "last 28 days"
+    before_label = _window_label(windows.get("previous")) or "the 28 days before"
+    rows = _numbers_rows(headline)
+
+    cell = "padding:6px 10px 6px 0;border-bottom:1px solid #8884;"
+    head = "padding:6px 10px 6px 0;border-bottom:2px solid #8886;text-align:left;font-size:13px;"
+    header = (
+        f"<tr><th style='{head}'>Metric</th>"
+        f"<th style='{head}text-align:right;'>Now<br><span style='font-weight:400;'>{html.escape(now_label)}</span></th>"
+        f"<th style='{head}text-align:right;'>Before<br><span style='font-weight:400;'>{html.escape(before_label)}</span></th>"
+        f"<th style='{head}text-align:right;'>Change</th></tr>"
+    )
+    body = "".join(
+        f"<tr><td style='{cell}'>{html.escape(label)}</td>"
+        f"<td style='{cell}text-align:right;font-weight:600;'>{html.escape(now)}</td>"
+        f"<td style='{cell}text-align:right;'>{html.escape(before)}</td>"
+        f"<td style='{cell}text-align:right;'>{html.escape(change)}</td></tr>"
+        for label, now, before, change in rows
+    )
+    note = ""
+    note_text = ""
+    previous_impressions = headline.get("gsc_impressions_prev")
+    if isinstance(previous_impressions, (int, float)) and previous_impressions < 50:
+        note = (
+            "<p style='font-size:13px;margin:8px 0 0 0;'>The earlier period was small "
+            f"({previous_impressions:,.0f} impressions), so percentages swing a lot. "
+            "Compare the raw numbers.</p>"
+        )
+        note_text = (
+            f"The earlier period was small ({previous_impressions:,.0f} impressions), "
+            "so percentages swing a lot. Compare the raw numbers.\n"
+        )
+    html_section = (
+        f"{_heading('The numbers')}"
+        f"<table style='border-collapse:collapse;font-size:14px;width:100%;'>{header}{body}</table>{note}"
+    )
+    widths = [max(len(row[index]) for row in rows) for index in range(4)]
+    text_lines = [
+        f"{label:<{widths[0]}}  {now:>{widths[1]}}  {before:>{widths[2]}}  {change}"
+        for label, now, before, change in rows
+    ]
+    text_section = (
+        f"THE NUMBERS ({now_label} vs {before_label})\n"
+        + "\n".join(text_lines)
+        + "\n"
+        + note_text
+        + "\n"
+    )
+    return html_section, text_section
+
+
+def _section_content_lines(body: str, heading: str) -> list[str] | None:
+    pattern = re.compile(rf"^## {re.escape(heading)}\s*$", re.MULTILINE)
+    match = pattern.search(body)
+    if not match:
+        return None
+    rest = body[match.end() :]
+    next_heading = re.search(r"\n## ", rest)
+    if next_heading:
+        rest = rest[: next_heading.start()]
+    return [line.rstrip() for line in rest.splitlines()]
+
+
+def _indexed_of_published(headline: dict[str, Any]) -> str:
+    indexed = headline.get("indexed_urls")
+    published = headline.get("published_urls")
+    if indexed is None and published is None:
+        return "n/a"
+    left = format_delta(indexed if isinstance(indexed, (int, float)) else None, None)
+    right = format_delta(published if isinstance(published, (int, float)) else None, None)
+    return f"{left} of {right}"
+
+
+def _default_post(url: str, data: bytes, headers: dict[str, str]) -> tuple[int, str]:
+    # Resend sits behind Cloudflare, which rejects urllib's default User-Agent with error 1010.
+    headers = {"User-Agent": "organic-loop/1.0", **headers}
+    request = urllib.request.Request(url, data=data, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return response.status, response.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as error:
+        return error.code, error.read().decode("utf-8", errors="replace")
+
+
+def send_email(
+    subject: str,
+    html_body: str,
+    text_body: str,
+    *,
+    api_key: str,
+    to: str,
+    sender: str = DEFAULT_EMAIL_FROM,
+    post: PostCallable | None = None,
+) -> None:
+    if not api_key:
+        raise NotifyError("RESEND_API_KEY is required")
+    if not to:
+        raise NotifyError("ORGANIC_EMAIL_TO is required")
+    payload = json.dumps(
+        {"from": sender, "to": [to], "subject": subject, "html": html_body, "text": text_body}
+    ).encode("utf-8")
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    status, body = (post or _default_post)(RESEND_ENDPOINT, payload, headers)
+    if status < 200 or status >= 300:
+        excerpt = body.replace(api_key, "***")[:240].replace("\n", " ")
+        raise NotifyError(f"Resend request failed with HTTP {status}: {excerpt}")
+
+
+def sender_for(site: dict[str, Any]) -> str:
+    """The `ORGANIC_EMAIL_FROM` environment variable wins over `email.from` in the site config."""
+    return os.environ.get("ORGANIC_EMAIL_FROM", "").strip() or str(site["email"]["from"])
+
+
+STATUS_STYLE = {
+    "merged": ("#2f855a", "Merged automatically", "[Merged]"),
+    "ready": ("#2f855a", "Ready to merge", "[Merge]"),
+    "blocked": ("#c53030", "Not merged", "[Blocked]"),
+    "quiet": ("#2b6cb0", "Quiet week", "[Info]"),
+}
+
+
+def build_summary_email(
+    *,
+    site_name: str,
+    status: str,
+    report_week: str,
+    email_summary: str,
+    needs_you: Sequence[str],
+    headline: dict[str, Any],
+    link: str,
+    run_url: str | None = None,
+    reason: str | None = None,
+) -> tuple[str, str, str]:
+    """One email per weekly run. `status` is merged, ready, blocked or quiet."""
+    color, title, prefix = STATUS_STYLE[status]
+    period = report_week or "unknown"
+    subject_detail = {
+        "merged": "changes merged and deploying",
+        "ready": "pull request ready to merge",
+        "blocked": "pull request needs you",
+        "quiet": "no site changes",
+    }[status]
+    subject = f"{prefix} {site_name} organic {period}: {subject_detail}"
+    status_line = {
+        "merged": "The guard and the checks passed, so the pull request was merged and the site is deploying.",
+        "ready": "Checks passed. The pull request waits for your merge.",
+        "blocked": f"The pull request was not merged automatically: {reason or 'see the run'}.",
+        "quiet": "No page needed a change this week, so there is no pull request.",
+    }[status]
+    button_label = {
+        "merged": "Open the merged pull request",
+        "ready": "Review and merge the pull request",
+        "blocked": "Open the pull request",
+        "quiet": "Open the backlog",
+    }[status]
+
+    summary_lines = [
+        line.strip().lstrip("-*").strip() for line in email_summary.splitlines() if line.strip()
+    ]
+    needs = [item for item in needs_you if not item.lower().startswith("nothing")]
+    numbers_html, numbers_text = _numbers_section(headline)
+    indexing_html, indexing_text = _indexing_section(headline)
+
+    summary_html = ""
+    if summary_lines:
+        items = "".join(f"<li style='margin:0 0 8px 0;'>{html.escape(line)}</li>" for line in summary_lines)
+        summary_html = f"{_heading('What changed')}<ul style='{LIST_STYLE}'>{items}</ul>"
+    needs_html = ""
+    needs_text = ""
+    if needs:
+        items = "".join(f"<li style='margin:0 0 8px 0;'>{_linkify(item)}</li>" for item in needs)
+        needs_html = f"{_heading('Needs you')}<ul style='{LIST_STYLE}'>{items}</ul>"
+        needs_text = "NEEDS YOU\n" + "\n".join(f"- {item}" for item in needs) + "\n\n"
+    run_html = ""
+    run_text = ""
+    if run_url and status == "blocked":
+        run_html = f"<p style='margin:12px 0;'>Workflow run: <a href=\"{html.escape(run_url)}\">{html.escape(run_url)}</a></p>"
+        run_text = f"Workflow run: {run_url}\n\n"
+
+    banner = (
+        f"<div style='border-left:5px solid {color};padding:4px 0 4px 14px;margin:0 0 20px 0;'>"
+        f"<div style='font-size:20px;font-weight:700;'>{html.escape(title)}</div>"
+        f"<div style='margin:4px 0 0 0;'>{html.escape(status_line)}</div></div>"
+    )
+    button = (
+        f"<p style='margin:24px 0 8px 0;'><a href=\"{html.escape(link)}\" "
+        "style=\"display:inline-block;padding:12px 20px;background:#111;color:#fff;"
+        f"text-decoration:none;border-radius:6px;font-weight:600;\">{html.escape(button_label)}</a></p>"
+    )
+    html_body = (
+        "<div style='max-width:640px;font-size:15px;line-height:1.5;'>"
+        f"{banner}{run_html}{summary_html}{needs_html}{indexing_html}{numbers_html}{button}</div>"
+    )
+    summary_text = ("WHAT CHANGED\n" + "\n".join(f"- {line}" for line in summary_lines) + "\n\n") if summary_lines else ""
+    text_body = (
+        f"{title.upper()}: {status_line}\n\n{run_text}{summary_text}{needs_text}"
+        f"{indexing_text}{numbers_text}{button_label}:\n{link}\n"
+    )
+    return subject, html_body, text_body
+
+
+def load_headline(path: Path) -> tuple[str, dict[str, Any]]:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return "unknown", {}
+    headline = payload.get("headline") if isinstance(payload.get("headline"), dict) else {}
+    if isinstance(payload.get("windows"), dict):
+        headline = {**headline, "windows": payload["windows"]}
+    return str(payload.get("report_week") or "unknown"), headline
+
+
+def run_summary(
+    *,
+    status: str,
+    body_file: Path,
+    link: str,
+    run_url: str | None,
+    reason: str | None,
+    dry_run: bool,
+    api_key: str | None,
+    to: str | None,
+    site: dict[str, Any],
+    latest_path: Path,
+) -> int:
+    body = body_file.read_text(encoding="utf-8") if body_file.is_file() else ""
+    week, headline = load_headline(latest_path)
+    needs = extract_needs_you(body)
+    if status == "quiet" and not [i for i in needs if not i.lower().startswith("nothing")] and not _indexing_lines(headline):
+        print("Quiet week, nothing needs the owner and no indexing requests. No email.")
+        return 0
+    subject, html_body, text_body = build_summary_email(
+        site_name=str(site["name"]),
+        status=status,
+        report_week=week,
+        email_summary=extract_email_summary(body) if body else "",
+        needs_you=needs,
+        headline=headline,
+        link=link,
+        run_url=run_url,
+        reason=reason,
+    )
+    if dry_run:
+        print(subject)
+        print(text_body)
+        return 0
+    if not api_key or not to:
+        raise NotifyError("RESEND_API_KEY and ORGANIC_EMAIL_TO are required to send.")
+    send_email(subject, html_body, text_body, api_key=api_key, to=to, sender=sender_for(site))
+    print("Summary email sent.")
+    return 0
+
+
+KEY_LIFETIME_DAYS = 180
+KEY_REMINDER_DAYS = (30, 14, 7, 3, 2, 1, 0)
+
+
+def key_days_left(created: dt.date, today: dt.date, lifetime_days: int = KEY_LIFETIME_DAYS) -> int:
+    """Whole days until the key expires. Negative once it has expired."""
+    return (created + dt.timedelta(days=lifetime_days) - today).days
+
+
+def should_send_key_reminder(days_left: int) -> bool:
+    """Remind on fixed days before expiry, then every day once expired."""
+    return days_left in KEY_REMINDER_DAYS or days_left < 0
+
+
+def build_key_expiry_email(
+    *, site_name: str, days_left: int, expires: dt.date, secrets_url: str
+) -> tuple[str, str, str]:
+    if days_left < 0:
+        subject = f"[Action] The Cursor API key for the {site_name} organic agent has expired"
+        status = f"The key expired on {expires.isoformat()}. The weekly organic agent cannot run until you replace it."
+    elif days_left == 0:
+        subject = f"[Action] The Cursor API key for the {site_name} organic agent expires today"
+        status = "The key expires today. The weekly organic agent stops working after this."
+    else:
+        unit = "day" if days_left == 1 else "days"
+        subject = f"[Action] The Cursor API key for the {site_name} organic agent expires in {days_left} {unit}"
+        status = f"The key expires on {expires.isoformat()}."
+    steps = [
+        "Create a new key at https://cursor.com/dashboard/api.",
+        f"Store it as the repository secret CURSOR_API_KEY: {secrets_url}",
+        "Set the repository variable CURSOR_KEY_CREATED to today's date (YYYY-MM-DD). This stops these reminders.",
+    ]
+    text = status + "\n\n" + "\n".join(f"{index}. {step}" for index, step in enumerate(steps, 1)) + "\n"
+    items = "".join(f"<li>{html.escape(step)}</li>" for step in steps)
+    return subject, f"<p>{html.escape(status)}</p><ol>{items}</ol>", text
+
+
+def run_key_expiry(*, site: dict[str, Any], dry_run: bool, api_key: str | None, to: str | None, today: dt.date | None = None) -> int:
+    created_raw = os.environ.get("CURSOR_KEY_CREATED", "").strip()
+    if not created_raw:
+        print("CURSOR_KEY_CREATED is not set. No key reminder.")
+        return 0
+    try:
+        created = dt.date.fromisoformat(created_raw)
+    except ValueError as error:
+        raise NotifyError(f"CURSOR_KEY_CREATED must be YYYY-MM-DD, got {created_raw!r}") from error
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    days_left = key_days_left(created, today)
+    print(f"Cursor API key: {days_left} days left.")
+    if not should_send_key_reminder(days_left):
+        return 0
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    subject, html_body, text_body = build_key_expiry_email(
+        site_name=str(site["name"]),
+        days_left=days_left,
+        expires=created + dt.timedelta(days=KEY_LIFETIME_DAYS),
+        secrets_url=f"https://github.com/{repo}/settings/secrets/actions",
+    )
+    if dry_run:
+        print(subject)
+        print(text_body)
+        return 0
+    if not api_key or not to:
+        raise NotifyError("RESEND_API_KEY and ORGANIC_EMAIL_TO are required to send.")
+    send_email(subject, html_body, text_body, api_key=api_key, to=to, sender=sender_for(site))
+    print("Key expiry reminder sent.")
+    return 0
+
+
+def run_test_email(*, site: dict[str, Any], dry_run: bool, api_key: str | None, to: str | None) -> int:
+    """Send (or print) one sample email so the Resend setup can be verified end to end."""
+    subject, html_body, text_body = build_summary_email(
+        site_name=str(site["name"]),
+        status="quiet",
+        report_week="test",
+        email_summary="- This is a test of the organic growth email. Nothing was changed.",
+        needs_you=["Nothing needs you. This is only a test."],
+        headline={},
+        link=f"https://{urlparse(str(site['base_url'])).netloc}/",
+    )
+    subject = f"[Test] {subject}"
+    if dry_run:
+        print(subject)
+        print(text_body)
+        return 0
+    if not api_key or not to:
+        raise NotifyError("RESEND_API_KEY and ORGANIC_EMAIL_TO are required to send.")
+    send_email(subject, html_body, text_body, api_key=api_key, to=to, sender=sender_for(site))
+    print("Test email sent.")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--dry-run", action="store_true")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    summary = subparsers.add_parser("summary", parents=[common], help="Email the result of a weekly run")
+    summary.add_argument("--status", required=True, choices=sorted(STATUS_STYLE))
+    summary.add_argument("--body-file", type=Path, required=True)
+    summary.add_argument("--link", required=True)
+    summary.add_argument("--run-url", default=None)
+    summary.add_argument("--reason", default=None)
+    subparsers.add_parser("key-expiry", parents=[common], help="Remind before the Cursor API key expires")
+    subparsers.add_parser("test-email", parents=[common], help="Send one sample email")
+    args = parser.parse_args(argv)
+
+    api_key = os.environ.get("RESEND_API_KEY", "")
+    to = os.environ.get("ORGANIC_EMAIL_TO", "")
+    try:
+        site = organic_config.load_site_config(args.root / organic_config.SITE_FILE)
+        if args.command == "summary":
+            return run_summary(
+                status=args.status,
+                body_file=args.body_file,
+                link=args.link,
+                run_url=args.run_url,
+                reason=args.reason,
+                dry_run=args.dry_run,
+                api_key=api_key,
+                to=to,
+                site=site,
+                latest_path=args.root / LATEST_JSON_PATH,
+            )
+        if args.command == "key-expiry":
+            return run_key_expiry(site=site, dry_run=args.dry_run, api_key=api_key, to=to)
+        return run_test_email(site=site, dry_run=args.dry_run, api_key=api_key, to=to)
+    except (NotifyError, organic_config.ConfigError) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

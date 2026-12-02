@@ -1,0 +1,29 @@
+{
+  "ctr_opportunity": {
+    "min_impressions": 50,
+    "position_min": 4,
+    "position_max": 15,
+    "max_ctr": 0.02
+  },
+  "striking_distance": {
+    "min_impressions": 10,
+    "position_min": 8,
+    "position_max": 20
+  },
+  "content_gap": {
+    "min_impressions": 10,
+    "min_position": 30
+  },
+  "not_indexed_after_days": 14,
+  "traffic_drop": {
+    "min_previous_impressions": 50,
+    "drop_ratio": 0.3
+  },
+  "retitle_cooldown_days": 28,
+  "index_request": {
+    "after_days": 1,
+    "cooldown_days": 7,
+    "max_attempts": 3,
+    "max_per_run": 10
+  }
+}
