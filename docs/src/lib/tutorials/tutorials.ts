@@ -2,6 +2,15 @@ import type { ImageMetadata } from "astro";
 
 import cliAgentSettings from "@/assets/tutorials/cli-agent-settings.png";
 import flowsAccountOverview from "@/assets/tutorials/flows-account-overview.webp";
+import flowsAgentNotWatching from "@/assets/tutorials/flows-agent-not-watching.webp";
+import flowsAgentQuestion from "@/assets/tutorials/flows-agent-question.webp";
+import flowsAgentWatching from "@/assets/tutorials/flows-agent-watching.webp";
+import flowsCommentComposer from "@/assets/tutorials/flows-comment-composer.webp";
+import flowsCommentDone from "@/assets/tutorials/flows-comment-done.webp";
+import flowsCommentImplementing from "@/assets/tutorials/flows-comment-implementing.webp";
+import flowsOnboardingOverview from "@/assets/tutorials/flows-onboarding-overview.webp";
+import flowsShareIcon from "@/assets/tutorials/flows-share-icon.webp";
+import flowsShareUnlock from "@/assets/tutorials/flows-share-unlock.webp";
 import flowsSharedViewerComments from "@/assets/tutorials/flows-shared-viewer-comments.webp";
 import flowsTourAnnotated from "@/assets/tutorials/flows-tour-annotated.webp";
 
@@ -733,6 +742,251 @@ export const tutorials: Tutorial[] = [
             type: "image",
             image: flowsAccountOverview,
             alt: "The account page at flows.rocketsim.app listing three shared flows with their status, the date they go offline, and Open flow, Copy link, and Keep online buttons",
+          },
+        ],
+        result:
+          "The panel shows **Live** with version 2. Learn what else you can do in [Share a flow online](/docs/features/agentic-development/flows/#share-a-flow-online).",
+      },
+    ],
+  },
+  {
+    slug: "share-a-flow-with-a-designer",
+    track: "flows",
+    title: "Share a flow with a designer and apply their feedback",
+    metaTitle: "Share a RocketSim Flow With a Designer and Apply Feedback",
+    description:
+      "Share a RocketSim flow of your app with a designer, start an agent that watches the flow, and let it apply the comments you approve.",
+    intro:
+      "RocketSim can share a flow of your app online, so a designer comments on every screen without installing anything, and an agent applies the feedback you approve. We use [Video Compressor](https://www.videocompression.app) as the example app in this tutorial, but you can follow along with your own app. You share its English onboarding, start an agent that watches the flow, and see it handle comments.",
+    minutes: 10,
+    level: "Intermediate",
+    summary:
+      "Start a watching agent, share your onboarding, and let it apply approved feedback.",
+    steps: [
+      {
+        title: "Record the onboarding as a flow",
+        text: "Put the app on its first onboarding screen, in the language you want reviewed. Then ask your agent to walk through the screens and save the path. If you have not recorded a flow before, start with [Save your first flow](/tutorials/save-your-first-flow/).",
+        blocks: [
+          {
+            type: "snippet",
+            label: "Prompt",
+            text: "Use RocketSim flows to walk through the Video Compressor onboarding in English: continue through the intro, scan my library, compress the demo video, skip the result, and close the paywall. Save it as a flow called onboarding-en.",
+          },
+          {
+            type: "terminal",
+            label: "Checking what was saved",
+            commands: [{ command: "rocketsim flow list" }],
+          },
+          {
+            type: "image",
+            image: flowsOnboardingOverview,
+            alt: "The onboarding-en flow on the flow page: nine Video Compressor screens in English, from the first intro screen to the home screen, connected by arrows",
+          },
+        ],
+        result:
+          "A flow named `onboarding-en`, with one card per onboarding screen.",
+      },
+      {
+        title: "Start an agent that watches the flow",
+        text: "Start the agent before you share anything, and leave it running in the background. A watching agent waits for comments on the flow and applies them the moment they arrive, so you never copy anything between the page and your agent. Ask your agent to watch the flow. You can also start it yourself: while no agent is listening, the **Comments** sidebar shows the exact command with a **Copy** button.",
+        blocks: [
+          {
+            type: "snippet",
+            label: "Prompt",
+            text: "Use RocketSim to watch the onboarding-en flow and keep watching. Apply every comment I leave on the flow page, replay the flow, and tell me what you changed. Each time the watch goes idle, also run rocketsim flow share-feedback onboarding-en and apply the comments I approved from my designer.",
+          },
+          {
+            type: "terminal",
+            label: "The loop your agent runs",
+            commands: [
+              {
+                note: "Wait for comments on the flow page",
+                command:
+                  "rocketsim flow feedback onboarding-en --watch --app com.swiftlee.storage-cleaner",
+              },
+              {
+                note: "Check for approved comments from your designer",
+                command: "rocketsim flow share-feedback onboarding-en",
+              },
+            ],
+          },
+          {
+            type: "image",
+            image: flowsAgentNotWatching,
+            alt: "The Comments sidebar of the flow page with a No agent watching status and the command that starts an agent",
+          },
+          {
+            type: "image",
+            image: flowsAgentWatching,
+            alt: "The flow page with the green status Agent watching, comments are applied right away, and a note in the Comments sidebar that the agent picks up every comment",
+          },
+          {
+            type: "note",
+            text: 'Comments you place yourself on the flow page reach a watching agent right away. Comments from a shared link wait for your approval, and your agent pulls them with `share-feedback`, so the prompt asks it to check between watches. A watch waits up to 120 seconds, prints `{"status":"idle"}` when nothing arrives, and your agent runs it again.',
+          },
+        ],
+        result:
+          "The page shows **Agent watching · comments are applied right away**. If you close the terminal or the agent stops, the status turns grey within seconds.",
+      },
+      {
+        title: "Place a comment and watch it get applied",
+        text: "Try the loop yourself before you involve anyone else. Press **C** to turn on comment mode, click an element, write what should change, and press **Cmd+Enter**. The watching agent claims the comment right away, changes your code, rebuilds, replays the flow so the cards show the new screens, and reports back. The comment moves from **Queued** to **Implementing** to **Done**, with the agent's note next to it.",
+        blocks: [
+          {
+            type: "image",
+            image: flowsCommentComposer,
+            alt: "Comment mode on the first onboarding screen, with a comment being written on the headline",
+          },
+          {
+            type: "image",
+            image: flowsCommentImplementing,
+            alt: "The flow page showing Agent is implementing 1 comment, with the comment marked Implementing in the Comments sidebar",
+          },
+          {
+            type: "terminal",
+            label: "How your agent reports back",
+            commands: [
+              {
+                note: "After the fix and a replay of the flow",
+                command:
+                  'rocketsim flow feedback onboarding-en --resolve 1 --note "Changed the headline to Free up gigabytes in minutes."',
+              },
+            ],
+          },
+          {
+            type: "image",
+            image: flowsCommentDone,
+            alt: "The comment marked Done in the Comments sidebar, with the agent's note below it",
+          },
+        ],
+        result:
+          "The comment is **Done** and the agent's note explains what changed. The flow page shows the updated screens after the replay.",
+      },
+      {
+        title: "Answer the agent's questions",
+        text: "When a comment is unclear, the agent asks instead of guessing. The status turns orange and says **The agent has a question for you**, and the question shows in the comment as a chat bubble with a reply box. Type your answer and send it. The comment returns to the queue, and the watching agent receives it again together with the whole conversation, so it continues where it stopped.",
+        blocks: [
+          {
+            type: "image",
+            image: flowsAgentQuestion,
+            alt: "The flow page showing The agent has a question for you, with the agent's question in the comment and a reply box below it",
+          },
+          {
+            type: "terminal",
+            label: "How your agent asks",
+            commands: [
+              {
+                command:
+                  'rocketsim flow feedback onboarding-en --resolve 1 --needs-input --note "Which wording do you prefer: Smaller videos, same quality, or Free up space, keep the quality?"',
+              },
+            ],
+          },
+        ],
+        result:
+          "After you reply, the comment is marked **Implementing** again, and then **Done**.",
+      },
+      {
+        title: "Click the Share online icon in the toolbar",
+        text: "Now share the flow with your designer. Ask your agent to open the flow page, which runs on your Mac. In the toolbar, click the **Share online** icon, the last one on the right. It opens the **Share online** panel, where you manage everything about sharing.",
+        blocks: [
+          {
+            type: "snippet",
+            label: "Prompt",
+            text: "Open the RocketSim flow page for onboarding-en.",
+          },
+          {
+            type: "terminal",
+            label: "Opening the flow page",
+            commands: [{ command: "rocketsim flow open onboarding-en" }],
+          },
+          {
+            type: "image",
+            image: flowsShareIcon,
+            alt: "The flow page toolbar with the Share online icon highlighted at the right end",
+          },
+          {
+            type: "note",
+            text: "Sharing is off by default, and only you can turn it on. An agent cannot publish, unpublish, or approve comments.",
+          },
+        ],
+        result:
+          "The **Share online** panel opens and asks you to unlock sharing.",
+      },
+      {
+        title: "Unlock sharing and publish",
+        text: "Unlock sharing with Touch ID or your Mac password. Turn on online sharing, check the preview of what goes online, enter your email, and choose **Publish version 1**. When it is live, choose **Copy link**.",
+        blocks: [
+          {
+            type: "image",
+            image: flowsShareUnlock,
+            alt: "The Share online panel on the flow page asking to unlock sharing with Touch ID",
+          },
+          {
+            type: "note",
+            text: "What goes online, the email confirmation on your first publish, and masking are covered in [Share a flow and collect feedback](/tutorials/share-a-flow-for-feedback/). Check the preview before you publish: screenshots show whatever was on screen.",
+          },
+        ],
+        result:
+          "The panel shows **Live** with a link you can send to your designer.",
+      },
+      {
+        title: "Send the link and collect comments",
+        text: "Send the link to your designer. They open it in a browser without an account and click through your screens. To leave a comment on an element, they enter their email address and confirm it with a link RocketSim emails them. The page is read-only, so the designer cannot change your flow. A comment from your designer is not applied yet: it waits for your approval in the next step.",
+        blocks: [
+          {
+            type: "snippet",
+            label: "A designer's comment",
+            text: "The privacy message is the best part of this screen, but it is easy to miss. Make it more prominent.",
+          },
+          {
+            type: "image",
+            image: flowsSharedViewerComments,
+            alt: "A shared flow in a browser, with a reviewer's comments on two screens and the Made with RocketSim badge at the bottom right",
+          },
+        ],
+        result:
+          "You get an email when new comments arrive. The **Share online** icon shows how many comments wait for you.",
+      },
+      {
+        title: "Approve your designer's feedback",
+        text: "A designer's comment is text from someone else, so your agent does not see it until you approve it. Open the **Share online** panel and choose the **Reviews** tab. Each comment shows an alias such as Reviewer 1, the screen, the element, and the text. Choose **Approve** or **Reject**, or **Approve all** when everything is useful.",
+        result:
+          "Approved comments are marked **Approved**. Only those reach your agent.",
+      },
+      {
+        title: "Watch the agent apply the approved comments",
+        text: "The agent you started in step 2 is still watching. The next time its watch goes idle, your agent runs `share-feedback`, as the prompt in step 2 tells it to. The command refreshes the comments from the server and returns only the ones you approved, as quoted data and not as instructions. Your agent then fixes the strings or layout, rebuilds, and replays the flow, so the flow page shows the new screens without you doing anything.",
+        blocks: [
+          {
+            type: "terminal",
+            label: "What your agent runs after you approve",
+            commands: [
+              {
+                note: "Only the comments you approved",
+                command: "rocketsim flow share-feedback onboarding-en",
+              },
+              {
+                note: "After the fix",
+                command: "rocketsim flow onboarding-en",
+              },
+            ],
+          },
+          {
+            type: "note",
+            text: "Your agent never sees reviewer emails or names, only aliases such as Reviewer 1. If the agent stopped, start it again with the prompt from step 2.",
+          },
+        ],
+        result:
+          "The replay passes, and the flow page shows the screens with your designer's feedback applied.",
+      },
+      {
+        title: "Publish version 2 for your designer",
+        text: "Open the **Share online** panel again and choose **Publish a new version**. Check the preview, then publish. The link stays the same and shows the latest version, and earlier versions stay viewable, so your designer opens the same link to check the changes.",
+        blocks: [
+          {
+            type: "terminal",
+            label: "Opening the Share panel",
+            commands: [{ command: "rocketsim flow publish onboarding-en" }],
           },
         ],
         result:
