@@ -1,8 +1,6 @@
 ---
 // One tutorial: numbered steps beside a sticky panel with the requirements,
 // the next tutorial, and the download.
-import { Image } from "astro:assets";
-
 import Base from "@/layouts/Base.astro";
 import config from "@/config/config.json";
 import { downloadMicrocopy } from "@/lib/homepage";
@@ -25,6 +23,7 @@ import Terminal from "../../components/home/extras/Terminal.astro";
 import Benchmark from "../../components/tutorials/Benchmark.astro";
 import Snippet from "../../components/tutorials/Snippet.astro";
 import TrackPill from "../../components/tutorials/TrackPill.astro";
+import ZoomableImage from "../../components/tutorials/ZoomableImage.astro";
 
 export function getStaticPaths() {
   return tutorials.map((tutorial) => ({
@@ -168,13 +167,7 @@ const structuredData = {
                       <Snippet label={block.label} text={block.text} />
                     )}
                     {block.type === "image" && (
-                      <Image
-                        src={block.image}
-                        alt={block.alt}
-                        widths={[640, 1120]}
-                        sizes="(min-width: 1024px) 700px, 100vw"
-                        class="h-auto w-full rounded-lg inset-ring inset-ring-line"
-                      />
+                      <ZoomableImage image={block.image} alt={block.alt} />
                     )}
                     {block.type === "note" && (
                       <p

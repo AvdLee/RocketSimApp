@@ -1,0 +1,120 @@
+---
+// A tutorial screenshot that opens larger in a dialog when clicked. The
+// enlarged image keeps a minimum width, so on a small screen the reader pans
+// across it instead of squinting at a thumbnail.
+import type { ImageMetadata } from "astro";
+import { getImage, Image } from "astro:assets";
+
+interface Props {
+  image: ImageMetadata;
+  alt: string;
+}
+
+const { image, alt } = Astro.props;
+const large = await getImage({
+  src: image,
+  width: Math.min(image.width, 1920),
+});
+const { width, height } = large.attributes;
+const aspect = Number(width) / Number(height);
+---
+
+<div class="relative">
+  <button
+    type="button"
+    class="group block w-full cursor-zoom-in rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+    data-zoom-open
+    aria-label={`Enlarge image: ${alt}`}
+  >
+    <Image
+      src={image}
+      alt={alt}
+      widths={[640, 1120]}
+      sizes="(min-width: 1024px) 700px, 100vw"
+      class="h-auto w-full rounded-lg inset-ring inset-ring-line"
+    />
+    <span
+      class="absolute right-3 bottom-3 grid size-9 place-items-center rounded-full bg-black/60 text-white opacity-80 backdrop-blur-sm transition-opacity group-hover:opacity-100 motion-reduce:transition-none"
+      aria-hidden="true"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        class="size-5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.5-3.5M11 8v6M8 11h6"></path>
+      </svg>
+    </span>
+  </button>
+  <dialog
+    class="m-auto max-h-[94vh] max-w-[96vw] overflow-visible bg-transparent p-0 backdrop:bg-black/85 backdrop:backdrop-blur-sm"
+    data-zoom-dialog
+    aria-label={alt}
+  >
+    <div class="max-h-[94vh] max-w-[96vw] overflow-auto rounded-lg">
+      <img
+        src={large.src}
+        alt={alt}
+        width={width}
+        height={height}
+        loading="lazy"
+        class="block h-auto max-w-none"
+        style={`width: min(max(96vw, 900px), ${width}px, calc(94vh * ${aspect}))`}
+      />
+    </div>
+    <button
+      type="button"
+      class="absolute -top-3 -right-3 grid size-9 cursor-pointer place-items-center rounded-full bg-white text-black shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      data-zoom-close
+      aria-label="Close enlarged image"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        class="size-5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M18 6 6 18"></path>
+      </svg>
+    </button>
+  </dialog>
+</div>
+
+<script>
+  // One delegated listener serves every screenshot. A click on the backdrop
+  // lands on the dialog itself, so it closes the dialog like the close button.
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const open = event.target.closest("[data-zoom-open]");
+    if (open) {
+      const zoomDialog =
+        open.parentElement?.querySelector<HTMLDialogElement>(
+          "[data-zoom-dialog]",
+        );
+      zoomDialog?.showModal();
+      // On a narrow screen the image is wider than the dialog: start in the
+      // middle, where the content is, instead of at the empty left edge.
+      const scroller = zoomDialog?.firstElementChild;
+      if (scroller) {
+        scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
+      }
+      return;
+    }
+    const dialog =
+      event.target.closest<HTMLDialogElement>("[data-zoom-dialog]");
+    if (
+      dialog &&
+      (event.target === dialog || event.target.closest("[data-zoom-close]"))
+    ) {
+      dialog.close();
+    }
+  });
+</script>
