@@ -1,4 +1,4 @@
-# 17.0.0 (345)
+# 17.0.0 (346)
 
 **New:**
 
@@ -8,6 +8,10 @@
 
 **Improved:**
 
+- Flows: reviewers can comment anywhere on a screen, not only on accessibility elements, and their comments stay visible as numbered pins on the flow. The thank-you after a first comment now invites more comments, and the cursor in comment mode looks cleaner. Owners get one email per round of comments, sent once reviewers have been quiet for 15 minutes, with sharper screenshot previews.
+- Flows: share a flow online with one link, only when you choose to. Reviewers open a read-only page without installing anything, and can leave comments after confirming their email. You review every screen before publishing, can hide parts of a screen, see new comments in RocketSim, and stop sharing at any time. Sharing is off until you turn it on. Manage your shared flows from the Share panel (Touch ID is asked when you publish or unpublish) or at flows.rocketsim.app. The panel shows which email you are signed in with and lets you log out after unpublishing.
+- Flows: clearer sharing errors with an error code you can copy and a Contact support option, and a new way to choose what to share directly on the flow page. Choose "Configure what's shared" to tick the screens to include and mask the ones that should stay private, and see exactly what reviewers will see. The email field no longer turns red while you type, and Publish shows its progress.
+- Flows: publishing a flow for the first time no longer fails with an unclear error. RocketSim asks you to confirm your email, shows that it is waiting, and publishes your flow automatically as soon as you open the link. The confirmation page now confirms right away instead of asking for a second click. Contact support sends your message, and diagnostics only if you leave them on, straight from the Share panel, and replies go to your owner email.
 - Agent Skill: you can now install the RocketSim Agent Skill for Cursor, Claude, Codex, and other agents even when their skills folder doesn't exist yet. RocketSim creates it for you, in onboarding and in Settings.
 - Onboarding and Settings: simplified the command line tool and Agent Skill setup by removing the Flows example.
 - Flows: share a flow online with one link, only when you choose to. Reviewers open a read-only page without installing anything, and can leave comments after confirming their email. You review every screen before publishing, can hide parts of a screen, see new comments in RocketSim, and stop sharing at any time. Sharing is off until you turn it on. Manage your shared flows from the Share panel (Touch ID required) or at flows.rocketsim.app.
@@ -26,6 +30,8 @@
 - Flows: flows that start with the same flow, such as pin, rename, and delete after "open the chat menu", now show as one tree on the flow page. Open the first flow and choose Tree to see every branch fan out from the screen they share, with a note for menu items that no flow covers yet. The branches of a fork stack under each other, so the tree reads as branches instead of one long flow. `rocketsim flow verify <name> --branches` replays the whole tree.
 - Flows: the flow page is now a live feedback canvas. Leave comments on screens and elements; when an agent is watching, the page shows it and each comment moves through Queued, Implementing and Done (or a question for you) as the agent works, with its notes next to the comment. No more copying prompts.
 - Flows: screens are spaced further apart on the flow page, so you can see the line leaving each screen before its label.
+- Flows: the flow page is tidier. The flow switcher is always in the Screens sidebar, also when an app has one flow, and a flow that has not run yet shows the same list of flows. The Screens header shows just the screen count, both sidebars float with the same margin, and the Distinct screens link is gone. `rocketsim flow open` and the flow list link now open the flow you ran most recently.
+- Flows: the "Agent watching" status on the flow page is now a link to a guide on monitoring flows with an agent.
 - CLI: filling in a form with one `rocketsim do` batch, such as email, password, and Sign In, is about 20% faster, and screen reads on apps with a tab bar are quicker.
 - CLI: screen reads while the on-screen keyboard is showing are about 0.1 s quicker, because RocketSim no longer reads each key. Snapshots never list individual keyboard keys, so use `rocketsim interact type` to enter text.
 - CLI: the agent skill now guides agents to fall back to a screenshot when an item is visible on screen but missing from the accessibility tree, such as in document pickers, and explains the default capture style and how to run multi-screenshot journeys. Thanks to S. Ratcliffe-Koopmans for the detailed feedback.
@@ -48,6 +54,10 @@
 
 **Fixed:**
 
+- CLI: `rocketsim flow` replays of steps that tap a password field by type (`--type secureTextField`) no longer fail with element_not_found.
+- CLI: the Simulator's accessibility is switched back on when a read comes back empty, for example after Xcode's device tools ended their session. Relaunch the app if it was running at that time.
+- Flows: `flow save` and `flow fix` no longer refuse to write a flow because the test password is a word like `password` that also appears in a placeholder or field identifier.
+- Flows: the checkpoint saved after a screen with a page sheet now checks the sheet, instead of the title of the screen behind it that is always visible.
 - Connect: RocketSim no longer adds CoreUI "No theme registered" errors and similar image messages to your app's Xcode console. It now reads the app icon directly from your app bundle, and only once.
 - CLI: `rocketsim interact rotate` now rotates an iPhone Duo, on whichever panel is showing the app, so folded and unfolded Duo layouts can be captured in landscape. Flows can use the `orientation` variant on an iPhone Duo as well.
 - CLI: `rocketsim interact type` works again on Simulators whose first keyboard is the US English hardware keyboard, instead of refusing to type.
