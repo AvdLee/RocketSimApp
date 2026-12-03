@@ -776,7 +776,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.extend(["## Traffic sources", "", "| Source | Visitors | Pageviews | Bounce rate |", "| --- | ---: | ---: | ---: |"])
         for source in plausible.get("sources", [])[:15]:
             bounce = source.get("bounce_rate")
-            bounce_text = format_num(float(bounce) * 100 if bounce is not None else None)
+            bounce_text = format_num(float(bounce) if bounce is not None else None)
             lines.append(
                 f"| {source['source']} | {source['visitors']} | {source['pageviews']} | {bounce_text}% |"
             )
@@ -785,7 +785,7 @@ def render_markdown(report: dict[str, Any]) -> str:
             lines.extend(["", "## AI sources", "", "| Source | Visitors | Pageviews | Bounce rate |", "| --- | ---: | ---: | ---: |"])
             for source in ai_sources:
                 bounce = source.get("bounce_rate")
-                bounce_text = format_num(float(bounce) * 100 if bounce is not None else None)
+                bounce_text = format_num(float(bounce) if bounce is not None else None)
                 lines.append(
                     f"| {source['source']} | {source['visitors']} | {source['pageviews']} | {bounce_text}% |"
                 )
@@ -794,7 +794,7 @@ def render_markdown(report: dict[str, Any]) -> str:
             lines.extend(["", "## Goals", "", "| Goal | Visitors | Events | Conversion rate |", "| --- | ---: | ---: | ---: |"])
             for goal in goals:
                 rate = goal.get("conversion_rate")
-                rate_text = format_num(float(rate) * 100 if rate is not None else None)
+                rate_text = format_num(float(rate) if rate is not None else None)
                 lines.append(
                     f"| {goal['goal']} | {goal['visitors']} | {goal['events']} | {rate_text}% |"
                 )
