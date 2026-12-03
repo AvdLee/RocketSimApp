@@ -59,7 +59,9 @@ DEFAULT_SITE: dict[str, Any] = {
     },
     # mode: "auto" merges the pull request itself when the guard and checks pass,
     # "manual" opens it and emails the owner.
-    "merge": {"mode": "manual", "method": "squash"},
+    # required_check_workflow: file name of the site workflow that provides the check the protected
+    # default branch requires (it needs a workflow_dispatch trigger). Empty: push and merge directly.
+    "merge": {"mode": "manual", "method": "squash", "required_check_workflow": ""},
     # Workflow file to dispatch after an automatic merge (merges made with the workflow token
     # do not trigger `push` workflows). Empty to skip.
     "deploy_workflow": "",

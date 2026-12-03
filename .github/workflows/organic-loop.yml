@@ -60,6 +60,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
+      actions: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -89,6 +91,8 @@ jobs:
 
       - name: Publish changed report
         if: ${{ github.event_name == 'schedule' || inputs.mode == 'weekly' || !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add organic/reports
           if git diff --cached --quiet -- organic/reports; then
@@ -98,8 +102,14 @@ jobs:
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "Add organic report"
-          git pull -q --rebase --autostash origin "$DEFAULT_BRANCH"
-          git push origin HEAD:"$DEFAULT_BRANCH"
+          if [ -n "$(python3 organic/engine/organic_config.py get merge.required_check_workflow)" ]; then
+            # Protected default branch: land the report through a pull request and its required check.
+            bash organic/engine/organic_land.sh new "organic-report/${GITHUB_RUN_ID}" "Add organic report" \
+              "$(python3 organic/engine/organic_config.py get merge.method)"
+          else
+            git pull -q --rebase --autostash origin "$DEFAULT_BRANCH"
+            git push origin HEAD:"$DEFAULT_BRANCH"
+          fi
 
       - name: Append report summary
         run: |
@@ -136,6 +146,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
     outputs:
       status: ${{ steps.publish.outputs.status }}
       reason: ${{ steps.publish.outputs.reason }}
@@ -282,8 +293,12 @@ jobs:
             git add organic ':!organic/engine' ':!organic/reports'
             if ! git diff --cached --quiet; then
               git commit -m "Organic $WEEK: log"
-              git pull -q --rebase --autostash "$remote" "$DEFAULT_BRANCH"
-              git push "$remote" HEAD:"$DEFAULT_BRANCH"
+              if [ -n "$(python3 organic/engine/organic_config.py get merge.required_check_workflow)" ]; then
+                REMOTE="$remote" bash organic/engine/organic_land.sh new "organic-log/$WEEK" "Organic $WEEK: log" "$METHOD"
+              else
+                git pull -q --rebase --autostash "$remote" "$DEFAULT_BRANCH"
+                git push "$remote" HEAD:"$DEFAULT_BRANCH"
+              fi
             fi
             out status quiet
             exit 0
@@ -323,7 +338,11 @@ jobs:
             exit 0
           fi
 
-          gh pr merge "$pr_url" "--$METHOD" --delete-branch
+          if [ -n "$(python3 organic/engine/organic_config.py get merge.required_check_workflow)" ]; then
+            bash organic/engine/organic_land.sh existing "$pr_url" "$branch" "$METHOD"
+          else
+            gh pr merge "$pr_url" "--$METHOD" --delete-branch
+          fi
           sha=$(gh pr view "$pr_url" --json mergeCommit --jq .mergeCommit.oid)
           out merge_sha "$sha"
           out status merged

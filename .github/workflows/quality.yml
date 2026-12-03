@@ -1,6 +1,8 @@
 name: Quality
 
 on:
+  # Dispatched by the organic loop so its pull requests get the required check.
+  workflow_dispatch:
   push:
     branches:
       - master
