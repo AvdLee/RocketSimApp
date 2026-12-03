@@ -1,6 +1,6 @@
 # Organic growth for RocketSim
 
-This folder is the memory of the organic growth loop. Every Monday it measures search and AI visibility, decides what to change and ships small changes. Merge mode: `auto`. Default branch: `master`.
+This folder is the memory of the organic growth loop. Every Monday it measures search and AI visibility, decides what to change and ships small changes. Merge mode: `manual`. Default branch: `master`.
 
 ## How the loop runs
 
