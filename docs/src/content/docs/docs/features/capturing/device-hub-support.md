@@ -1,11 +1,13 @@
 ---
-title: "Device Hub Support"
-description: "RocketSim works with Xcode 27's Device Hub in expanded and Compact Mode for captures, accessibility, design comparison, and agent workflows."
+title: "Device Hub Screenshots and Captures"
+description: "Take screenshots and recordings in Xcode 27 Device Hub with RocketSim. Side window captures, Compact Mode, and restored Simulator actions."
 sidebar:
   order: 4
 faq:
   - question: "Does RocketSim support Xcode 27 Device Hub?"
     answer: "Yes. RocketSim supports Simulators in expanded and Compact Mode for captures, Simulator actions, file imports, accessibility, design comparison, and agent workflows."
+  - question: "How do I take screenshots in Xcode Device Hub?"
+    answer: "Focus the Simulator in Device Hub, open RocketSim's Captures tab in the side window, and take a screenshot there. The same Captures workflow works in expanded and Compact Mode."
   - question: "How do I shake a Simulator in Device Hub?"
     answer: "Use RocketSim's Simulator menu, the Shake button in the Comparing tab, or assign a global Shake shortcut in RocketSim Settings."
   - question: "Can I use Slow Animations in Device Hub?"
