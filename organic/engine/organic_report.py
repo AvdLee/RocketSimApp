@@ -1,0 +1,1741 @@
+#!/usr/bin/env python3
+"""Weekly organic growth report (Search Console, Plausible, index status) for one site.
+
+Site specifics live in `organic/site.json`; see `organic_config.py`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import copy
+import datetime as dt
+import json
+import os
+import re
+import shutil
+import ssl
+import subprocess
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+import sys
+from pathlib import Path
+from typing import Any, Callable
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import organic_config  # noqa: E402
+
+SCHEMA_VERSION = 1
+USER_AGENT = "OrganicLoopReport/1.0"
+GSC_SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
+INDEXING_SCOPE = "https://www.googleapis.com/auth/indexing"
+INDEXING_PUBLISH_URL = "https://indexing.googleapis.com/v3/urlNotifications:publish"
+GSC_ANALYTICS_BASE = "https://searchconsole.googleapis.com/webmasters/v3"
+GSC_INSPECTION_URL = (
+    "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect"
+)
+PLAUSIBLE_QUERY_URL = "https://plausible.io/api/v2/query"
+GSC_LAG_DAYS = 3
+WINDOW_DAYS = 28
+
+AI_SOURCE_TERMS = (
+    "chatgpt",
+    "openai",
+    "perplexity",
+    "claude",
+    "anthropic",
+    "gemini",
+    "copilot",
+    "you.com",
+    "phind",
+    "kagi",
+    "duckduckgo ai",
+    "meta ai",
+)
+
+DEFAULT_CONVERSION_LABEL = "Conversion visitors"
+
+DEFAULT_THRESHOLDS: dict[str, Any] = {
+    "ctr_opportunity": {
+        "min_impressions": 50,
+        "position_min": 4,
+        "position_max": 15,
+        "max_ctr": 0.02,
+    },
+    "striking_distance": {
+        "min_impressions": 10,
+        "position_min": 8,
+        "position_max": 20,
+    },
+    "content_gap": {"min_impressions": 10, "min_position": 30},
+    "not_indexed_after_days": 14,
+    "traffic_drop": {"min_previous_impressions": 50, "drop_ratio": 0.30},
+    "retitle_cooldown_days": 28,
+    "index_request": {"after_days": 1, "cooldown_days": 7, "max_attempts": 3, "max_per_run": 10},
+}
+
+
+class OrganicReportError(RuntimeError):
+    """Raised when the report cannot be built safely."""
+
+
+def repo_root() -> Path:
+    # The engine lives in <repo>/organic/engine/, so the repository root is two levels up.
+    return Path(__file__).resolve().parents[2]
+
+
+def ssl_context() -> ssl.SSLContext:
+    certificate = os.environ.get("SSL_CERT_FILE")
+    if certificate is None and Path("/etc/ssl/cert.pem").exists():
+        certificate = "/etc/ssl/cert.pem"
+    ctx = ssl.create_default_context(cafile=certificate) if certificate else ssl.create_default_context()
+    if ctx.cert_store_stats()["x509_ca"] == 0:
+        for cafile in ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt"):
+            if os.path.exists(cafile):
+                return ssl.create_default_context(cafile=cafile)
+    return ctx
+
+
+def b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def iso_week_label(day: dt.date) -> str:
+    year, week, _ = day.isocalendar()
+    return f"{year}-W{week:02d}"
+
+
+def compute_windows(today: dt.date) -> dict[str, list[str]]:
+    window_end = today - dt.timedelta(days=GSC_LAG_DAYS)
+    current_start = window_end - dt.timedelta(days=WINDOW_DAYS - 1)
+    previous_end = current_start - dt.timedelta(days=1)
+    previous_start = previous_end - dt.timedelta(days=WINDOW_DAYS - 1)
+    return {
+        "current": [current_start.isoformat(), window_end.isoformat()],
+        "previous": [previous_start.isoformat(), previous_end.isoformat()],
+    }
+
+
+def percentage_change(current: float | int | None, previous: float | int | None) -> float | None:
+    if current is None or previous is None:
+        return None
+    if previous == 0:
+        return None if current == 0 else 100.0
+    return ((current - previous) / previous) * 100.0
+
+
+def load_thresholds(path: Path | None) -> dict[str, Any]:
+    if path is None or not path.is_file():
+        return copy.deepcopy(DEFAULT_THRESHOLDS)
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise OrganicReportError(f"Could not read thresholds: {error}") from error
+    if not isinstance(loaded, dict):
+        raise OrganicReportError("Thresholds file must be a JSON object")
+    merged = copy.deepcopy(DEFAULT_THRESHOLDS)
+    merged.update(loaded)
+    return merged
+
+
+def parse_front_matter_published(content: str) -> dt.datetime | None:
+    if not content.startswith("---"):
+        return None
+    end = content.find("\n---", 3)
+    if end < 0:
+        return None
+    front_matter = content[3:end]
+    for line in front_matter.splitlines():
+        match = re.match(r"^\s*(?:publishedAt|published|date):\s*(.+?)\s*$", line)
+        if not match:
+            continue
+        raw = match.group(1).strip()
+        if (raw.startswith('"') and raw.endswith('"')) or (
+            raw.startswith("'") and raw.endswith("'")
+        ):
+            raw = raw[1:-1]
+        normalized = raw.replace("Z", "+00:00")
+        try:
+            parsed = dt.datetime.fromisoformat(normalized)
+        except ValueError:
+            continue
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=dt.timezone.utc)
+        return parsed.astimezone(dt.timezone.utc)
+    return None
+
+
+def load_blog_published_map(content_dir: Path) -> dict[str, dt.datetime]:
+    result: dict[str, dt.datetime] = {}
+    if not content_dir.is_dir():
+        return result
+    for path in sorted(content_dir.glob("*.md")):
+        try:
+            published = parse_front_matter_published(path.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        if published is not None:
+            result[path.stem] = published
+    return result
+
+
+def parse_url_locs(xml_text: str) -> list[str]:
+    root = ET.fromstring(xml_text)
+    tag = root.tag.split("}")[-1]
+    urls: list[str] = []
+    if tag == "sitemapindex":
+        for sitemap in root.findall(".//{*}sitemap"):
+            loc = sitemap.find("{*}loc")
+            if loc is not None and loc.text:
+                urls.append(loc.text.strip())
+    elif tag == "urlset":
+        for url_node in root.findall(".//{*}url"):
+            loc = url_node.find("{*}loc")
+            if loc is not None and loc.text:
+                urls.append(loc.text.strip())
+    return urls
+
+
+def parse_sitemap_lastmods(xml_text: str) -> dict[str, dt.datetime]:
+    root = ET.fromstring(xml_text)
+    mapping: dict[str, dt.datetime] = {}
+    for url_node in root.findall(".//{*}url"):
+        loc = url_node.find("{*}loc")
+        lastmod = url_node.find("{*}lastmod")
+        if loc is None or not loc.text or lastmod is None or not lastmod.text:
+            continue
+        try:
+            normalized = lastmod.text.strip().replace("Z", "+00:00")
+            parsed = dt.datetime.fromisoformat(normalized)
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=dt.timezone.utc)
+            mapping[loc.text.strip()] = parsed.astimezone(dt.timezone.utc)
+        except ValueError:
+            continue
+    return mapping
+
+
+def collect_published_urls(
+    fetch_text: Callable[[str], str],
+    base_url: str,
+    sitemap_index: str = "/sitemap-index.xml",
+) -> tuple[list[str], dict[str, dt.datetime]]:
+    index_url = f"{base_url.rstrip('/')}{sitemap_index}"
+    index_xml = fetch_text(index_url)
+    child_sitemaps = parse_url_locs(index_xml)
+    page_urls: list[str] = []
+    lastmods: dict[str, dt.datetime] = {}
+    for child_url in child_sitemaps:
+        child_xml = fetch_text(child_url)
+        page_urls.extend(parse_url_locs(child_xml))
+        lastmods.update(parse_sitemap_lastmods(child_xml))
+    deduped = sorted(set(page_urls))
+    return deduped, lastmods
+
+
+def impression_weighted_position(impressions: int, position: float) -> float:
+    return float(position) if impressions > 0 else 0.0
+
+
+def aggregate_gsc_weekly(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    buckets: dict[str, dict[str, float]] = {}
+    for row in rows:
+        keys = row.get("keys") or []
+        if not keys:
+            continue
+        day = dt.date.fromisoformat(str(keys[0]))
+        week_start = day - dt.timedelta(days=day.weekday())
+        label = week_start.isoformat()
+        bucket = buckets.setdefault(
+            label, {"clicks": 0.0, "impressions": 0.0, "position_weight": 0.0}
+        )
+        clicks = float(row.get("clicks", 0))
+        impressions = float(row.get("impressions", 0))
+        position = float(row.get("position", 0))
+        bucket["clicks"] += clicks
+        bucket["impressions"] += impressions
+        bucket["position_weight"] += position * impressions
+    weekly: list[dict[str, Any]] = []
+    for week_start in sorted(buckets.keys())[-8:]:
+        bucket = buckets[week_start]
+        impressions = bucket["impressions"]
+        position = (
+            bucket["position_weight"] / impressions if impressions > 0 else 0.0
+        )
+        weekly.append(
+            {
+                "week_start": week_start,
+                "clicks": int(bucket["clicks"]),
+                "impressions": int(impressions),
+                "position": round(position, 4),
+            }
+        )
+    return weekly
+
+
+def gsc_summary_from_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    clicks = sum(int(row.get("clicks", 0)) for row in rows)
+    impressions = sum(int(row.get("impressions", 0)) for row in rows)
+    position_weight = sum(
+        float(row.get("position", 0)) * int(row.get("impressions", 0)) for row in rows
+    )
+    ctr = (clicks / impressions) if impressions else 0.0
+    position = (position_weight / impressions) if impressions else 0.0
+    return {
+        "clicks": clicks,
+        "impressions": impressions,
+        "ctr": round(ctr, 6),
+        "position": round(position, 4),
+    }
+
+
+def merge_query_page_rows(rows: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+    sorted_rows = sorted(
+        rows, key=lambda row: int(row.get("impressions", 0)), reverse=True
+    )
+    best: dict[str, dict[str, Any]] = {}
+    for row in sorted_rows:
+        keys = row.get("keys") or []
+        if len(keys) < 2:
+            continue
+        query, page = str(keys[0]), str(keys[1])
+        impressions = int(row.get("impressions", 0))
+        position = float(row.get("position", 0))
+        clicks = int(row.get("clicks", 0))
+        ctr = float(row.get("ctr", 0))
+        existing = best.get(query)
+        if existing is None or position < float(existing["position"]):
+            best[query] = {
+                "query": query,
+                "page": page,
+                "clicks": clicks,
+                "impressions": impressions,
+                "ctr": round(ctr, 6),
+                "position": round(position, 4),
+            }
+    merged = sorted(best.values(), key=lambda item: item["impressions"], reverse=True)
+    return merged[:limit]
+
+
+def merge_page_rows(
+    current_rows: list[dict[str, Any]],
+    previous_rows: list[dict[str, Any]],
+    limit: int,
+) -> list[dict[str, Any]]:
+    previous_map: dict[str, dict[str, Any]] = {}
+    for row in previous_rows:
+        keys = row.get("keys") or []
+        if not keys:
+            continue
+        page = str(keys[0])
+        previous_map[page] = {
+            "prev_impressions": int(row.get("impressions", 0)),
+            "prev_position": round(float(row.get("position", 0)), 4),
+        }
+    pages: list[dict[str, Any]] = []
+    for row in sorted(
+        current_rows, key=lambda item: int(item.get("impressions", 0)), reverse=True
+    )[:limit]:
+        keys = row.get("keys") or []
+        if not keys:
+            continue
+        page = str(keys[0])
+        prev = previous_map.get(page, {"prev_impressions": 0, "prev_position": 0.0})
+        pages.append(
+            {
+                "page": page,
+                "clicks": int(row.get("clicks", 0)),
+                "impressions": int(row.get("impressions", 0)),
+                "ctr": round(float(row.get("ctr", 0)), 6),
+                "position": round(float(row.get("position", 0)), 4),
+                "prev_impressions": prev["prev_impressions"],
+                "prev_position": prev["prev_position"],
+            }
+        )
+    return pages
+
+
+def is_ai_source(source: str) -> bool:
+    lowered = source.casefold()
+    return any(term in lowered for term in AI_SOURCE_TERMS)
+
+
+def safe_reason(message: str) -> str:
+    lowered = message.casefold()
+    if any(
+        token in lowered
+        for token in (
+            "private_key",
+            "private-key",
+            "bearer ",
+            "service_account_json",
+            "eyj",
+            "token-",
+            " leaked",
+        )
+    ):
+        return "request failed"
+    return message[:200]
+
+
+def unavailable_section(reason: str) -> dict[str, Any]:
+    return {"status": "unavailable", "reason": safe_reason(reason)}
+
+
+def _finding(
+    finding_id: str,
+    severity: str,
+    title: str,
+    detail: str,
+    url: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "id": finding_id,
+        "severity": severity,
+        "title": title,
+        "detail": detail,
+        "url": url,
+    }
+
+
+def build_findings(report: dict[str, Any], thresholds: dict[str, Any]) -> list[dict[str, Any]]:
+    findings: list[dict[str, Any]] = []
+
+    gsc = report.get("gsc")
+    if isinstance(gsc, dict) and gsc.get("status") == "ok":
+        ctr_cfg = thresholds["ctr_opportunity"]
+        for page in gsc.get("pages", []):
+            impressions = int(page.get("impressions", 0))
+            position = float(page.get("position", 0))
+            ctr = float(page.get("ctr", 0))
+            if (
+                impressions >= ctr_cfg["min_impressions"]
+                and ctr_cfg["position_min"] <= position <= ctr_cfg["position_max"]
+                and ctr <= ctr_cfg["max_ctr"]
+            ):
+                findings.append(
+                    _finding(
+                        "ctr_opportunity",
+                        "attention",
+                        "Rewrite title or meta description",
+                        (
+                            f"Page ranks near position {position:.1f} with "
+                            f"{impressions} impressions but CTR is {ctr * 100:.1f}%."
+                        ),
+                        page.get("page"),
+                    )
+                )
+
+        strike_cfg = thresholds["striking_distance"]
+        for query_row in gsc.get("queries", []):
+            impressions = int(query_row.get("impressions", 0))
+            position = float(query_row.get("position", 0))
+            if (
+                impressions >= strike_cfg["min_impressions"]
+                and strike_cfg["position_min"] <= position <= strike_cfg["position_max"]
+            ):
+                findings.append(
+                    _finding(
+                        "striking_distance",
+                        "info",
+                        "Query in striking distance",
+                        (
+                            f"Query \"{query_row.get('query', '')}\" averages position "
+                            f"{position:.1f} with {impressions} impressions."
+                        ),
+                        query_row.get("page"),
+                    )
+                )
+
+        gap_cfg = thresholds["content_gap"]
+        for query_row in gsc.get("queries", []):
+            impressions = int(query_row.get("impressions", 0))
+            position = float(query_row.get("position", 0))
+            if impressions >= gap_cfg["min_impressions"] and position > gap_cfg["min_position"]:
+                findings.append(
+                    _finding(
+                        "content_gap",
+                        "info",
+                        "Content gap opportunity",
+                        (
+                            f"Query \"{query_row.get('query', '')}\" has {impressions} "
+                            f"impressions but averages position {position:.1f}."
+                        ),
+                        query_row.get("page"),
+                    )
+                )
+
+        drop_cfg = thresholds["traffic_drop"]
+        summary = gsc.get("summary", {})
+        current = summary.get("current", {})
+        previous = summary.get("previous", {})
+        prev_impressions = int(previous.get("impressions", 0))
+        if prev_impressions >= drop_cfg["min_previous_impressions"]:
+            for metric, label in (("impressions", "Impressions"), ("clicks", "Clicks")):
+                cur_val = float(current.get(metric, 0))
+                prev_val = float(previous.get(metric, 0))
+                if prev_val > 0 and (prev_val - cur_val) / prev_val > drop_cfg["drop_ratio"]:
+                    findings.append(
+                        _finding(
+                            "traffic_drop",
+                            "attention",
+                            f"{label} dropped versus prior window",
+                            (
+                                f"{label} fell from {int(prev_val)} to {int(cur_val)} "
+                                f"({((cur_val - prev_val) / prev_val) * 100:.1f}% change)."
+                            ),
+                            None,
+                        )
+                    )
+                    break
+
+        for page in gsc.get("pages", []):
+            prev_impressions = int(page.get("prev_impressions", 0))
+            impressions = int(page.get("impressions", 0))
+            if prev_impressions >= drop_cfg["min_previous_impressions"]:
+                if (prev_impressions - impressions) / prev_impressions > drop_cfg["drop_ratio"]:
+                    findings.append(
+                        _finding(
+                            "traffic_drop",
+                            "attention",
+                            "Page impressions dropped",
+                            (
+                                f"Impressions fell from {prev_impressions} to "
+                                f"{impressions} on this URL."
+                            ),
+                            page.get("page"),
+                        )
+                    )
+
+    index = report.get("index")
+    if isinstance(index, dict) and index.get("status") == "ok":
+        min_age = int(thresholds.get("not_indexed_after_days", 14))
+        for row in index.get("urls", []):
+            if row.get("status") == "error":
+                continue
+            age_days = row.get("age_days")
+            if age_days is None or age_days < min_age:
+                continue
+            verdict = str(row.get("verdict", ""))
+            coverage = str(row.get("coverage_state", ""))
+            indexed = verdict == "PASS" or coverage.startswith("Submitted and indexed")
+            if not indexed:
+                findings.append(
+                    _finding(
+                        "not_indexed",
+                        "problem",
+                        "Published URL not indexed",
+                        (
+                            f"URL is {age_days} days old with verdict {verdict} "
+                            f"and coverage {coverage}."
+                        ),
+                        row.get("url"),
+                    )
+                )
+            if row.get("canonical_matches") is False:
+                findings.append(
+                    _finding(
+                        "canonical_mismatch",
+                        "problem",
+                        "Canonical mismatch",
+                        (
+                            "Google selected a different canonical than this URL."
+                        ),
+                        row.get("url"),
+                    )
+                )
+
+    http = report.get("http")
+    if isinstance(http, dict) and http.get("status") == "ok":
+        for check in http.get("checks", []):
+            if not check.get("ok", False):
+                findings.append(
+                    _finding(
+                        "http_error",
+                        "problem",
+                        "HTTP check failed",
+                        f"URL returned status {check.get('status_code')}.",
+                        check.get("url"),
+                    )
+                )
+
+    plausible = report.get("plausible")
+    if isinstance(plausible, dict) and plausible.get("status") == "ok":
+        for source in plausible.get("ai_sources", []):
+            visitors = int(source.get("visitors", 0))
+            if visitors > 0:
+                findings.append(
+                    _finding(
+                        "ai_referral",
+                        "info",
+                        "AI referral traffic",
+                        (
+                            f"Source {source.get('source')} sent {visitors} visitors "
+                            "this window."
+                        ),
+                        None,
+                    )
+                )
+
+    capped: list[dict[str, Any]] = []
+    for finding_id in (
+        "ctr_opportunity",
+        "striking_distance",
+        "content_gap",
+        "not_indexed",
+        "canonical_mismatch",
+        "traffic_drop",
+        "http_error",
+        "ai_referral",
+    ):
+        group = [item for item in findings if item["id"] == finding_id]
+        group.sort(
+            key=lambda item: _finding_sort_key(item, report),
+            reverse=True,
+        )
+        capped.extend(group[:10])
+    return capped
+
+
+def _finding_sort_key(item: dict[str, Any], report: dict[str, Any]) -> int:
+    url = item.get("url")
+    if not url:
+        return 0
+    gsc = report.get("gsc")
+    if isinstance(gsc, dict):
+        for page in gsc.get("pages", []):
+            if page.get("page") == url:
+                return int(page.get("impressions", 0))
+        for query_row in gsc.get("queries", []):
+            if query_row.get("page") == url:
+                return int(query_row.get("impressions", 0))
+    index = report.get("index")
+    if isinstance(index, dict):
+        for row in index.get("urls", []):
+            if row.get("url") == url:
+                return int(row.get("age_days") or 0)
+    return 0
+
+
+def format_pct(value: float | None) -> str:
+    if value is None:
+        return "-"
+    return f"{value:+.1f}%"
+
+
+def format_num(value: float | int | None, decimals: int = 1) -> str:
+    if value is None:
+        return "-"
+    if decimals == 0:
+        return f"{int(value)}"
+    return f"{float(value):.{decimals}f}"
+
+
+def render_markdown(report: dict[str, Any]) -> str:
+    week = report.get("report_week", "")
+    windows = report.get("windows", {})
+    current = windows.get("current", ["", ""])
+    previous = windows.get("previous", ["", ""])
+    lines: list[str] = [
+        f"# Organic report {week}",
+        "",
+        f"Current window: {current[0]} to {current[1]}",
+        f"Previous window: {previous[0]} to {previous[1]}",
+        "",
+        "## Headline",
+        "",
+        "| Metric | Current | Previous | Change |",
+        "| --- | ---: | ---: | ---: |",
+    ]
+
+    headline = report.get("headline", {})
+    metrics = [
+        ("GSC impressions", "gsc_impressions", "gsc_impressions_prev"),
+        ("GSC clicks", "gsc_clicks", "gsc_clicks_prev"),
+        ("Queries in top 20", "queries_top20", None),
+        ("Average position", "avg_position", "avg_position_prev"),
+        ("Plausible visitors", "plausible_visitors", "plausible_visitors_prev"),
+        ("AI visitors", "ai_visitors", "ai_visitors_prev"),
+        (
+            str(report.get("headline", {}).get("conversion_label") or DEFAULT_CONVERSION_LABEL),
+            "conversion_visitors",
+            "conversion_visitors_prev",
+        ),
+        ("Indexed URLs (inspected)", "indexed_urls", None),
+        ("Inspected URLs", "published_urls", None),
+        ("Sitemap URLs", "sitemap_urls", None),
+    ]
+    for label, current_key, previous_key in metrics:
+        cur = headline.get(current_key)
+        prev = headline.get(previous_key) if previous_key else None
+        change = (
+            format_pct(percentage_change(cur, prev))
+            if previous_key
+            else "-"
+        )
+        if isinstance(cur, float):
+            cur_text = format_num(cur)
+        elif cur is None:
+            cur_text = "-"
+        else:
+            cur_text = str(cur)
+        if previous_key:
+            if isinstance(prev, float):
+                prev_text = format_num(prev)
+            elif prev is None:
+                prev_text = "-"
+            else:
+                prev_text = str(prev)
+        else:
+            prev_text = "-"
+        lines.append(f"| {label} | {cur_text} | {prev_text} | {change} |")
+
+    findings = report.get("findings", [])
+    if findings:
+        lines.extend(["", "## Findings", ""])
+        for severity in ("problem", "attention", "info"):
+            group = [item for item in findings if item.get("severity") == severity]
+            if not group:
+                continue
+            lines.append(f"### {severity.title()}")
+            lines.append("")
+            for item in group:
+                url_suffix = f" ({item['url']})" if item.get("url") else ""
+                lines.append(f"- **{item['title']}**{url_suffix}: {item['detail']}")
+            lines.append("")
+
+    index = report.get("index")
+    if isinstance(index, dict) and index.get("status") == "ok":
+        lines.extend(["## Index status", "", "| Path | Verdict | Last crawl | Age (days) |", "| --- | --- | --- | ---: |"])
+        for row in index.get("urls", []):
+            if row.get("status") == "error":
+                continue
+            path = urllib.parse.urlparse(str(row.get("url", ""))).path or str(row.get("url"))
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        path,
+                        str(row.get("verdict", "-")),
+                        str(row.get("last_crawl_time") or "-"),
+                        str(row.get("age_days") if row.get("age_days") is not None else "-"),
+                    ]
+                )
+                + " |"
+            )
+        lines.append("")
+
+    indexing = report.get("indexing")
+    if isinstance(indexing, dict) and indexing.get("status") == "ok":
+        lines.extend(["## Indexing requests", ""])
+        labels = (
+            ("requested", "Requested today"),
+            ("failed", "Request failed"),
+            ("waiting", "Waiting for the next request window"),
+            ("gave_up", "Gave up after repeated requests (look at the page, not the request)"),
+        )
+        any_rows = False
+        for key, label in labels:
+            for item in indexing.get(key, []):
+                any_rows = True
+                extra = ""
+                if key == "requested":
+                    extra = f" (request {item.get('attempt')})"
+                elif key == "failed":
+                    extra = f": {item.get('reason')}"
+                elif key in ("waiting", "gave_up"):
+                    extra = f" ({item.get('attempts')} so far)"
+                lines.append(f"- {label}: {item['url']}{extra}")
+        for url in indexing.get("indexed_since_request", []):
+            any_rows = True
+            lines.append(f"- Indexed since we requested it: {url}")
+        if not any_rows:
+            lines.append("- Nothing needed an indexing request.")
+        lines.append("")
+
+    gsc = report.get("gsc")
+    if isinstance(gsc, dict) and gsc.get("status") == "ok":
+        lines.extend(["## Top pages", "", "| Page | Impressions | Clicks | Position |", "| --- | ---: | ---: | ---: |"])
+        for page in gsc.get("pages", [])[:10]:
+            path = urllib.parse.urlparse(page["page"]).path
+            lines.append(
+                f"| {path} | {page['impressions']} | {page['clicks']} | {format_num(page['position'])} |"
+            )
+        lines.extend(["", "## Top queries", "", "| Query | Impressions | Clicks | Position |", "| --- | ---: | ---: | ---: |"])
+        for query_row in gsc.get("queries", [])[:15]:
+            lines.append(
+                f"| {query_row['query']} | {query_row['impressions']} | {query_row['clicks']} | {format_num(query_row['position'])} |"
+            )
+        lines.append("")
+
+    plausible = report.get("plausible")
+    if isinstance(plausible, dict) and plausible.get("status") == "ok":
+        lines.extend(["## Traffic sources", "", "| Source | Visitors | Pageviews | Bounce rate |", "| --- | ---: | ---: | ---: |"])
+        for source in plausible.get("sources", [])[:15]:
+            bounce = source.get("bounce_rate")
+            bounce_text = format_num(float(bounce) * 100 if bounce is not None else None)
+            lines.append(
+                f"| {source['source']} | {source['visitors']} | {source['pageviews']} | {bounce_text}% |"
+            )
+        ai_sources = plausible.get("ai_sources", [])
+        if ai_sources:
+            lines.extend(["", "## AI sources", "", "| Source | Visitors | Pageviews | Bounce rate |", "| --- | ---: | ---: | ---: |"])
+            for source in ai_sources:
+                bounce = source.get("bounce_rate")
+                bounce_text = format_num(float(bounce) * 100 if bounce is not None else None)
+                lines.append(
+                    f"| {source['source']} | {source['visitors']} | {source['pageviews']} | {bounce_text}% |"
+                )
+        goals = plausible.get("goals", [])
+        if goals:
+            lines.extend(["", "## Goals", "", "| Goal | Visitors | Events | Conversion rate |", "| --- | ---: | ---: | ---: |"])
+            for goal in goals:
+                rate = goal.get("conversion_rate")
+                rate_text = format_num(float(rate) * 100 if rate is not None else None)
+                lines.append(
+                    f"| {goal['goal']} | {goal['visitors']} | {goal['events']} | {rate_text}% |"
+                )
+        lines.append("")
+
+    unavailable: list[str] = []
+    for section in ("gsc", "index", "indexing", "http", "plausible"):
+        payload = report.get(section)
+        if isinstance(payload, dict) and payload.get("status") == "unavailable":
+            unavailable.append(f"- {section}: {payload.get('reason', 'unavailable')}")
+    if unavailable:
+        lines.extend(["## Unavailable sections", ""] + unavailable + [""])
+
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _google_error_detail(error: urllib.error.HTTPError) -> str:
+    """Short Google error status and message, for example ': PERMISSION_DENIED, Failed to verify the URL ownership.'"""
+    try:
+        body = json.loads(error.read().decode("utf-8", errors="replace"))
+        info = body.get("error", {})
+        status = str(info.get("status", "")).strip()
+        message = str(info.get("message", "")).strip().splitlines()[0][:140] if info.get("message") else ""
+    except (ValueError, AttributeError, OSError):
+        return ""
+    parts = [part for part in (status, message) if part]
+    return ": " + ", ".join(parts) if parts else ""
+
+
+class GSCClient:
+    def __init__(
+        self, service_account_json: str, *, timeout: float = 60.0, scope: str = GSC_SCOPE
+    ) -> None:
+        self._scope = scope
+        if not service_account_json.strip():
+            raise OrganicReportError("GSC_SERVICE_ACCOUNT_JSON is not set")
+        try:
+            self._key = json.loads(service_account_json)
+        except json.JSONDecodeError as error:
+            raise OrganicReportError("GSC service account JSON is invalid") from error
+        self._token_url = str(self._key.get("token_uri", "https://oauth2.googleapis.com/token"))
+        self._timeout = timeout
+        self._access_token: str | None = None
+
+    def _sign_jwt(self) -> str:
+        now = int(dt.datetime.now(dt.timezone.utc).timestamp())
+        header = b64url(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
+        claims = b64url(
+            json.dumps(
+                {
+                    "iss": self._key["client_email"],
+                    "scope": self._scope,
+                    "aud": self._token_url,
+                    "iat": now,
+                    "exp": now + 3600,
+                }
+            ).encode()
+        )
+        signing_input = f"{header}.{claims}".encode()
+        private_key = self._key.get("private_key")
+        if not isinstance(private_key, str):
+            raise OrganicReportError("GSC service account key is missing private_key")
+        with tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False) as pem:
+            os.chmod(pem.name, 0o600)
+            pem.write(private_key)
+            pem_path = pem.name
+        try:
+            signature = subprocess.run(
+                ["openssl", "dgst", "-sha256", "-sign", pem_path],
+                input=signing_input,
+                capture_output=True,
+                check=True,
+            ).stdout
+        finally:
+            os.unlink(pem_path)
+        jwt = f"{header}.{claims}.{b64url(signature)}"
+        body = urllib.parse.urlencode(
+            {
+                "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                "assertion": jwt,
+            }
+        ).encode()
+        request = urllib.request.Request(
+            self._token_url,
+            data=body,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=30, context=ssl_context()) as response:
+                token_data = json.load(response)
+        except urllib.error.HTTPError as error:
+            raise OrganicReportError(
+                f"GSC token exchange failed with HTTP {error.code}"
+            ) from error
+        token = token_data.get("access_token")
+        if not isinstance(token, str):
+            raise OrganicReportError("GSC token response missing access_token")
+        return token
+
+    def access_token(self) -> str:
+        if self._access_token is None:
+            self._access_token = self._sign_jwt()
+        return self._access_token
+
+    def search_analytics(
+        self,
+        site: str,
+        start: str,
+        end: str,
+        *,
+        dimensions: list[str] | None = None,
+        row_limit: int = 1000,
+    ) -> list[dict[str, Any]]:
+        payload: dict[str, Any] = {
+            "startDate": start,
+            "endDate": end,
+            "rowLimit": row_limit,
+        }
+        if dimensions:
+            payload["dimensions"] = dimensions
+        encoded_site = urllib.parse.quote(site, safe="")
+        return self._post_json(
+            f"{GSC_ANALYTICS_BASE}/sites/{encoded_site}/searchAnalytics/query",
+            payload,
+        ).get("rows", [])
+
+    def request_indexing(self, url: str) -> dict[str, Any]:
+        """Ask Google to recrawl one URL (Indexing API, needs an Owner service account)."""
+        return self._post_json(INDEXING_PUBLISH_URL, {"url": url, "type": "URL_UPDATED"})
+
+    def inspect_url(self, inspection_url: str, site_url: str) -> dict[str, Any]:
+        return self._post_json(
+            GSC_INSPECTION_URL,
+            {"inspectionUrl": inspection_url, "siteUrl": site_url},
+            timeout=60.0,
+        )
+
+    def _post_json(self, url: str, payload: dict[str, Any], *, timeout: float | None = None) -> dict[str, Any]:
+        request = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode(),
+            headers={
+                "Authorization": f"Bearer {self.access_token()}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(
+                request, timeout=timeout or self._timeout, context=ssl_context()
+            ) as response:
+                data = json.load(response)
+        except urllib.error.HTTPError as error:
+            raise OrganicReportError(
+                f"GSC request failed with HTTP {error.code}{_google_error_detail(error)}"
+            ) from error
+        except (urllib.error.URLError, TimeoutError) as error:
+            raise OrganicReportError("GSC request failed") from error
+        if not isinstance(data, dict):
+            raise OrganicReportError("GSC returned a non-object response")
+        return data
+
+
+class PlausibleClient:
+    def __init__(self, api_key: str, *, timeout: float = 30.0) -> None:
+        if not api_key.strip():
+            raise OrganicReportError("PLAUSIBLE_API_KEY is not set")
+        self._api_key = api_key
+        self._timeout = timeout
+
+    def query(self, body: dict[str, Any]) -> dict[str, Any]:
+        request = urllib.request.Request(
+            PLAUSIBLE_QUERY_URL,
+            data=json.dumps(body).encode(),
+            headers={
+                "Authorization": f"Bearer {self._api_key}",
+                "Content-Type": "application/json",
+                "User-Agent": USER_AGENT,
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(
+                request, timeout=self._timeout, context=ssl_context()
+            ) as response:
+                data = json.load(response)
+        except urllib.error.HTTPError as error:
+            raise OrganicReportError(
+                f"Plausible request failed with HTTP {error.code}"
+            ) from error
+        except (urllib.error.URLError, TimeoutError) as error:
+            raise OrganicReportError("Plausible request failed") from error
+        if not isinstance(data, dict):
+            raise OrganicReportError("Plausible returned a non-object response")
+        return data
+
+
+def http_get_status(url: str, *, timeout: float = 20.0) -> int:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT}, method="GET")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout, context=ssl_context()) as response:
+            return int(response.status)
+    except urllib.error.HTTPError as error:
+        return int(error.code)
+    except (urllib.error.URLError, TimeoutError):
+        return 0
+
+
+def http_get_text(url: str, *, timeout: float = 20.0) -> str:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT}, method="GET")
+    with urllib.request.urlopen(request, timeout=timeout, context=ssl_context()) as response:
+        return response.read().decode("utf-8")
+
+
+def _metric(value: Any, cast: Any) -> Any:
+    """Plausible returns null for metrics it cannot compute (for example a goal without events)."""
+    return cast(value) if value is not None else cast(0)
+
+
+def plausible_rows_to_metrics(
+    results: list[dict[str, Any]],
+    *,
+    dimension_name: str,
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for result in results:
+        dimensions = result.get("dimensions") or []
+        metrics = result.get("metrics") or []
+        if not dimensions:
+            continue
+        row: dict[str, Any] = {dimension_name: dimensions[0]}
+        if len(metrics) >= 1:
+            row["visitors"] = _metric(metrics[0], int)
+        if len(metrics) >= 2:
+            second = metrics[1]
+            if dimension_name == "goal":
+                row["events"] = _metric(second, int)
+            else:
+                row["pageviews"] = _metric(second, int)
+        if len(metrics) >= 3:
+            row["conversion_rate" if dimension_name == "goal" else "bounce_rate"] = _metric(
+                metrics[2], float
+            )
+        rows.append(row)
+    rows.sort(key=lambda item: int(item.get("visitors", 0)), reverse=True)
+    return rows
+
+
+def goal_matches(name: str, terms: tuple[str, ...]) -> bool:
+    folded = name.casefold()
+    return any(term.casefold() in folded for term in terms)
+
+
+def build_plausible_section(
+    client: PlausibleClient,
+    *,
+    site_id: str,
+    current: list[str],
+    previous: list[str],
+    conversion_terms: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    totals_current = client.query(
+        {
+            "site_id": site_id,
+            "metrics": ["visitors"],
+            "date_range": current,
+        }
+    )
+    totals_previous = client.query(
+        {
+            "site_id": site_id,
+            "metrics": ["visitors"],
+            "date_range": previous,
+        }
+    )
+    sources = client.query(
+        {
+            "site_id": site_id,
+            "metrics": ["visitors", "pageviews", "bounce_rate"],
+            "date_range": current,
+            "dimensions": ["visit:source"],
+        }
+    )
+    goals = client.query(
+        {
+            "site_id": site_id,
+            "metrics": ["visitors", "events", "conversion_rate"],
+            "date_range": current,
+            "dimensions": ["event:goal"],
+        }
+    )
+    sources_previous = client.query(
+        {
+            "site_id": site_id,
+            "metrics": ["visitors", "pageviews", "bounce_rate"],
+            "date_range": previous,
+            "dimensions": ["visit:source"],
+        }
+    )
+    goals_previous = client.query(
+        {
+            "site_id": site_id,
+            "metrics": ["visitors", "events", "conversion_rate"],
+            "date_range": previous,
+            "dimensions": ["event:goal"],
+        }
+    )
+    pages = client.query(
+        {
+            "site_id": site_id,
+            "metrics": ["visitors", "pageviews", "bounce_rate"],
+            "date_range": current,
+            "dimensions": ["event:page"],
+        }
+    )
+
+    def total_visitors(payload: dict[str, Any]) -> int:
+        results = payload.get("results") or []
+        if not results:
+            return 0
+        metrics = results[0].get("metrics") or []
+        return int(metrics[0]) if metrics else 0
+
+    source_rows = plausible_rows_to_metrics(sources.get("results", []), dimension_name="source")
+    ai_sources = [row for row in source_rows if is_ai_source(str(row.get("source", "")))]
+    previous_source_rows = plausible_rows_to_metrics(
+        sources_previous.get("results", []), dimension_name="source"
+    )
+    previous_goal_rows = plausible_rows_to_metrics(
+        goals_previous.get("results", []), dimension_name="goal"
+    )
+    ai_visitors_previous = sum(
+        int(row.get("visitors", 0))
+        for row in previous_source_rows
+        if is_ai_source(str(row.get("source", "")))
+    )
+    conversion_visitors_previous = sum(
+        int(row.get("visitors", 0))
+        for row in previous_goal_rows
+        if goal_matches(str(row.get("goal", "")), conversion_terms)
+    )
+    return {
+        "status": "ok",
+        "visitors": {
+            "current": total_visitors(totals_current),
+            "previous": total_visitors(totals_previous),
+        },
+        "sources": source_rows,
+        "ai_sources": ai_sources,
+        "ai_visitors_previous": ai_visitors_previous,
+        "conversion_visitors_previous": conversion_visitors_previous,
+        "goals": plausible_rows_to_metrics(goals.get("results", []), dimension_name="goal"),
+        "pages": plausible_rows_to_metrics(pages.get("results", []), dimension_name="page"),
+    }
+
+
+def build_gsc_section(
+    client: GSCClient,
+    *,
+    site: str,
+    windows: dict[str, list[str]],
+) -> dict[str, Any]:
+    current = windows["current"]
+    previous = windows["previous"]
+    summary_current = client.search_analytics(site, current[0], current[1], row_limit=1)
+    summary_previous = client.search_analytics(site, previous[0], previous[1], row_limit=1)
+    weekly_rows = client.search_analytics(
+        site,
+        (dt.date.fromisoformat(current[1]) - dt.timedelta(days=55)).isoformat(),
+        current[1],
+        dimensions=["date"],
+        row_limit=25000,
+    )
+    page_current = client.search_analytics(
+        site, current[0], current[1], dimensions=["page"], row_limit=25000
+    )
+    page_previous = client.search_analytics(
+        site, previous[0], previous[1], dimensions=["page"], row_limit=25000
+    )
+    query_rows = client.search_analytics(
+        site,
+        current[0],
+        current[1],
+        dimensions=["query", "page"],
+        row_limit=25000,
+    )
+    all_queries = merge_query_page_rows(query_rows, 25000)
+    queries_top20_count = sum(
+        1 for row in all_queries if float(row["position"]) <= 20
+    )
+    queries = all_queries[:150]
+    return {
+        "status": "ok",
+        "summary": {
+            "current": gsc_summary_from_rows(summary_current),
+            "previous": gsc_summary_from_rows(summary_previous),
+        },
+        "weekly": aggregate_gsc_weekly(weekly_rows),
+        "pages": merge_page_rows(page_current, page_previous, 50),
+        "queries": queries,
+        "queries_top20_count": queries_top20_count,
+    }
+
+
+def select_inspection_urls(
+    urls: list[str],
+    inspection: dict[str, Any],
+    today: dt.date,
+) -> list[str]:
+    """Pick the URLs to inspect: ungrouped URLs always, grouped URLs as a weekly rotating sample.
+
+    URL Inspection costs about 8 seconds per URL, so a programmatic section with thousands of
+    pages cannot be inspected in full. Sampling by ISO week walks through the whole group over
+    time while keeping each run deterministic.
+    """
+    max_urls = int(inspection.get("max_urls", 60))
+    groups = [
+        (re.compile(str(group["pattern"])), int(group.get("sample", 0)))
+        for group in inspection.get("groups", [])
+    ]
+    iso_week = today.isocalendar()[1]
+    grouped: list[list[str]] = [[] for _ in groups]
+    always: list[str] = []
+    for url in sorted(urls):
+        path = urllib.parse.urlparse(url).path or "/"
+        for index, (pattern, _sample) in enumerate(groups):
+            if pattern.search(path):
+                grouped[index].append(url)
+                break
+        else:
+            always.append(url)
+    selected = list(always)
+    for (_pattern, sample), members in zip(groups, grouped):
+        if not members or sample <= 0:
+            continue
+        start = (iso_week * sample) % len(members)
+        rotated = members[start:] + members[:start]
+        selected.extend(rotated[:sample])
+    return sorted(set(selected))[:max_urls]
+
+
+def build_index_section(
+    client: GSCClient,
+    *,
+    site: str,
+    urls: list[str],
+    published_map: dict[str, dt.datetime],
+    lastmods: dict[str, dt.datetime],
+    today: dt.date,
+    sitemap_urls: int | None = None,
+) -> dict[str, Any]:
+    rows: list[dict[str, Any]] = []
+    for url in urls:
+        try:
+            payload = client.inspect_url(url, site)
+            index_result = payload.get("inspectionResult", {}).get("indexStatusResult", {})
+            verdict = index_result.get("verdict")
+            coverage_state = index_result.get("coverageState")
+            last_crawl_time = index_result.get("lastCrawlTime")
+            google_canonical = index_result.get("googleCanonical")
+            canonical_matches = (
+                google_canonical is None or str(google_canonical).rstrip("/") == url.rstrip("/")
+            )
+            published_at = _published_at_for_url(url, published_map, lastmods)
+            age_days = None
+            if published_at is not None:
+                age_days = (today - published_at.date()).days
+            rows.append(
+                {
+                    "url": url,
+                    "verdict": verdict,
+                    "coverage_state": coverage_state,
+                    "last_crawl_time": last_crawl_time,
+                    "google_canonical": google_canonical,
+                    "canonical_matches": canonical_matches,
+                    "published_at": published_at.isoformat().replace("+00:00", "Z")
+                    if published_at
+                    else None,
+                    "age_days": age_days,
+                }
+            )
+        except OrganicReportError:
+            rows.append({"url": url, "status": "error"})
+    return {
+        "status": "ok",
+        "urls": rows,
+        "sitemap_urls": sitemap_urls if sitemap_urls is not None else len(rows),
+    }
+
+
+def _row_is_indexed(row: dict[str, Any]) -> bool:
+    verdict = str(row.get("verdict", ""))
+    coverage = str(row.get("coverage_state", ""))
+    return verdict == "PASS" or coverage.startswith("Submitted and indexed")
+
+
+def build_indexing_section(
+    client: GSCClient,
+    *,
+    index_section: dict[str, Any],
+    previous_log: dict[str, Any],
+    today: dt.date,
+    settings: dict[str, Any],
+) -> dict[str, Any]:
+    """Request indexing for published URLs Google has not indexed yet, and keep a per-URL log.
+
+    The log lives in the report itself (`log`), so the next run reads it from `latest.json`.
+    A URL is requested again after `cooldown_days`, at most `max_attempts` times. After that it
+    is listed under `gave_up` so the owner can look at the page instead of repeating the request.
+    """
+    after_days = int(settings.get("after_days", 1))
+    cooldown_days = int(settings.get("cooldown_days", 7))
+    max_attempts = int(settings.get("max_attempts", 3))
+    max_per_run = int(settings.get("max_per_run", 10))
+    today_text = today.isoformat()
+
+    log: dict[str, Any] = {
+        url: {"requests": list(entry.get("requests", []))}
+        for url, entry in previous_log.items()
+        if isinstance(entry, dict)
+    }
+    rows = [row for row in index_section.get("urls", []) if row.get("status") != "error" and row.get("url")]
+    indexed_now = {str(row["url"]) for row in rows if _row_is_indexed(row)}
+    indexed_since_request = sorted(url for url in log if url in indexed_now)
+    for url in indexed_since_request:
+        del log[url]
+
+    section: dict[str, Any] = {
+        "status": "ok",
+        "requested": [],
+        "failed": [],
+        "waiting": [],
+        "gave_up": [],
+        "indexed_since_request": indexed_since_request,
+    }
+    sent = 0
+    for row in rows:
+        url = str(row["url"])
+        age_days = row.get("age_days")
+        # Pages without a publish date (glossary, feature pages) have no age: request them anyway,
+        # the cooldown and max_attempts below keep it from repeating.
+        if _row_is_indexed(row) or (age_days is not None and age_days < after_days):
+            continue
+        requests = log.setdefault(url, {"requests": []})["requests"]
+        if len(requests) >= max_attempts:
+            section["gave_up"].append({"url": url, "attempts": len(requests)})
+            continue
+        if requests:
+            last = dt.date.fromisoformat(requests[-1])
+            if (today - last).days < cooldown_days:
+                section["waiting"].append({"url": url, "attempts": len(requests), "last_requested": requests[-1]})
+                continue
+        if sent >= max_per_run:
+            section["waiting"].append({"url": url, "attempts": len(requests), "last_requested": requests[-1] if requests else None})
+            continue
+        try:
+            client.request_indexing(url)
+        except OrganicReportError as error:
+            reason = safe_reason(str(error))
+            if sent == 0 and not section["failed"] and "HTTP 40" in reason:
+                # Setup problem (API disabled or service account not an Owner): stop and report it once.
+                return {
+                    "status": "unavailable",
+                    "reason": reason,
+                    "log": {u: e for u, e in log.items() if e["requests"]},
+                }
+            section["failed"].append({"url": url, "reason": reason})
+            continue
+        sent += 1
+        requests.append(today_text)
+        section["requested"].append({"url": url, "attempt": len(requests)})
+    section["log"] = {u: e for u, e in log.items() if e["requests"]}
+    return section
+
+
+def summarize_indexing(indexing: dict[str, Any]) -> dict[str, Any]:
+    """Compact form for the headline, which the notification email reads."""
+    if indexing.get("status") != "ok":
+        return {"status": indexing.get("status", "unavailable"), "reason": indexing.get("reason", "")}
+    return {
+        "status": "ok",
+        "requested": [item["url"] for item in indexing.get("requested", [])],
+        "failed": [item["url"] for item in indexing.get("failed", [])],
+        "waiting": [item["url"] for item in indexing.get("waiting", [])],
+        "gave_up": [item["url"] for item in indexing.get("gave_up", [])],
+        "indexed_since_request": list(indexing.get("indexed_since_request", [])),
+    }
+
+
+def _published_at_for_url(
+    url: str,
+    published_map: dict[str, dt.datetime],
+    lastmods: dict[str, dt.datetime],
+) -> dt.datetime | None:
+    path = urllib.parse.urlparse(url).path.rstrip("/")
+    match = re.search(r"/blog/([^/]+)$", path)
+    if match:
+        slug = match.group(1)
+        if slug in published_map:
+            return published_map[slug]
+    return lastmods.get(url)
+
+
+def build_http_section(
+    *,
+    base_url: str,
+    published_urls: list[str],
+    status_fetcher: Callable[[str], int] = http_get_status,
+    http_checks: tuple[str, ...] = ("/robots.txt", "/sitemap-index.xml"),
+    markdown_twins: bool = False,
+) -> dict[str, Any]:
+    base = base_url.rstrip("/")
+    checks: list[dict[str, Any]] = []
+    for suffix in http_checks:
+        url = f"{base}{suffix}"
+        status_code = status_fetcher(url)
+        checks.append({"url": url, "status_code": status_code, "ok": status_code == 200})
+    for url in published_urls if markdown_twins else []:
+        path = urllib.parse.urlparse(url).path.rstrip("/")
+        match = re.search(r"/blog/([^/]+)$", path)
+        if not match:
+            continue
+        md_url = f"{base}/blog/{match.group(1)}.md"
+        status_code = status_fetcher(md_url)
+        checks.append({"url": md_url, "status_code": status_code, "ok": status_code == 200})
+    return {"status": "ok", "checks": checks}
+
+
+def build_headline(
+    report: dict[str, Any],
+    conversion_terms: tuple[str, ...] = (),
+    conversion_label: str = DEFAULT_CONVERSION_LABEL,
+) -> dict[str, Any]:
+    gsc = report.get("gsc") if isinstance(report.get("gsc"), dict) else {}
+    plausible = report.get("plausible") if isinstance(report.get("plausible"), dict) else {}
+    index = report.get("index") if isinstance(report.get("index"), dict) else {}
+    summary = gsc.get("summary", {}) if gsc.get("status") == "ok" else {}
+    current = summary.get("current", {})
+    previous = summary.get("previous", {})
+    visitors = plausible.get("visitors", {}) if plausible.get("status") == "ok" else {}
+    ai_visitors = 0
+    if plausible.get("status") == "ok":
+        ai_visitors = sum(int(item.get("visitors", 0)) for item in plausible.get("ai_sources", []))
+    conversion_visitors = 0
+    if plausible.get("status") == "ok":
+        for goal in plausible.get("goals", []):
+            if goal_matches(str(goal.get("goal", "")), conversion_terms):
+                conversion_visitors += int(goal.get("visitors", 0))
+    indexed_urls = 0
+    published_urls = 0
+    if index.get("status") == "ok":
+        for row in index.get("urls", []):
+            if row.get("status") == "error":
+                continue
+            published_urls += 1
+            verdict = str(row.get("verdict", ""))
+            coverage = str(row.get("coverage_state", ""))
+            if verdict == "PASS" or coverage.startswith("Submitted and indexed"):
+                indexed_urls += 1
+    return {
+        "gsc_impressions": current.get("impressions"),
+        "gsc_impressions_prev": previous.get("impressions"),
+        "gsc_clicks": current.get("clicks"),
+        "gsc_clicks_prev": previous.get("clicks"),
+        "queries_top20": gsc.get("queries_top20_count") if gsc.get("status") == "ok" else None,
+        "avg_position": current.get("position"),
+        "avg_position_prev": previous.get("position"),
+        "plausible_visitors": visitors.get("current"),
+        "plausible_visitors_prev": visitors.get("previous"),
+        "ai_visitors": ai_visitors if plausible.get("status") == "ok" else None,
+        "ai_visitors_prev": plausible.get("ai_visitors_previous")
+        if plausible.get("status") == "ok"
+        else None,
+        "conversion_label": conversion_label,
+        "conversion_visitors_prev": plausible.get("conversion_visitors_previous")
+        if plausible.get("status") == "ok"
+        else None,
+        "conversion_visitors": conversion_visitors
+        if plausible.get("status") == "ok"
+        else None,
+        "indexed_urls": indexed_urls if index.get("status") == "ok" else None,
+        "published_urls": published_urls if index.get("status") == "ok" else None,
+        "sitemap_urls": index.get("sitemap_urls") if index.get("status") == "ok" else None,
+    }
+
+
+def build_report(
+    *,
+    today: dt.date,
+    thresholds: dict[str, Any],
+    base_url: str,
+    gsc_site: str,
+    plausible_site: str,
+    content_dir: Path,
+    gsc_client_factory: Callable[[], GSCClient | None] | None = None,
+    plausible_client_factory: Callable[[], PlausibleClient | None] | None = None,
+    http_text_fetcher: Callable[[str], str] | None = None,
+    http_status_fetcher: Callable[[str], int] | None = None,
+    indexing_client_factory: Callable[[], GSCClient | None] | None = None,
+    previous_indexing_log: dict[str, Any] | None = None,
+    site_config: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    site = site_config or organic_config.DEFAULT_SITE
+    conversion = site.get("conversion", {})
+    conversion_terms = tuple(str(term) for term in conversion.get("goal_terms", []))
+    conversion_label = str(conversion.get("label") or DEFAULT_CONVERSION_LABEL)
+    sitemap_index = str(site.get("sitemap_index") or "/sitemap-index.xml")
+    windows = compute_windows(today)
+    generated_at = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+    report: dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION,
+        "report_week": iso_week_label(today),
+        "generated_at": generated_at.isoformat().replace("+00:00", "Z"),
+        "windows": windows,
+        "gsc": unavailable_section("not configured"),
+        "index": unavailable_section("not configured"),
+        "indexing": unavailable_section("not enabled"),
+        "http": unavailable_section("not configured"),
+        "plausible": unavailable_section("not configured"),
+        "findings": [],
+        "headline": {},
+    }
+
+    published_map = load_blog_published_map(content_dir)
+    published_urls: list[str] = []
+    lastmods: dict[str, dt.datetime] = {}
+
+    text_fetcher = http_text_fetcher or http_get_text
+    status_fetcher = http_status_fetcher or http_get_status
+
+    try:
+        published_urls, lastmods = collect_published_urls(text_fetcher, base_url, sitemap_index)
+        report["http"] = build_http_section(
+            base_url=base_url,
+            published_urls=published_urls,
+            status_fetcher=status_fetcher,
+            http_checks=tuple(site.get("http_checks", ())),
+            markdown_twins=bool(site.get("markdown_twins", False)),
+        )
+    except Exception as error:  # noqa: BLE001 - section isolation
+        report["http"] = unavailable_section(short_error_message(error))
+
+    gsc_client: GSCClient | None = None
+    if gsc_client_factory is not None:
+        try:
+            gsc_client = gsc_client_factory()
+        except OrganicReportError as error:
+            report["gsc"] = unavailable_section(str(error))
+            report["index"] = unavailable_section(str(error))
+    else:
+        raw = os.environ.get("GSC_SERVICE_ACCOUNT_JSON", "")
+        if raw.strip():
+            try:
+                gsc_client = GSCClient(raw)
+            except OrganicReportError as error:
+                report["gsc"] = unavailable_section(str(error))
+                report["index"] = unavailable_section(str(error))
+
+    if gsc_client is not None:
+        try:
+            report["gsc"] = build_gsc_section(
+                gsc_client, site=gsc_site, windows=windows
+            )
+        except OrganicReportError as error:
+            report["gsc"] = unavailable_section(str(error))
+        try:
+            if not published_urls:
+                published_urls, lastmods = collect_published_urls(
+                    text_fetcher, base_url, sitemap_index
+                )
+            report["index"] = build_index_section(
+                gsc_client,
+                site=gsc_site,
+                urls=select_inspection_urls(
+                    published_urls, site.get("inspection", {}), today
+                ),
+                published_map=published_map,
+                lastmods=lastmods,
+                today=today,
+                sitemap_urls=len(published_urls),
+            )
+        except Exception as error:  # noqa: BLE001
+            report["index"] = unavailable_section(short_error_message(error))
+
+    # Indexing requests are opt-in (ORGANIC_REQUEST_INDEXING=true) and need the Indexing API plus
+    # an Owner service account. Without them the section is unavailable and the playbook falls
+    # back to an owner action.
+    indexing_client: GSCClient | None = None
+    if indexing_client_factory is not None:
+        indexing_client = indexing_client_factory()
+    elif os.environ.get("ORGANIC_REQUEST_INDEXING", "").lower() == "true":
+        raw_indexing = os.environ.get("GSC_SERVICE_ACCOUNT_JSON", "")
+        if raw_indexing.strip():
+            try:
+                indexing_client = GSCClient(raw_indexing, scope=INDEXING_SCOPE)
+            except OrganicReportError as error:
+                report["indexing"] = unavailable_section(str(error))
+    else:
+        report["indexing"] = unavailable_section("ORGANIC_REQUEST_INDEXING is not set to true")
+    if indexing_client is not None:
+        if isinstance(report["index"], dict) and report["index"].get("status") == "ok":
+            try:
+                report["indexing"] = build_indexing_section(
+                    indexing_client,
+                    index_section=report["index"],
+                    previous_log=previous_indexing_log or {},
+                    today=today,
+                    settings=thresholds.get("index_request", {}),
+                )
+            except Exception as error:  # noqa: BLE001
+                report["indexing"] = unavailable_section(short_error_message(error))
+        else:
+            report["indexing"] = unavailable_section("index status is unavailable")
+
+    plausible_client: PlausibleClient | None = None
+    if plausible_client_factory is not None:
+        try:
+            plausible_client = plausible_client_factory()
+        except OrganicReportError as error:
+            report["plausible"] = unavailable_section(str(error))
+    else:
+        api_key = os.environ.get("PLAUSIBLE_API_KEY", "")
+        if api_key.strip():
+            try:
+                plausible_client = PlausibleClient(api_key)
+            except OrganicReportError as error:
+                report["plausible"] = unavailable_section(str(error))
+        else:
+            report["plausible"] = unavailable_section("PLAUSIBLE_API_KEY is not set")
+
+    if plausible_client is not None:
+        try:
+            report["plausible"] = build_plausible_section(
+                plausible_client,
+                site_id=plausible_site,
+                current=windows["current"],
+                previous=windows["previous"],
+                conversion_terms=conversion_terms,
+            )
+        except OrganicReportError as error:
+            report["plausible"] = unavailable_section(str(error))
+
+    if "log" not in report["indexing"] and previous_indexing_log:
+        report["indexing"]["log"] = previous_indexing_log
+    report["findings"] = build_findings(report, thresholds)
+    report["headline"] = build_headline(report, conversion_terms, conversion_label)
+    report["headline"]["indexing"] = summarize_indexing(report["indexing"])
+    return report
+
+
+def short_error_message(error: Exception) -> str:
+    message = str(error).strip() or error.__class__.__name__
+    for secret_key in ("GSC_SERVICE_ACCOUNT_JSON", "PLAUSIBLE_API_KEY", "private_key"):
+        if secret_key in message:
+            return "request failed"
+    return message[:200]
+
+
+def write_report_files(out_dir: Path, report: dict[str, Any], markdown: str) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    week = str(report["report_week"])
+    json_path = out_dir / f"{week}.json"
+    md_path = out_dir / f"{week}.md"
+    serialized = json.dumps(report, indent=2, sort_keys=False) + "\n"
+    json_path.write_text(serialized, encoding="utf-8")
+    md_path.write_text(markdown, encoding="utf-8")
+    shutil.copyfile(json_path, out_dir / "latest.json")
+    shutil.copyfile(md_path, out_dir / "latest.md")
+
+
+def network_sections_all_failed(report: dict[str, Any]) -> bool:
+    sections = []
+    for name in ("gsc", "index", "plausible"):
+        payload = report.get(name)
+        if isinstance(payload, dict):
+            sections.append(payload.get("status") == "unavailable")
+    return bool(sections) and all(sections)
+
+
+def main() -> int:
+    root = repo_root()
+    organic_dir = root / organic_config.ORGANIC_DIR
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--today", type=str, default=None)
+    parser.add_argument("--root", type=Path, default=root, help="Repository root")
+    parser.add_argument("--out-dir", type=Path, default=None)
+    parser.add_argument("--thresholds", type=Path, default=None)
+    args = parser.parse_args()
+
+    organic_dir = args.root / organic_config.ORGANIC_DIR
+    try:
+        site = organic_config.load_site_config(organic_dir / "site.json")
+    except organic_config.ConfigError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    args.out_dir = args.out_dir or organic_dir / "reports"
+    args.thresholds = args.thresholds or organic_dir / "thresholds.json"
+    args.gsc_site = site["gsc_site"]
+    args.plausible_site = site["plausible_site"]
+    args.base_url = site["base_url"]
+    args.content_dir = (args.root / site["content_dir"]) if site.get("content_dir") else Path("/nonexistent")
+
+    if args.today:
+        today = dt.date.fromisoformat(args.today)
+    else:
+        today = dt.datetime.now(dt.timezone.utc).date()
+
+    thresholds = load_thresholds(args.thresholds)
+    previous_indexing_log: dict[str, Any] = {}
+    latest_path = args.out_dir / "latest.json"
+    if latest_path.is_file():
+        try:
+            previous = json.loads(latest_path.read_text(encoding="utf-8")).get("indexing", {})
+            if isinstance(previous, dict) and isinstance(previous.get("log"), dict):
+                previous_indexing_log = previous["log"]
+        except (OSError, json.JSONDecodeError):
+            pass
+    report = build_report(
+        previous_indexing_log=previous_indexing_log,
+        # A dry run must never send indexing requests.
+        indexing_client_factory=(lambda: None) if args.dry_run else None,
+        today=today,
+        thresholds=thresholds,
+        base_url=args.base_url,
+        gsc_site=args.gsc_site,
+        plausible_site=args.plausible_site,
+        content_dir=args.content_dir,
+        site_config=site,
+    )
+    markdown = render_markdown(report)
+
+    if args.dry_run:
+        print(markdown)
+        return 1 if network_sections_all_failed(report) else 0
+
+    write_report_files(args.out_dir, report, markdown)
+    print(f"Wrote organic report {report['report_week']} to {args.out_dir}")
+    return 1 if network_sections_all_failed(report) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

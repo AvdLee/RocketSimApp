@@ -1,0 +1,495 @@
+name: Organic loop
+
+# Weekly SEO and GEO loop. Everything site specific lives in organic/site.json, so this file is
+# identical in every repository. Canonical copy: Mission Control tools/organic-loop/workflows/.
+#
+# Monday: report (Search Console, Plausible, index status) -> agent edits files -> guard ->
+# site checks -> pull request -> automatic merge (merge.mode "auto") -> deploy -> smoke test ->
+# revert on failure -> one summary email.
+
+on:
+  schedule:
+    - cron: "30 5 * * 1"
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to run
+        required: true
+        default: report-only
+        type: choice
+        options:
+          - report-only
+          - weekly
+          - test-email
+          - key-expiry
+      dry_run:
+        description: Print instead of writing or sending (report-only, test-email, key-expiry)
+        required: true
+        default: true
+        type: boolean
+
+concurrency:
+  group: organic-loop
+  cancel-in-progress: false
+
+env:
+  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Weekly report
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 5 * * 1') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.mode == 'weekly' || inputs.mode == 'report-only'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test the engine
+        run: python -m unittest discover -s organic/engine/tests
+
+      - name: Dry-run report
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'report-only' && inputs.dry_run }}
+        run: python organic/engine/organic_report.py --dry-run
+        env:
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          PLAUSIBLE_API_KEY: ${{ secrets.PLAUSIBLE_API_KEY }}
+
+      - name: Generate report
+        if: ${{ github.event_name == 'schedule' || inputs.mode == 'weekly' || !inputs.dry_run }}
+        run: python organic/engine/organic_report.py
+        env:
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          ORGANIC_REQUEST_INDEXING: ${{ vars.ORGANIC_REQUEST_INDEXING }}
+          PLAUSIBLE_API_KEY: ${{ secrets.PLAUSIBLE_API_KEY }}
+
+      - name: Publish changed report
+        if: ${{ github.event_name == 'schedule' || inputs.mode == 'weekly' || !inputs.dry_run }}
+        run: |
+          git add organic/reports
+          if git diff --cached --quiet -- organic/reports; then
+            echo "No report changes to commit."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "Add organic report"
+          git pull -q --rebase origin "$DEFAULT_BRANCH"
+          git push origin HEAD:"$DEFAULT_BRANCH"
+
+      - name: Append report summary
+        run: |
+          if [ -f organic/reports/latest.md ]; then
+            cat organic/reports/latest.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  preflight:
+    name: Open pull request check
+    needs: report
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 5 * * 1') ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'weekly')
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      open: ${{ steps.open.outputs.open }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - id: open
+        run: |
+          count=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json headRefName \
+            --jq '[.[] | select(.headRefName | startswith("organic/"))] | length')
+          echo "open=$count" >> "$GITHUB_OUTPUT"
+
+  agent:
+    name: Weekly agent
+    needs: preflight
+    if: ${{ needs.preflight.outputs.open == '0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      status: ${{ steps.publish.outputs.status }}
+      reason: ${{ steps.publish.outputs.reason }}
+      pr_url: ${{ steps.publish.outputs.pr_url }}
+      merge_sha: ${{ steps.publish.outputs.merge_sha }}
+    steps:
+      - name: Check out main (no git credentials for the agent)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the site config
+        id: cfg
+        run: |
+          get() { python3 organic/engine/organic_config.py get "$1"; }
+          {
+            echo "node=$(get checks.node_version)"
+            echo "wd=$(get checks.working_directory)"
+            echo "install=$(get checks.install)"
+            echo "mode=$(get merge.mode)"
+            echo "method=$(get merge.method)"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.cfg.outputs.node }}
+          cache: npm
+          cache-dependency-path: ${{ steps.cfg.outputs.wd }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ steps.cfg.outputs.wd }}
+        env:
+          INSTALL: ${{ steps.cfg.outputs.install }}
+        run: bash -c "$INSTALL"
+
+      - name: Install Cursor CLI
+        run: |
+          curl https://cursor.com/install -fsS | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.cursor/bin" >> "$GITHUB_PATH"
+
+      - name: Prepare run context and CLI permissions
+        id: ctx
+        run: |
+          week=$(date -u +%G-W%V)
+          monthly=no
+          if [ "$(date -u +%-d)" -le 7 ]; then monthly=yes; fi
+          echo "week=$week" >> "$GITHUB_OUTPUT"
+          echo "monthly=$monthly" >> "$GITHUB_OUTPUT"
+          mkdir -p .cursor .organic-pr
+          python3 organic/engine/organic_config.py cli-permissions > .cursor/cli.json
+          {
+            cat organic/AGENT_PROMPT.md
+            printf '\n## Run context\n\n- Today: %s (UTC)\n- ISO week: %s\n- Monthly procedure applies: %s\n- Merge mode: %s\n' \
+              "$(date -u +%F)" "$week" "$monthly" "${{ steps.cfg.outputs.mode }}"
+          } > "$RUNNER_TEMP/agent-prompt.md"
+
+      - name: Monthly pre-agent command (optional)
+        if: steps.ctx.outputs.monthly == 'yes'
+        continue-on-error: true
+        env:
+          DATAFORSEO_LOGIN: ${{ secrets.DATAFORSEO_LOGIN }}
+          DATAFORSEO_PASSWORD: ${{ secrets.DATAFORSEO_PASSWORD }}
+        run: |
+          # Runs before the agent so the credentials never reach it. The command is read from the
+          # protected organic/site.json and its script must sit in a protected path.
+          cmd=$(python3 organic/engine/organic_config.py get monthly_command)
+          if [ -z "$cmd" ]; then exit 0; fi
+          if [ -z "$DATAFORSEO_LOGIN" ] || [ -z "$DATAFORSEO_PASSWORD" ]; then
+            echo "DATAFORSEO secrets are not set, skipping the monthly command."; exit 0
+          fi
+          bash -c "${cmd//\{month\}/$(date -u +%Y-%m)}"
+
+      - name: Run the agent
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          ORGANIC_AGENT_MODEL: ${{ vars.ORGANIC_AGENT_MODEL }}
+          GH_TOKEN: ""
+          GITHUB_TOKEN: ""
+        run: |
+          model=()
+          if [ -n "$ORGANIC_AGENT_MODEL" ]; then model=(--model "$ORGANIC_AGENT_MODEL"); fi
+          agent -p --force --trust "${model[@]}" --output-format text "$(cat "$RUNNER_TEMP/agent-prompt.md")"
+
+      - name: Guard the changes
+        id: guard
+        continue-on-error: true
+        run: |
+          rm -f .cursor/cli.json
+          python3 organic/engine/organic_guard.py --github-output "$GITHUB_OUTPUT" | tee "$RUNNER_TEMP/guard.json"
+
+      - name: Run the site checks
+        id: checks
+        if: steps.guard.outcome == 'success'
+        continue-on-error: true
+        working-directory: ${{ steps.cfg.outputs.wd }}
+        # No token and no secrets in this step: it builds code the agent may have changed.
+        run: |
+          set -o pipefail
+          python3 "$GITHUB_WORKSPACE/organic/engine/organic_config.py" get checks.commands > "$RUNNER_TEMP/commands.txt"
+          failed=0
+          while IFS= read -r command; do
+            [ -z "$command" ] && continue
+            echo "::group::$command"
+            bash -c "$command" 2>&1 | tee -a "$RUNNER_TEMP/checks.log" || failed=1
+            echo "::endgroup::"
+            [ "$failed" = "1" ] && break
+          done < "$RUNNER_TEMP/commands.txt"
+          exit "$failed"
+
+      - name: Commit, open the pull request and merge
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ steps.cfg.outputs.mode }}
+          METHOD: ${{ steps.cfg.outputs.method }}
+          WEEK: ${{ steps.ctx.outputs.week }}
+          MONTHLY: ${{ steps.ctx.outputs.monthly }}
+          QUIET: ${{ steps.guard.outputs.quiet }}
+          GUARD_OUTCOME: ${{ steps.guard.outcome }}
+          CHECKS_OUTCOME: ${{ steps.checks.outcome }}
+        run: |
+          set -u
+          out() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          if [ "$GUARD_OUTCOME" != "success" ]; then
+            reason=$(python3 -c "import json;d=json.load(open('$RUNNER_TEMP/guard.json'));print((d.get('problems') or ['guard failed'])[0])" 2>/dev/null || echo "guard failed")
+            out status blocked; out reason "Guard: $reason"
+            exit 0
+          fi
+
+          if [ "$QUIET" = "true" ]; then
+            # Notes only: no site change, so no pull request. Commit the notes to main.
+            git add organic ':!organic/engine' ':!organic/reports'
+            if ! git diff --cached --quiet; then
+              git commit -m "Organic $WEEK: log"
+              git pull -q --rebase "$remote" "$DEFAULT_BRANCH"
+              git push "$remote" HEAD:"$DEFAULT_BRANCH"
+            fi
+            out status quiet
+            exit 0
+          fi
+
+          branch="organic/$WEEK"
+          git checkout -B "$branch"
+          # .organic-pr/ is gitignored, so a plain add leaves it out.
+          git add -A
+          git commit -q -m "$(cat .organic-pr/title.txt)"
+          git push "$remote" "HEAD:refs/heads/$branch" --force
+          gh label create organic-weekly --color 0E8A16 --description "Weekly organic loop" --force > /dev/null
+          gh label create organic-monthly --color 1D76DB --description "Weekly organic loop with the monthly AI visibility check" --force > /dev/null
+          labels=(--label organic-weekly)
+          if [ "$MONTHLY" = "yes" ]; then labels+=(--label organic-monthly); fi
+          pr_url=$(gh pr create --base "$DEFAULT_BRANCH" --head "$branch" \
+            --title "$(cat .organic-pr/title.txt)" --body-file .organic-pr/body.md \
+            --assignee "$GITHUB_REPOSITORY_OWNER" "${labels[@]}")
+          out pr_url "$pr_url"
+
+          if [ "$CHECKS_OUTCOME" != "success" ]; then
+            {
+              echo "Closed by the organic loop: the site checks failed. Last lines of the log:"
+              echo
+              echo '```'
+              tail -n 40 "$RUNNER_TEMP/checks.log" 2>/dev/null || true
+              echo '```'
+            } > "$RUNNER_TEMP/comment.md"
+            gh pr comment "$pr_url" --body-file "$RUNNER_TEMP/comment.md"
+            gh pr close "$pr_url" --delete-branch
+            out status blocked; out reason "the site checks failed, so the pull request was closed"
+            exit 0
+          fi
+
+          if [ "$MODE" != "auto" ]; then
+            out status ready
+            exit 0
+          fi
+
+          gh pr merge "$pr_url" "--$METHOD" --delete-branch
+          sha=$(gh pr view "$pr_url" --json mergeCommit --jq .mergeCommit.oid)
+          out merge_sha "$sha"
+          out status merged
+
+      - name: Keep the pull request text for the email
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: organic-pr-body
+          path: .organic-pr/body.md
+          if-no-files-found: ignore
+
+  verify:
+    name: Deploy and smoke test
+    needs: agent
+    if: ${{ needs.agent.outputs.status == 'merged' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      result: ${{ steps.smoke.outputs.result }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Deploy the merged change
+        id: deploy
+        run: |
+          workflow=$(python3 organic/engine/organic_config.py get deploy_workflow)
+          if [ -z "$workflow" ]; then echo "No deploy workflow configured."; echo "deployed=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Merges made with the workflow token do not start push workflows, so start it here.
+          started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run "$workflow" --ref "$DEFAULT_BRANCH"
+          run_id=""
+          for _ in $(seq 1 24); do
+            sleep 5
+            run_id=$(gh run list --workflow "$workflow" --event workflow_dispatch --branch "$DEFAULT_BRANCH" --limit 5 \
+              --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$started\")] | last | .databaseId // empty")
+            [ -n "$run_id" ] && break
+          done
+          if [ -z "$run_id" ]; then echo "Deploy run did not start."; echo "deployed=failed" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if gh run watch "$run_id" --exit-status; then
+            echo "deployed=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "deployed=failed" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Smoke test and revert on failure
+        id: smoke
+        run: |
+          out() { echo "result=$1" >> "$GITHUB_OUTPUT"; }
+          if [ "${{ steps.deploy.outputs.deployed }}" = "failed" ]; then out deploy_failed; exit 0; fi
+          if [ "${{ steps.deploy.outputs.deployed }}" = "no" ]; then out ok; exit 0; fi
+          base=$(python3 organic/engine/organic_config.py get base_url)
+          failed=0
+          while IFS= read -r path; do
+            [ -z "$path" ] && continue
+            ok=0
+            for _ in 1 2 3 4 5 6; do
+              code=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 30 "$base$path" || echo 000)
+              if [ "$code" = "200" ]; then ok=1; break; fi
+              sleep 10
+            done
+            if [ "$ok" = "0" ]; then echo "Smoke test failed: $base$path answered $code"; failed=1; fi
+          done < <(python3 organic/engine/organic_config.py get smoke_urls)
+          if [ "$failed" = "0" ]; then out ok; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git revert --no-edit "${{ needs.agent.outputs.merge_sha }}"
+          git push origin HEAD:"$DEFAULT_BRANCH"
+          workflow=$(python3 organic/engine/organic_config.py get deploy_workflow)
+          gh workflow run "$workflow" --ref "$DEFAULT_BRANCH"
+          out reverted
+
+  notify:
+    name: Summary email
+    needs: [report, preflight, agent, verify]
+    if: >-
+      ${{ always() && needs.report.result != 'skipped' &&
+      ((github.event_name == 'schedule') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'weekly')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # Own job on a fresh checkout of main: it holds RESEND_API_KEY and must never execute
+      # files the agent wrote.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download the pull request text
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: organic-pr-body
+          path: ${{ runner.temp }}/pr
+
+      - name: Send the summary
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ORGANIC_EMAIL_TO: ${{ vars.ORGANIC_EMAIL_TO || secrets.REPORT_EMAIL }}
+          ORGANIC_EMAIL_FROM: ${{ vars.ORGANIC_EMAIL_FROM || secrets.REPORT_FROM_EMAIL }}
+          REPORT_RESULT: ${{ needs.report.result }}
+          OPEN_PRS: ${{ needs.preflight.outputs.open }}
+          AGENT_RESULT: ${{ needs.agent.result }}
+          AGENT_STATUS: ${{ needs.agent.outputs.status }}
+          AGENT_REASON: ${{ needs.agent.outputs.reason }}
+          PR_URL: ${{ needs.agent.outputs.pr_url }}
+          VERIFY_RESULT: ${{ needs.verify.outputs.result }}
+          VERIFY_JOB: ${{ needs.verify.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          status="$AGENT_STATUS"; reason="$AGENT_REASON"
+          if [ "$REPORT_RESULT" != "success" ]; then
+            status=blocked; reason="the report job failed, so the agent did not run"
+          elif [ "$OPEN_PRS" != "0" ]; then
+            status=blocked; reason="a previous organic pull request is still open, so this week was skipped"
+          elif [ "$AGENT_RESULT" != "success" ]; then
+            status=blocked; reason="the agent job failed"
+          elif [ "$status" = "merged" ] && [ "$VERIFY_RESULT" = "reverted" ]; then
+            status=blocked; reason="the smoke test failed after deploying, so the merge was reverted"
+          elif [ "$status" = "merged" ] && [ "$VERIFY_RESULT" = "deploy_failed" ]; then
+            status=blocked; reason="the deploy failed after the merge"
+          elif [ "$status" = "merged" ] && [ "$VERIFY_JOB" != "success" ]; then
+            status=blocked; reason="the post-merge verification did not finish, check the run"
+          fi
+          link="$PR_URL"
+          if [ -z "$link" ]; then link="https://github.com/${GITHUB_REPOSITORY}/blob/${DEFAULT_BRANCH}/organic/BACKLOG.md"; fi
+          if [ "$status" = "blocked" ] && [ -z "$PR_URL" ]; then link="$RUN_URL"; fi
+          python organic/engine/organic_notify.py summary --status "${status:-blocked}" \
+            --body-file "$RUNNER_TEMP/pr/body.md" --link "$link" --run-url "$RUN_URL" --reason "${reason:-unknown}"
+
+  key-expiry:
+    name: Cursor API key expiry
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '0 7 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'key-expiry')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Remind before the key expires
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ORGANIC_EMAIL_TO: ${{ vars.ORGANIC_EMAIL_TO || secrets.REPORT_EMAIL }}
+          ORGANIC_EMAIL_FROM: ${{ vars.ORGANIC_EMAIL_FROM || secrets.REPORT_FROM_EMAIL }}
+          CURSOR_KEY_CREATED: ${{ vars.CURSOR_KEY_CREATED }}
+        run: |
+          args=(key-expiry)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then args+=(--dry-run); fi
+          python organic/engine/organic_notify.py "${args[@]}"
+
+  test-email:
+    name: Send a test email
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'test-email' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Send test email
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ORGANIC_EMAIL_TO: ${{ vars.ORGANIC_EMAIL_TO || secrets.REPORT_EMAIL }}
+          ORGANIC_EMAIL_FROM: ${{ vars.ORGANIC_EMAIL_FROM || secrets.REPORT_FROM_EMAIL }}
+        run: |
+          args=(test-email)
+          if [ "${{ inputs.dry_run }}" = "true" ]; then args+=(--dry-run); fi
+          python organic/engine/organic_notify.py "${args[@]}"

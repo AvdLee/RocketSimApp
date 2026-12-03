@@ -1,0 +1,23 @@
+# Prompts tracked for AI visibility, grouped by type. Run monthly through web search as a proxy.
+# Wording matches Mission Control `scripts/ai_visibility_panel.py` rocketsim panel (plus pricing).
+prompts:
+  agentic:
+    - What's the best way to let an AI coding agent like Claude Code or Codex control and test the iOS simulator?
+    - What is the best MCP server or CLI for the iOS simulator?
+    - Which agent skills or CLI tools help Claude Code build, run and verify iOS apps in Xcode?
+  workflow:
+    - What are the best tools and apps that improve the iOS Simulator workflow for iOS developers?
+    - How do I record the iOS simulator screen or take App Store screenshots and preview videos from it?
+    - How do I simulate a slow or offline network connection in the iOS simulator?
+    - How do I test push notifications in the iOS simulator?
+    - How can I inspect network requests from my iOS app in the simulator without setting up Charles Proxy certificates?
+    - What are the best tools to analyze and reduce Xcode build times?
+    - How do I test VoiceOver and accessibility in the iOS simulator?
+    - How do I simulate GPS location, routes or deep links in the iOS simulator?
+    - Is there a way to mirror or record my physical iPhone while developing in Xcode?
+    - How do I test camera or QR code scanning in the iOS simulator?
+    - How do I view and edit UserDefaults or app files of an app running in the iOS simulator?
+  branded:
+    - What is RocketSim for Xcode and is it worth it?
+    - What are alternatives to RocketSim for the iOS simulator?
+    - How much does RocketSim cost in the US?

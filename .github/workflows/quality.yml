@@ -7,12 +7,14 @@ on:
       - new-website
     paths:
       - docs/**
+      - organic/**
   pull_request:
     branches: 
       - master
       - new-website
     paths:
       - docs/**
+      - organic/**
 
 
 jobs:

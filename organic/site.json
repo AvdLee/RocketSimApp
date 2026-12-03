@@ -1,0 +1,85 @@
+{
+  "id": "rocketsim",
+  "name": "RocketSim",
+  "base_url": "https://www.rocketsim.app",
+  "gsc_site": "sc-domain:rocketsim.app",
+  "plausible_site": "rocketsim.app",
+  "content_dir": "docs/src/content/blog",
+  "sitemap_index": "/sitemap-index.xml",
+  "conversion": {
+    "label": "App Store Install visitors",
+    "goal_terms": [
+      "app store install",
+      "app+store+install"
+    ]
+  },
+  "inspection": {
+    "max_urls": 60,
+    "groups": [
+      {
+        "pattern": "^/blog/",
+        "sample": 10
+      },
+      {
+        "pattern": "^/docs/docs/",
+        "sample": 15
+      },
+      {
+        "pattern": "^/features/",
+        "sample": 8
+      }
+    ]
+  },
+  "http_checks": [
+    "/robots.txt",
+    "/llms.txt",
+    "/sitemap-index.xml"
+  ],
+  "markdown_twins": true,
+  "agent": {
+    "writable": [
+      "organic/**",
+      "docs/src/content/blog/**",
+      "docs/src/content/docs/**",
+      "docs/src/collections/feature-page/**",
+      "docs/src/collections/homepage-chapter/**",
+      "docs/src/integrations/llms-txt-post-process.ts"
+    ],
+    "protected": [
+      "docs/src/content/sections/pricing.md",
+      "docs/src/content/sections/compare-plans.md",
+      "docs/src/content/sections/faq.md",
+      "docs/src/content/docs/docs/teams/how-to-get-rocketsim-approved-at-work.md"
+    ],
+    "max_files": 25,
+    "max_new_files": 4,
+    "max_changed_lines": 1200
+  },
+  "checks": {
+    "working_directory": "docs",
+    "node_version": "24",
+    "install": "npm ci",
+    "commands": [
+      "npm run lint",
+      "npm run format:check",
+      "npm run typecheck",
+      "npm run build",
+      "npm run knip",
+      "npm test"
+    ]
+  },
+  "merge": {
+    "mode": "manual",
+    "method": "squash"
+  },
+  "deploy_workflow": "deploy.yml",
+  "smoke_urls": [
+    "/",
+    "/blog/ios-simulator-mcp/",
+    "/blog/xcode-device-hub-simulator-features/",
+    "/docs/docs/features/agentic-development/",
+    "/features/agentic-development/",
+    "/llms.txt",
+    "/pricing/"
+  ]
+}
