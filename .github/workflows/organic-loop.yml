@@ -92,7 +92,10 @@ jobs:
       - name: Publish changed report
         if: ${{ github.event_name == 'schedule' || inputs.mode == 'weekly' || !inputs.dry_run }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          # Optional personal access token: pull requests it opens start the normal pull_request
+          # workflows, so a protected branch's required check runs on its own.
+          GH_TOKEN: ${{ secrets.ORGANIC_PR_TOKEN || github.token }}
+          USING_PAT: ${{ secrets.ORGANIC_PR_TOKEN != '' }}
         run: |
           git add organic/reports
           if git diff --cached --quiet -- organic/reports; then
@@ -267,7 +270,8 @@ jobs:
       - name: Commit, open the pull request and merge
         id: publish
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.ORGANIC_PR_TOKEN || github.token }}
+          USING_PAT: ${{ secrets.ORGANIC_PR_TOKEN != '' }}
           MODE: ${{ steps.cfg.outputs.mode }}
           METHOD: ${{ steps.cfg.outputs.method }}
           WEEK: ${{ steps.ctx.outputs.week }}
