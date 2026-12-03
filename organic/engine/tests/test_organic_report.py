@@ -405,6 +405,12 @@ class IndexingSectionTests(unittest.TestCase):
         self.assertEqual(summary["requested"], ["https://videocompression.app/blog/a/"])
         self.assertEqual(organic.summarize_indexing({"status": "unavailable", "reason": "x"})["reason"], "x")
 
+    def test_plausible_rows_tolerate_null_metrics(self):
+        rows = organic.plausible_rows_to_metrics(
+            [{"dimensions": ["Signup"], "metrics": [3, None, None]}], dimension_name="goal"
+        )
+        self.assertEqual(rows, [{"goal": "Signup", "visitors": 3, "events": 0, "conversion_rate": 0.0}])
+
 
 if __name__ == "__main__":
     unittest.main()

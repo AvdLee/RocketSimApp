@@ -1010,6 +1010,11 @@ def http_get_text(url: str, *, timeout: float = 20.0) -> str:
         return response.read().decode("utf-8")
 
 
+def _metric(value: Any, cast: Any) -> Any:
+    """Plausible returns null for metrics it cannot compute (for example a goal without events)."""
+    return cast(value) if value is not None else cast(0)
+
+
 def plausible_rows_to_metrics(
     results: list[dict[str, Any]],
     *,
@@ -1023,16 +1028,16 @@ def plausible_rows_to_metrics(
             continue
         row: dict[str, Any] = {dimension_name: dimensions[0]}
         if len(metrics) >= 1:
-            row["visitors"] = int(metrics[0])
+            row["visitors"] = _metric(metrics[0], int)
         if len(metrics) >= 2:
             second = metrics[1]
             if dimension_name == "goal":
-                row["events"] = int(second)
+                row["events"] = _metric(second, int)
             else:
-                row["pageviews"] = int(second)
+                row["pageviews"] = _metric(second, int)
         if len(metrics) >= 3:
-            row["conversion_rate" if dimension_name == "goal" else "bounce_rate"] = float(
-                metrics[2]
+            row["conversion_rate" if dimension_name == "goal" else "bounce_rate"] = _metric(
+                metrics[2], float
             )
         rows.append(row)
     rows.sort(key=lambda item: int(item.get("visitors", 0)), reverse=True)
