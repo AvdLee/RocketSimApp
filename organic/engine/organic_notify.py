@@ -423,6 +423,96 @@ def build_summary_email(
     return subject, html_body, text_body
 
 
+SLACK_STATUS_EMOJI = {"merged": ":white_check_mark:", "ready": ":large_green_circle:", "blocked": ":red_circle:", "quiet": ":large_blue_circle:"}
+SLACK_TEXT_LIMIT = 2900
+
+
+def _mrkdwn(text: str) -> str:
+    """Convert the Markdown the agent writes (links, bold, escapes) to Slack mrkdwn."""
+    text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    text = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"<\2|\1>", text)
+    text = re.sub(r"(?<![|<\w])(https?://[^\s<>|)]*[^\s<>|).,;:!?])", r"<\1>", text)
+    return re.sub(r"\*\*([^*]+)\*\*", r"*\1*", text)
+
+
+def _slack_bullets(lines: Sequence[str]) -> str:
+    text = "\n".join(f"\u2022 {_mrkdwn(line)}" for line in lines)
+    return text if len(text) <= SLACK_TEXT_LIMIT else text[: SLACK_TEXT_LIMIT - 1].rstrip() + "\u2026"
+
+
+def build_slack_summary(
+    *,
+    site_name: str,
+    status: str,
+    report_week: str,
+    email_summary: str,
+    needs_you: Sequence[str],
+    headline: dict[str, Any],
+    link: str,
+    run_url: str | None = None,
+    reason: str | None = None,
+    report_url: str | None = None,
+) -> dict[str, Any]:
+    """Slack Block Kit message with the same content as the summary email."""
+    _color, title, _prefix = STATUS_STYLE[status]
+    period = report_week or "unknown"
+    emoji = SLACK_STATUS_EMOJI[status]
+    status_line = {
+        "merged": "Checks passed, the pull request was merged and the site is deploying.",
+        "ready": "Checks passed. The pull request waits for your merge.",
+        "blocked": f"Not merged: {reason or 'see the run'}.",
+        "quiet": "No page needed a change this week.",
+    }[status]
+    button_label = {
+        "merged": "View merged pull request",
+        "ready": "Review pull request",
+        "blocked": "Open pull request",
+        "quiet": "Open the backlog",
+    }[status]
+    summary_lines = [line.strip().lstrip("-*").strip() for line in email_summary.splitlines() if line.strip()]
+    needs = [item for item in needs_you if not item.lower().startswith("nothing")]
+
+    blocks: list[dict[str, Any]] = [
+        {"type": "header", "text": {"type": "plain_text", "text": f"{site_name} organic {period}"[:150]}},
+        {"type": "section", "text": {"type": "mrkdwn", "text": f"{emoji} *{title}*\n{_mrkdwn(status_line)}"}},
+    ]
+    if summary_lines:
+        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": "*What changed*\n" + _slack_bullets(summary_lines)}})
+    if needs:
+        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": "*Needs you*\n" + _slack_bullets(needs)}})
+    indexing = _indexing_lines(headline)
+    if indexing:
+        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": "*Indexing*\n" + _slack_bullets(indexing)}})
+    rows = [row for row in _numbers_rows(headline) if row[1] not in ("-", "n/a")] if headline else []
+    if rows:
+        fields = [
+            {"type": "mrkdwn", "text": f"*{label}*\n{current}" + (f" ({change})" if change not in ("-", "") else "")}
+            for label, current, _previous, change in rows[:10]
+        ]
+        blocks.append({"type": "section", "fields": fields})
+    buttons: list[dict[str, Any]] = [
+        {"type": "button", "text": {"type": "plain_text", "text": button_label}, "url": link, "style": "primary"}
+    ]
+    if report_url:
+        buttons.append({"type": "button", "text": {"type": "plain_text", "text": "Open report"}, "url": report_url})
+    if run_url and status == "blocked":
+        buttons.append({"type": "button", "text": {"type": "plain_text", "text": "Workflow run"}, "url": run_url})
+    blocks.append({"type": "actions", "elements": buttons})
+    fallback = f"{site_name} organic {period}: {title}"
+    return {"text": fallback, "blocks": blocks}
+
+
+def send_slack(webhook_url: str, payload: dict[str, Any], *, post: PostCallable | None = None) -> None:
+    if not webhook_url:
+        raise NotifyError("SLACK_WEBHOOK_URL is required")
+    headers = {"Content-Type": "application/json"}
+    status, body = (post or _default_post)(webhook_url, json.dumps(payload).encode("utf-8"), headers)
+    if status < 200 or status >= 300:
+        excerpt = body.replace(webhook_url, "***")[:200].replace("\n", " ")
+        raise NotifyError(f"Slack request failed with HTTP {status}: {excerpt}")
+
+
+
 def load_headline(path: Path) -> tuple[str, dict[str, Any]]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
@@ -446,10 +536,34 @@ def run_summary(
     to: str | None,
     site: dict[str, Any],
     latest_path: Path,
+    slack_webhook: str | None = None,
+    report_url: str | None = None,
+    post: PostCallable | None = None,
 ) -> int:
     body = body_file.read_text(encoding="utf-8") if body_file.is_file() else ""
     week, headline = load_headline(latest_path)
     needs = extract_needs_you(body)
+    slack_payload = build_slack_summary(
+        site_name=str(site["name"]),
+        status=status,
+        report_week=week,
+        email_summary=extract_email_summary(body) if body else "",
+        needs_you=needs,
+        headline=headline,
+        link=link,
+        run_url=run_url,
+        reason=reason,
+        report_url=report_url,
+    )
+    # Slack first and never fatal: a Slack problem must not stop the email.
+    if slack_webhook and not dry_run:
+        try:
+            send_slack(slack_webhook, slack_payload, post=post)
+            print("Slack message sent.")
+        except NotifyError as error:
+            print(f"Slack skipped: {error}", file=sys.stderr)
+    elif slack_webhook and dry_run:
+        print(json.dumps(slack_payload, indent=2))
     if status == "quiet" and not [i for i in needs if not i.lower().startswith("nothing")] and not _indexing_lines(headline):
         print("Quiet week, nothing needs the owner and no indexing requests. No email.")
         return 0
@@ -544,7 +658,15 @@ def run_key_expiry(*, site: dict[str, Any], dry_run: bool, api_key: str | None, 
     return 0
 
 
-def run_test_email(*, site: dict[str, Any], dry_run: bool, api_key: str | None, to: str | None) -> int:
+def run_test_email(
+    *,
+    site: dict[str, Any],
+    dry_run: bool,
+    api_key: str | None,
+    to: str | None,
+    slack_webhook: str | None = None,
+    post: PostCallable | None = None,
+) -> int:
     """Send (or print) one sample email so the Resend setup can be verified end to end."""
     subject, html_body, text_body = build_summary_email(
         site_name=str(site["name"]),
@@ -556,11 +678,27 @@ def run_test_email(*, site: dict[str, Any], dry_run: bool, api_key: str | None, 
         link=f"https://{urlparse(str(site['base_url'])).netloc}/",
     )
     subject = f"[Test] {subject}"
+    slack_payload = build_slack_summary(
+        site_name=f"[Test] {site['name']}",
+        status="quiet",
+        report_week="test",
+        email_summary="- This is a test of the organic growth message. Nothing was changed.",
+        needs_you=[],
+        headline={},
+        link=f"https://{urlparse(str(site['base_url'])).netloc}/",
+    )
     if dry_run:
         print(subject)
         print(text_body)
+        if slack_webhook:
+            print(json.dumps(slack_payload, indent=2))
         return 0
+    if slack_webhook:
+        send_slack(slack_webhook, slack_payload, post=post)
+        print("Test Slack message sent.")
     if not api_key or not to:
+        if slack_webhook:
+            return 0
         raise NotifyError("RESEND_API_KEY and ORGANIC_EMAIL_TO are required to send.")
     send_email(subject, html_body, text_body, api_key=api_key, to=to, sender=sender_for(site))
     print("Test email sent.")
@@ -585,6 +723,12 @@ def main(argv: list[str] | None = None) -> int:
 
     api_key = os.environ.get("RESEND_API_KEY", "")
     to = os.environ.get("ORGANIC_EMAIL_TO", "")
+    slack_webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+    repository = os.environ.get("GITHUB_REPOSITORY", "")
+    default_branch = os.environ.get("DEFAULT_BRANCH", "") or "main"
+    report_url = (
+        f"https://github.com/{repository}/blob/{default_branch}/organic/reports/latest.md" if repository else None
+    )
     try:
         site = organic_config.load_site_config(args.root / organic_config.SITE_FILE)
         if args.command == "summary":
@@ -599,10 +743,12 @@ def main(argv: list[str] | None = None) -> int:
                 to=to,
                 site=site,
                 latest_path=args.root / LATEST_JSON_PATH,
+                slack_webhook=slack_webhook,
+                report_url=report_url,
             )
         if args.command == "key-expiry":
             return run_key_expiry(site=site, dry_run=args.dry_run, api_key=api_key, to=to)
-        return run_test_email(site=site, dry_run=args.dry_run, api_key=api_key, to=to)
+        return run_test_email(site=site, dry_run=args.dry_run, api_key=api_key, to=to, slack_webhook=slack_webhook)
     except (NotifyError, organic_config.ConfigError) as error:
         print(str(error), file=sys.stderr)
         return 1
