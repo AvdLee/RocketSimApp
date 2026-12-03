@@ -33,6 +33,9 @@ concurrency:
   group: organic-loop
   cancel-in-progress: false
 
+env:
+  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
 permissions:
   contents: read
 
@@ -48,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: master
+          ref: ${{ github.event.repository.default_branch }}
 
       - uses: actions/setup-python@v5
         with:
@@ -83,8 +86,8 @@ jobs:
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "Add organic report"
-          git pull -q --rebase origin master
-          git push origin HEAD:master
+          git pull -q --rebase origin "$DEFAULT_BRANCH"
+          git push origin HEAD:"$DEFAULT_BRANCH"
 
       - name: Append report summary
         run: |
@@ -127,10 +130,10 @@ jobs:
       pr_url: ${{ steps.publish.outputs.pr_url }}
       merge_sha: ${{ steps.publish.outputs.merge_sha }}
     steps:
-      - name: Check out master (no git credentials for the agent)
+      - name: Check out main (no git credentials for the agent)
         uses: actions/checkout@v4
         with:
-          ref: master
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -258,12 +261,12 @@ jobs:
           fi
 
           if [ "$QUIET" = "true" ]; then
-            # Notes only: no site change, so no pull request. Commit the notes to master.
+            # Notes only: no site change, so no pull request. Commit the notes to main.
             git add organic ':!organic/engine' ':!organic/reports'
             if ! git diff --cached --quiet; then
               git commit -m "Organic $WEEK: log"
-              git pull -q --rebase "$remote" master
-              git push "$remote" HEAD:master
+              git pull -q --rebase "$remote" "$DEFAULT_BRANCH"
+              git push "$remote" HEAD:"$DEFAULT_BRANCH"
             fi
             out status quiet
             exit 0
@@ -279,7 +282,7 @@ jobs:
           gh label create organic-monthly --color 1D76DB --description "Weekly organic loop with the monthly AI visibility check" --force > /dev/null
           labels=(--label organic-weekly)
           if [ "$MONTHLY" = "yes" ]; then labels+=(--label organic-monthly); fi
-          pr_url=$(gh pr create --base master --head "$branch" \
+          pr_url=$(gh pr create --base "$DEFAULT_BRANCH" --head "$branch" \
             --title "$(cat .organic-pr/title.txt)" --body-file .organic-pr/body.md \
             --assignee "$GITHUB_REPOSITORY_OWNER" "${labels[@]}")
           out pr_url "$pr_url"
@@ -332,7 +335,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: master
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
 
       - name: Deploy the merged change
@@ -342,11 +345,11 @@ jobs:
           if [ -z "$workflow" ]; then echo "No deploy workflow configured."; echo "deployed=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           # Merges made with the workflow token do not start push workflows, so start it here.
           started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          gh workflow run "$workflow" --ref master
+          gh workflow run "$workflow" --ref "$DEFAULT_BRANCH"
           run_id=""
           for _ in $(seq 1 24); do
             sleep 5
-            run_id=$(gh run list --workflow "$workflow" --event workflow_dispatch --branch master --limit 5 \
+            run_id=$(gh run list --workflow "$workflow" --event workflow_dispatch --branch "$DEFAULT_BRANCH" --limit 5 \
               --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$started\")] | last | .databaseId // empty")
             [ -n "$run_id" ] && break
           done
@@ -379,9 +382,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git revert --no-edit "${{ needs.agent.outputs.merge_sha }}"
-          git push origin HEAD:master
+          git push origin HEAD:"$DEFAULT_BRANCH"
           workflow=$(python3 organic/engine/organic_config.py get deploy_workflow)
-          gh workflow run "$workflow" --ref master
+          gh workflow run "$workflow" --ref "$DEFAULT_BRANCH"
           out reverted
 
   notify:
@@ -394,11 +397,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      # Own job on a fresh checkout of master: it holds RESEND_API_KEY and must never execute
+      # Own job on a fresh checkout of main: it holds RESEND_API_KEY and must never execute
       # files the agent wrote.
       - uses: actions/checkout@v4
         with:
-          ref: master
+          ref: ${{ github.event.repository.default_branch }}
 
       - uses: actions/setup-python@v5
         with:
@@ -441,7 +444,7 @@ jobs:
             status=blocked; reason="the post-merge verification did not finish, check the run"
           fi
           link="$PR_URL"
-          if [ -z "$link" ]; then link="https://github.com/${GITHUB_REPOSITORY}/blob/master/organic/BACKLOG.md"; fi
+          if [ -z "$link" ]; then link="https://github.com/${GITHUB_REPOSITORY}/blob/${DEFAULT_BRANCH}/organic/BACKLOG.md"; fi
           if [ "$status" = "blocked" ] && [ -z "$PR_URL" ]; then link="$RUN_URL"; fi
           python organic/engine/organic_notify.py summary --status "${status:-blocked}" \
             --body-file "$RUNNER_TEMP/pr/body.md" --link "$link" --run-url "$RUN_URL" --reason "${reason:-unknown}"
@@ -455,7 +458,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: master
+          ref: ${{ github.event.repository.default_branch }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -477,7 +480,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: master
+          ref: ${{ github.event.repository.default_branch }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
