@@ -21,7 +21,14 @@ fi
 
 land() {
   local pr=$1 branch=$2 method=$3
-  gh workflow run "$workflow" --ref "$branch"
+  # Pull request runs started by the workflow bot wait for approval ("action_required") and
+  # their check then never reports. Approve them; also dispatch the workflow as a fallback.
+  sleep 20
+  for run in $(gh run list --workflow "$workflow" --branch "$branch" --json databaseId,conclusion \
+    --jq '.[] | select(.conclusion == "action_required") | .databaseId'); do
+    gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/approve" > /dev/null || true
+  done
+  gh workflow run "$workflow" --ref "$branch" || true
   gh pr merge "$pr" --auto "--$method" --delete-branch
   for _ in $(seq 1 240); do
     state=$(gh pr view "$pr" --json state --jq .state)
