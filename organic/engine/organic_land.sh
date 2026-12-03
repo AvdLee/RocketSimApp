@@ -9,7 +9,7 @@
 #   organic_land.sh new <branch> <title> <method>     push HEAD, open a pull request, land it
 #   organic_land.sh existing <pr> <branch> <method>   land an already open pull request
 #
-# Needs GH_TOKEN, DEFAULT_BRANCH, the repository setting "Allow auto-merge" and `actions: write`.
+# Needs GH_TOKEN (a personal access token when the secret ORGANIC_PR_TOKEN exists, USING_PAT=true), DEFAULT_BRANCH, the repository setting "Allow auto-merge" and `actions: write`.
 # REMOTE (default `origin`) is the push target. Prints the pull request URL on the last line.
 set -euo pipefail
 
@@ -21,14 +21,17 @@ fi
 
 land() {
   local pr=$1 branch=$2 method=$3
-  # Pull request runs started by the workflow bot wait for approval ("action_required") and
-  # their check then never reports. Approve them; also dispatch the workflow as a fallback.
-  sleep 20
-  for run in $(gh run list --workflow "$workflow" --branch "$branch" --json databaseId,conclusion \
-    --jq '.[] | select(.conclusion == "action_required") | .databaseId'); do
-    gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/approve" > /dev/null || true
-  done
-  gh workflow run "$workflow" --ref "$branch" || true
+  if [ "${USING_PAT:-false}" != "true" ]; then
+    # Pull requests opened with the workflow token do not report the required check reliably
+    # (their runs wait for approval). Without a personal access token this is best effort;
+    # set the ORGANIC_PR_TOKEN secret for a protected branch.
+    sleep 20
+    for run in $(gh run list --workflow "$workflow" --branch "$branch" --json databaseId,conclusion \
+      --jq '.[] | select(.conclusion == "action_required") | .databaseId'); do
+      gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/approve" > /dev/null || true
+    done
+    gh workflow run "$workflow" --ref "$branch" || true
+  fi
   gh pr merge "$pr" --auto "--$method" --delete-branch
   for _ in $(seq 1 240); do
     state=$(gh pr view "$pr" --json state --jq .state)
@@ -45,7 +48,8 @@ land() {
 case "${1:-}" in
   new)
     branch=$2; title=$3; method=${4:-squash}
-    git push "${REMOTE:-origin}" "HEAD:refs/heads/$branch" --force
+    remote=${REMOTE:-"https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"}
+    git push "$remote" "HEAD:refs/heads/$branch" --force
     pr=$(gh pr create --base "$DEFAULT_BRANCH" --head "$branch" --title "$title" \
       --body "Automated organic loop update. Merges itself once the required check passes.")
     land "$pr" "$branch" "$method"
