@@ -2,7 +2,7 @@
 
 Read `STRATEGY.md` first. Numbers for the thresholds below live in `thresholds.json`, which `organic/engine/organic_report.py` also reads. Change a threshold there, not in code. Which files the agent may write lives in `site.json` (`agent.writable`, `agent.protected`) and is enforced by `organic/engine/organic_guard.py`, not by this text.
 
-## Merge mode: manual
+## Merge mode: auto
 
 - `auto`: the workflow merges the pull request itself when the guard and the site checks pass, deploys, smoke tests the live site and reverts the merge when the smoke test fails. There is no human review before the merge, so every change must be small, reversible and safe to ship unseen.
 - `manual`: the workflow opens the pull request and emails the owner, who merges.
