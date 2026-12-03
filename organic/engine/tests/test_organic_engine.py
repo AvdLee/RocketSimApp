@@ -287,5 +287,53 @@ class NotifyTests(unittest.TestCase):
         self.assertTrue(notify.should_send_key_reminder(-3))
 
 
+class SlackTests(unittest.TestCase):
+    def test_mrkdwn_converts_links_bold_and_escapes(self):
+        text = notify._mrkdwn("Fixed [the page](https://a.com/x) and **bold** & <b>, see https://b.com/y.")
+        self.assertEqual(
+            text,
+            "Fixed <https://a.com/x|the page> and *bold* &amp; &lt;b&gt;, see <https://b.com/y>.",
+        )
+
+    def test_summary_payload_has_header_bullets_numbers_and_buttons(self):
+        payload = notify.build_slack_summary(
+            site_name="RocketSim",
+            status="merged",
+            report_week="2026-W49",
+            email_summary="- Rewrote the title of [a page](https://rocketsim.app/x).\n- Added an FAQ.",
+            needs_you=["Nothing this week."],
+            headline={"gsc_impressions": 120, "gsc_impressions_prev": 100},
+            link="https://github.com/o/r/pull/1",
+            report_url="https://github.com/o/r/blob/main/organic/reports/latest.md",
+        )
+        blocks = payload["blocks"]
+        self.assertEqual(blocks[0]["text"]["text"], "RocketSim organic 2026-W49")
+        text = json.dumps(blocks)
+        self.assertIn("<https://rocketsim.app/x|a page>", text)
+        self.assertNotIn("Needs you", text)
+        self.assertIn("Search impressions", text)
+        buttons = blocks[-1]["elements"]
+        self.assertEqual([b["text"]["text"] for b in buttons], ["View merged pull request", "Open report"])
+        self.assertTrue(all(b["url"].startswith("https://") for b in buttons))
+        self.assertIn("RocketSim", payload["text"])
+
+    def test_send_slack_posts_json_and_hides_the_webhook_on_error(self):
+        calls = []
+
+        def ok(url, data, headers):
+            calls.append((url, json.loads(data)))
+            return 200, "ok"
+
+        notify.send_slack("https://hooks.slack.com/services/T/B/secret", {"text": "hi"}, post=ok)
+        self.assertEqual(calls[0][1], {"text": "hi"})
+        with self.assertRaises(notify.NotifyError) as ctx:
+            notify.send_slack(
+                "https://hooks.slack.com/services/T/B/secret",
+                {"text": "hi"},
+                post=lambda url, data, headers: (404, "no_service https://hooks.slack.com/services/T/B/secret"),
+            )
+        self.assertNotIn("secret", str(ctx.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
