@@ -86,7 +86,7 @@ jobs:
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "Add organic report"
-          git pull -q --rebase origin "$DEFAULT_BRANCH"
+          git pull -q --rebase --autostash origin "$DEFAULT_BRANCH"
           git push origin HEAD:"$DEFAULT_BRANCH"
 
       - name: Append report summary
@@ -145,6 +145,7 @@ jobs:
             echo "node=$(get checks.node_version)"
             echo "wd=$(get checks.working_directory)"
             echo "install=$(get checks.install)"
+            if [ -f "$(get checks.working_directory)/package-lock.json" ]; then echo "cache=npm"; else echo "cache="; fi
             echo "mode=$(get merge.mode)"
             echo "method=$(get merge.method)"
           } >> "$GITHUB_OUTPUT"
@@ -152,8 +153,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ steps.cfg.outputs.node }}
-          cache: npm
+          cache: ${{ steps.cfg.outputs.cache }}
           cache-dependency-path: ${{ steps.cfg.outputs.wd }}/package-lock.json
+
+      # pnpm and yarn sites get their package manager from the packageManager field via corepack.
+      - name: Enable corepack
+        run: corepack enable
 
       - name: Install dependencies
         working-directory: ${{ steps.cfg.outputs.wd }}
@@ -265,7 +270,7 @@ jobs:
             git add organic ':!organic/engine' ':!organic/reports'
             if ! git diff --cached --quiet; then
               git commit -m "Organic $WEEK: log"
-              git pull -q --rebase "$remote" "$DEFAULT_BRANCH"
+              git pull -q --rebase --autostash "$remote" "$DEFAULT_BRANCH"
               git push "$remote" HEAD:"$DEFAULT_BRANCH"
             fi
             out status quiet
