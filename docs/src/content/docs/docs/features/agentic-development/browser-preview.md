@@ -3,14 +3,11 @@ title: "Browser Preview"
 description: "Stream and control a booted iOS Simulator from your browser, inspect its accessibility tree, and turn visual feedback into an agent-ready prompt."
 sidebar:
   order: 2
-  badge:
-    text: Beta
-    variant: caution
 ---
 
 RocketSim serves a live, interactive view of a booted iOS Simulator in your browser through the `rocketsim preview` command, with device bezel, Simulator switching, clicks, scrolls, and keyboard typing. Review flows without keeping Simulator.app in front of you, or turn on-screen feedback into prompts for your coding agent.
 
-Browser Preview is a **Beta** feature that serves a live, interactive view of your iOS Simulator at a local URL. You can review an app without keeping Simulator.app in front of you, interact with the screen from your browser, and turn visual feedback into a prompt for your AI coding agent.
+Browser Preview serves a live, interactive view of your iOS Simulator at a local URL. You can review an app without keeping Simulator.app in front of you, interact with the screen from your browser, and turn visual feedback into a prompt for your AI coding agent.
 
 The preview includes the correct device bezel and lets you switch between booted Simulators. Live input supports clicks, drags, scrolling, and keyboard typing, so you can move through a flow while reviewing it.
 
@@ -56,6 +53,8 @@ rocketsim preview --lan
 ```
 
 RocketSim listens only on the address it shows, and stops the preview after 30 minutes without a connected browser. The preview is served over plain HTTP, so use it on networks you trust or over Tailscale.
+
+This is the setup for running your agent and Simulator on a Mac Mini and controlling them from your MacBook. See [Control the Simulator from Another Mac](/docs/features/agentic-development/control-simulator-from-another-mac/) for the full steps and troubleshooting.
 
 ## Performance while streaming
 

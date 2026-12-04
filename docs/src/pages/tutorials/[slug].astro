@@ -108,21 +108,6 @@ const structuredData = {
         style="--hero-order: 3"
         set:html={markdownify(tutorial.intro)}
       />
-      {
-        track.version && (
-          <p
-            class="mt-6 max-w-[34em] rounded-lg px-5 py-4 text-small text-muted inset-ring inset-ring-line"
-            data-hero-item
-            style="--hero-order: 4"
-          >
-            <strong class="text-(--chapter)">
-              Coming soon in {track.version}.
-            </strong>{" "}
-            The commands in this tutorial are not available in the current
-            release.
-          </p>
-        )
-      }
     </section>
 
     <div
@@ -230,7 +215,7 @@ const structuredData = {
           <p class="mt-2 text-copy text-muted">
             One install includes the CLI and the Agent Skill, so your agent can
             run every command in this tutorial.{
-              track.version && ` Flows ship with ${track.version}.`
+              track.version && ` Flows need ${track.version} or later.`
             }
           </p>
           <Button

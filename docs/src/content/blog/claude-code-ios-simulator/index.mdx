@@ -29,12 +29,12 @@ From the CLI, Claude reaches the iOS Simulator through [computer use](https://co
 
 RocketSim is a separate Mac app with a CLI and an Agent Skill. Your agent runs `rocketsim` commands, and the skill tells it how to use them. The table only describes what each side documents.
 
-| Topic                       | Claude Code Desktop pane            | Claude Code CLI                                | RocketSim CLI and Agent Skill                                                 |
-| --------------------------- | ----------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
-| Where it works              | Claude Code Desktop, local sessions | Interactive CLI sessions on macOS              | Terminal, agents, and CI scripts, with Claude, Cursor, Codex, Xcode           |
-| How the Simulator is driven | Directly, without computer use      | Through computer use on your screen            | CLI commands to the running RocketSim app                                     |
-| Builds your app             | Yes, Claude builds and launches it  | Yes, Claude can run `xcodebuild` and launch it | No, you use Xcode or your build tooling                                       |
-| Live view for you           | The pane streams the device         | Your own screen                                | [Browser Preview](/docs/features/agentic-development/browser-preview/) (Beta) |
+| Topic                       | Claude Code Desktop pane            | Claude Code CLI                                | RocketSim CLI and Agent Skill                                          |
+| --------------------------- | ----------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------- |
+| Where it works              | Claude Code Desktop, local sessions | Interactive CLI sessions on macOS              | Terminal, agents, and CI scripts, with Claude, Cursor, Codex, Xcode    |
+| How the Simulator is driven | Directly, without computer use      | Through computer use on your screen            | CLI commands to the running RocketSim app                              |
+| Builds your app             | Yes, Claude builds and launches it  | Yes, Claude can run `xcodebuild` and launch it | No, you use Xcode or your build tooling                                |
+| Live view for you           | The pane streams the device         | Your own screen                                | [Browser Preview](/docs/features/agentic-development/browser-preview/) |
 
 Anthropic's documentation does not describe how Claude reads the UI, so I cannot compare output size or speed with the pane. What I can tell you is what RocketSim's own documentation says:
 

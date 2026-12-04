@@ -17,5 +17,5 @@ faq:
   - question: "Which AI coding tools work with RocketSim?"
     answer: "RocketSim installs its [Agent Skill](/docs/features/agentic-development/agent-skill/) with one click for Cursor, Claude, Codex, and Xcode. Any other coding agent that can run shell commands can use the `rocketsim` [CLI](/docs/features/agentic-development/rocketsim-cli/) directly."
   - question: "Can I watch what my AI agent does in the Simulator?"
-    answer: "Yes. [Browser Preview](/blog/ios-simulator-browser-preview/), currently in beta, streams the booted Simulator to a local URL in your browser. You can click, scroll, and type there, inspect the accessibility tree, and turn on-screen feedback into a prompt for your agent."
+    answer: "Yes. [Browser Preview](/blog/ios-simulator-browser-preview/) streams the booted Simulator to a local URL in your browser. You can click, scroll, and type there, inspect the accessibility tree, and turn on-screen feedback into a prompt for your agent."
 ---
