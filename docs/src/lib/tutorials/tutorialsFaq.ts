@@ -38,6 +38,6 @@ export const tutorialsFaq: { question: string; answer: string }[] = [
   {
     question: "Which RocketSim version do the Flows tutorials need?",
     answer:
-      "Flows ship with RocketSim 17. The agent tutorials work with the current release. See the [Flows page](/flows/) for what is coming.",
+      "The Flows tutorials need RocketSim 17 or later. See the [Flows page](/flows/) for what Flows can do.",
   },
 ];

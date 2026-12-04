@@ -62,6 +62,6 @@ export const flowsFaq: { question: string; answer: string }[] = [
   {
     question: "Which RocketSim version includes Flows?",
     answer:
-      "Flows ship with RocketSim 17. Install the CLI and Agent Skill from Settings → CLI & Agent.",
+      "Flows are included in RocketSim 17 and later. Install the CLI and Agent Skill from Settings → CLI & Agent.",
   },
 ];

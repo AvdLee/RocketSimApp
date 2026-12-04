@@ -8,11 +8,7 @@ sidebar:
     variant: note
 ---
 
-::::note[Coming soon to RocketSim 17]
-Navigation flows ship with RocketSim 17. The commands, the flow page, and online sharing on this page are not available in the current release.
-::::
-
-Navigation **flows** ship with **RocketSim 17.0.0**. They save repeatable navigation paths for an app in the Simulator so agents (and you) do not rediscover the same taps on every task or relaunch. Each flow is a small `.rsflow` text file on your Mac, scoped to the app's bundle id.
+Navigation **flows** are available in **RocketSim 17.0.0** and later. They save repeatable navigation paths for an app in the Simulator so agents (and you) do not rediscover the same taps on every task or relaunch. Each flow is a small `.rsflow` text file on your Mac, scoped to the app's bundle id.
 
 Flows run with the same reliability as `rocketsim do`, including checkpoints that catch wrong turns early. After a successful run, RocketSim can open a **flow review page** with real screenshots, arrows from tapped elements, and tools for visual feedback. When you want someone else to look at a flow, such as a translator or a designer, you can [share it online](#share-a-flow-online) as a read-only page and collect their comments. Sharing is off until you turn it on.
 
