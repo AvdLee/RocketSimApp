@@ -7,7 +7,11 @@ sidebar:
 
 RocketSim shows a floating thumbnail after each iOS Simulator screenshot or recording so you can copy, save, trim, drag into Slack or App Store Connect, or open the post editor without opening Finder first. Hover and press Spacebar for a quick preview, or swipe the thumbnail away when you are done.
 
-After every screenshot or recording, a floating thumbnail appears in the bottom-right corner of your screen. It's the fastest way to share, save, preview, or continue editing your captures.
+After every screenshot or recording, a floating thumbnail appears at the bottom of your screen, sitting just above your Dock. It's the fastest way to share, save, preview, or continue editing your captures.
+
+## Choose where thumbnails appear
+
+In **RocketSim → Settings → Captures → Thumbnail Appearance**, choose which side of the screen the thumbnails appear on, and make them follow the screen your cursor is on. Thumbnails that are already showing adjust right away.
 
 ## Available actions
 

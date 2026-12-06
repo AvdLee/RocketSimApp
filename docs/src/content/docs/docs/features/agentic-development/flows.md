@@ -336,6 +336,7 @@ Keep individual flows to about **15 steps**, and keep the `about` summary to **8
 
 ## Learn more
 
+- [RocketSim 17 release article](/blog/rocketsim-17-flows-capture-editor-iphone-duo/) — everything that is new in RocketSim 17, including Flows
 - [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli) — the broader command surface flows build on
 - [Browser Preview](/docs/features/agentic-development/browser-preview) — the localhost preview server flows reuse
 - [Agent Skill](/docs/features/agentic-development/agent-skill) — how agents discover `flow list`, handle failures, and use the flow review URL

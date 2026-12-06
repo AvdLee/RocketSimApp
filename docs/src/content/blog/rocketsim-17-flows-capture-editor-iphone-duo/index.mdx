@@ -1,0 +1,246 @@
+---
+title: "RocketSim 17: Flows and iPhone Duo Editor"
+pageTitle: "RocketSim 17: Flows, a New iPhone Duo Editor, and More"
+description: "RocketSim 17 brings a faster CLI for AI agents, Flows to save, replay, and share iOS Simulator paths, a new iPhone Duo editor, and color blindness simulation."
+publishedTime: 2026-12-07T09:00:00.000Z
+image: ./flows-onboarding-overview.webp
+imageAlt: "A RocketSim flow of the Video Compressor onboarding: nine screens connected by arrows on the flow page."
+---
+
+import { Image } from "astro:assets";
+import flowsOnboardingOverview from "./flows-onboarding-overview.webp";
+import flowsCommentImplementing from "./flows-comment-implementing.webp";
+import flowsSharedViewerComments from "./flows-shared-viewer-comments.webp";
+import flowsAccountOverview from "./flows-account-overview.webp";
+
+**RocketSim 17** is available now. It makes the RocketSim CLI faster and smaller for AI agents, and adds Flows, which let your agent save a path through your app and replay it with one command, and which you can share as a web page with designers and QA engineers. It also brings a rebuilt capture editor with a live 3D preview for iPhone Duo and color blindness simulation.
+
+[RocketSim](/) is a macOS app that adds screenshots and recordings, network monitoring, app actions, accessibility tools, and a CLI with an Agent Skill to the iOS Simulator and Xcode's Device Hub. This is a big release, so this article goes through everything that's new. If you only want to try one thing, start with Flows: the [flows tutorials](/tutorials/) take about five minutes for the first one.
+
+## A faster RocketSim CLI for agents
+
+The RocketSim CLI is one of the fastest iOS Simulator navigation tools for AI agents, and in our opinion the most reliable one. On the public [simulator-use benchmark](https://simulator-use.dev/benchmarks), RocketSim reads the fewest tokens of ten tools, 161 for a whole sign-in, and finishes that sign-in second fastest, in 2.74 seconds. The only faster tool reads 5,248 tokens to get there.
+
+| Tool                    | Tokens | Sign-in (s) | Read (s) | Tap (s) | Type (s) | Tool list |
+| ----------------------- | -----: | ----------: | -------: | ------: | -------: | --------: |
+| **RocketSim**           |    161 |        2.74 |     0.03 |    0.35 |     1.49 |         0 |
+| simulator-use 0.15.1    |    194 |        4.28 |     0.30 |    0.72 |     1.21 |     2,443 |
+| agent-device 0.21.36    |    664 |        7.62 |     0.08 |    1.31 |     2.59 |    47,544 |
+| mobile-mcp 1.0.16       |    980 |        6.32 |     0.19 |    0.55 |     2.31 |     7,169 |
+| MobileBuildMCP 2.7.1    |  1,560 |       17.58 |     1.52 |    3.30 |     4.06 |     6,193 |
+| Maestro MCP 2.12.1      |  2,987 |       10.21 |     0.16 |    1.70 |     4.00 |     3,063 |
+| ios-simulator-mcp 2.2.0 |  5,248 |        2.08 |     0.23 |    0.20 |     0.41 |     2,655 |
+| Argent 0.32.0           |  7,061 |        6.98 |     0.20 |    0.94 |     3.83 |    44,045 |
+| Xcode MCP 27.0          | 12,732 |        4.18 |     0.14 |    0.72 |     1.14 |    19,620 |
+
+_Tokens: everything the agent reads over a whole sign-in. Sign-in: the step-by-step sign-in. Read, Tap, and Type: medians. Tool list: the tokens an MCP server's tool catalog adds to the agent's context before the first action; RocketSim has none. The tenth tool on the page, a raw accessibility tree dump, reads 130,766 tokens to sign in and is left out._
+
+Speed is only part of the story, which is why we call it the most reliable tool and not the fastest. In the same benchmark, every RocketSim step worked in every run, 20 of 20 taps and 10 of 10 sign-ins, and a tap answers with the screen it landed on, so the agent doesn't need another read. In our own AgentScenarios, RocketSim completed 47 of 48 runs of sixteen harder fixture flows cleanly, including Face ID, two-finger input, and web login. The iOS Settings flows are the weak spot at 11 of 15 clean runs, and we keep that in the record too.
+
+This is our own run of the project's unmodified harness on the RocketSim 17.0 pre-release, not an entry the project has published, and ios-simulator-mcp is faster at taps and typing. Read [How We Test AI Agents for the iOS Simulator](/blog/testing-ai-agents-ios-simulator/) for the method, the same-Mac comparison, and everything we learned.
+
+Agents pay for every token they read, so RocketSim 17 makes the CLI smaller and faster again. Reads, taps, typing, and `rocketsim do` batches answer in plain lines instead of JSON: a screen read is `@<screen>` plus one row per element, and an action answers with the new screen and only what changed on it. A full sign-in costs an agent well under 200 tokens to read, less than half of before. Every command also answers about 0.2 seconds sooner.
+
+New and improved commands in RocketSim 17:
+
+- `rocketsim location` lists, applies, and clears the locations you saved under App Actions.
+- `rocketsim interact rotate --orientation <orientation>` rotates an iPhone or iPad Simulator and returns once the rotation is applied.
+- `rocketsim interact tap --at 0.5,0.3` and `--grid 4x6 --cell 1` tap a spot on screens without accessibility elements, such as the photo picker.
+- `rocketsim interact clear` empties a text field, and `rocketsim interact type --replace` swaps its text in one step.
+- `rocketsim wait settled` waits until a sheet, picker, or navigation has stopped animating.
+- `rocketsim elements` can filter with `--match`, `--role`, and `--fields`, and `--at 120,340` shows the element at one spot.
+
+You can install the [Agent Skill](/docs/features/agentic-development/agent-skill/) for Cursor, Claude, Codex, and other agents even when their skills folder doesn't exist yet, because RocketSim now creates it for you. Read the [RocketSim CLI documentation](/docs/features/agentic-development/rocketsim-cli/) for all commands.
+
+## What's new in RocketSim 17?
+
+- [A faster CLI](#a-faster-rocketsim-cli-for-agents): the fewest tokens of ten tools in the public benchmark, with new commands.
+- [Flows](#flows-save-and-replay-navigation-paths): agents save a navigation path once and replay it with `rocketsim flow <name>`.
+- [The flow review page](#the-flow-review-page): real screenshots of every step, comments with pins, and an agent that applies your feedback.
+- [Online sharing](#how-do-you-share-a-flow-with-designers-and-qa-engineers): share a flow as a read-only page with one link.
+- [A new iPhone Duo editor](#a-new-capture-editor-for-iphone-duo): a live 3D preview, pose presets, and two finishes.
+- [A rebuilt capture editor for every capture](#one-editor-for-every-screenshot-and-recording): preview and export are drawn the same way, on the GPU.
+- [Color blindness simulation](#how-do-you-simulate-color-blindness-in-the-ios-simulator): a live overlay on top of the Simulator.
+- [Smaller improvements](#smaller-improvements) for captures, Pro, and RocketData.
+
+## Flows: save and replay navigation paths
+
+<figure>
+  <Image
+    src={flowsOnboardingOverview}
+    alt="The onboarding flow of Video Compressor on the RocketSim flow page: nine screens in English connected by arrows."
+    class="w-full rounded-2xl"
+  />
+  <figcaption>
+    A flow on the flow page: one screenshot per checkpoint, connected by the
+    taps that lead from one screen to the next.
+  </figcaption>
+</figure>
+
+Agents often restart your app or bounce between branches, and every session repeats the same login, settings, or onboarding taps. A **flow** is a navigation path that RocketSim saves once, so the agent replays it with a single command instead of rediscovering the taps.
+
+Your agent usually saves the flow itself. When it navigates the Simulator with RocketSim, it saves the path once it works and ends its answer with a link to the flow review page. A flow is a small text file on your Mac, scoped to your app's bundle identifier:
+
+```text
+name: open-settings
+about: Open the settings screen from home
+flow login
+tap --label 'Settings'
+expect --identifier settings.title
+```
+
+Flows can build on each other, like `flow login` in this example, and RocketSim skips a prerequisite when its final checkpoint already holds. They accept parameters, and passwords and other secrets are never stored in a flow.
+
+When a flow stops working, RocketSim tells the agent why. It fixes what's safe to fix automatically, like an unambiguous renamed element, and the agent repairs the rest with `rocketsim flow fix <name>`. You can run `rocketsim flow verify` before a task to catch drift early.
+
+If you want to keep flows with your project, `rocketsim flow sync --dir <folder>` loads a folder of `.rsflow` files from your repository into RocketSim and only saves what changed. Flows can also run in variants: add `variant: appearance = light, dark` to a flow, run `rocketsim flow <name> --all-variants`, and compare light and dark, text sizes, or portrait and landscape.
+
+Read the [Navigation Flows documentation](/docs/features/agentic-development/flows/) for every command, or see the [Flows overview](/flows/) for the full story.
+
+## The flow review page
+
+After a run, `rocketsim flow open` opens a review page in your browser with a screenshot for every checkpoint, in step order, and an arrow from each tapped element. You can switch between Annotated and Clean views, switch flows from the Screens sidebar, and view flows that start with the same prerequisite as one tree.
+
+The page is also a feedback canvas. Press **C** to leave a comment on any screen, and when an agent is watching the flow, the page shows it. Each comment moves from **Queued** to **Implementing** to **Done**, with the agent's notes next to it, and no more copying prompts between the page and your agent.
+
+<figure>
+  <Image
+    src={flowsCommentImplementing}
+    alt="The RocketSim flow page showing Agent is implementing 1 comment, with the comment on the onboarding headline marked Implementing in the Comments sidebar."
+    class="w-full rounded-2xl"
+  />
+  <figcaption>
+    A comment on the flow page moves from Queued to Implementing to Done while
+    the agent changes the app.
+  </figcaption>
+</figure>
+
+When a comment is unclear, the agent asks a question you answer in the comment, instead of guessing. The [designer tutorial](/tutorials/share-a-flow-with-a-designer/) walks through this loop step by step.
+
+## How do you share a flow with designers and QA engineers?
+
+You can share a flow online with one link, only when you choose to. RocketSim publishes a read-only page that designers and QA engineers open in a browser without installing anything, and they can leave comments on it.
+
+Sharing is off until you turn it on, and an agent can't turn it on. You unlock sharing with Touch ID in the **Share online** panel, check a preview of every screen, uncheck screens you don't want to share or mask parts of them, and publish. The first time, you confirm your email address with a link.
+
+<figure>
+  <Image
+    src={flowsSharedViewerComments}
+    alt="A shared RocketSim flow in the browser with a reviewer's comments on three screens, a Screens sidebar, and the Made with RocketSim badge at the bottom right."
+    class="w-full rounded-2xl"
+  />
+  <figcaption>
+    What a reviewer sees: the screens of your flow, with their comments as
+    numbered pins and in the sidebar.
+  </figcaption>
+</figure>
+
+Reviewers can comment anywhere on a screen, not only on accessibility elements, after confirming their email address. You see every comment in RocketSim, and you get one email per round of comments once reviewers have been quiet for 15 minutes.
+
+Comments from other people are not instructions, so your agent doesn't see a comment until you approve it. It then reads the approved comments with `rocketsim flow share-feedback <name>`, as quoted data, and sees only aliases like Reviewer 1, never an email address or a name.
+
+Publishing a new version keeps the same link, so a designer can open it again to check the fix. A shared flow goes offline after 30 days without activity, with a reminder email so you can keep it online with one click. You manage your flows at flows.rocketsim.app, or in the **Share** panel, which also lets you stop sharing at any time.
+
+<figure>
+  <Image
+    src={flowsAccountOverview}
+    alt="The account page at flows.rocketsim.app listing three shared flows with their status, the date they go offline, and Open flow, Copy link, and Keep online buttons."
+    class="w-full rounded-2xl"
+  />
+  <figcaption>
+    Your shared flows at flows.rocketsim.app, with the date each one goes
+    offline.
+  </figcaption>
+</figure>
+
+I wrote about the full team workflow on SwiftLee in [Share iOS Simulator Flows with Designers and QA Engineers](https://www.avanderlee.com/ai-development/share-ios-simulator-flows-with-designers-and-qa-engineers/). The [share a flow and collect feedback](/tutorials/share-a-flow-for-feedback/) tutorial is the quickest way to try it yourself.
+
+## Record a demo video from a flow
+
+A flow can also become a demo video. Run `rocketsim video record --flow <name> --touches --zoom > demo.mp4` and RocketSim starts the recording, runs the flow at a watchable pace, and ends the recording when the flow does.
+
+A human-like pointer moves from tap to tap and exactly with the slider it drags. The camera zooms in only where it helps, such as small controls and sliders, and keeps the headline and main button of tall screens in view. Swipes and drags now move in much finer steps as well, so sliders and scroll views follow the finger smoothly instead of jumping. When your app changes, record the flow again to get an up-to-date video.
+
+## A new capture editor for iPhone Duo screenshots
+
+Apple's [iPhone Duo](https://developer.apple.com/iphone-duo) can run in the iPhone Duo Simulator, and RocketSim captures it with both displays and the live hinge angle. In RocketSim 17, iPhone Duo screenshots open in an editor with a live 3D preview of the device. You drag to turn and tilt it, scroll or pinch to resize it, and double-click to reset the angle.
+
+<figure>
+  <video
+    controls
+    playsinline
+    poster="/blog/iphone-duo-editor-poster.webp"
+    class="w-full rounded-2xl"
+  >
+    <source src="/blog/iphone-duo-editor.mp4" type="video/mp4" />
+  </video>
+  <figcaption>
+    The new iPhone Duo editor: fold, turn, and tilt the device, pick a pose
+    preset, and switch between the Star White and Night Sky finishes.
+  </figcaption>
+</figure>
+
+The **Device** section changes the fold, view angle, device size, and rotation. Horizontal angle goes from -180° to 180°, where 180° shows the back, and vertical angle goes from -90° to 90°. Arrow keys turn and tilt the device, `[` and `]` fold it, `0` resets the angle, and VoiceOver describes the pose and can adjust it.
+
+At the top of the Device section, RocketSim shows pose presets drawn from your own screenshot: Angled, Book, Laptop, Desk, and Tent. Which ones show depends on whether you captured the Duo closed, half-folded, or open, and in which orientation. You can also choose the **Star White** or **Night Sky** finish for screenshots, and a recording keeps the finish it was captured in.
+
+New captures open straight on by default, like the Simulator and Device Hub, and **Reset View Angle** takes you back there. The CLI accepts the same options: `rocketsim screenshot --bezel device3d --device-angle <yaw>,<pitch>` and `--device-color <star-white|night-sky>`. RocketSim also supports the Duo in the CLI with `rocketsim duo pose`, and `rocketsim interact rotate` rotates a Duo on whichever panel shows the app.
+
+Read how to [capture iPhone Duo screenshots](/docs/features/capturing/screenshots/#screenshots-of-iphone-duo) in the documentation, or my SwiftLee article on the [iPhone Duo Simulator](https://www.avanderlee.com/swiftui/iphone-duo-simulator/) for the SwiftUI side.
+
+## One editor for every screenshot and recording
+
+The new Duo editor is part of a bigger change: the capture editor now draws previews and exports on the GPU, for iPhone, iPad, Apple Watch, and Duo captures. The preview shows exactly what the export produces, including recordings where you rotated the device and App Store Connect sizes. If the GPU can't draw an export, RocketSim shows the reason instead of silently exporting a slower, lower-quality version.
+
+RocketSim prepares the editor while the thumbnail is showing, so it's ready when you press Edit. A few more improvements to the editor and thumbnails:
+
+- Undo and redo (<strong>⌘Z</strong>) now work for every change: background, device bezel, frame color, touches, output settings, metadata, and the trim handles.
+- The editor window shows an edited dot once you change something, and closing it asks whether to apply or discard your changes.
+- The spacebar preview of a screenshot or recording has a close button, and recordings show playback controls with sound.
+- A new **Thumbnail Appearance** section in the Captures settings lets thumbnails appear on the side of the screen you prefer, and follow the screen your cursor is on.
+- Whites stay white in recordings and exports on macOS 27, and colors match what you see in the Simulator.
+- Exported recordings at 85 FPS or higher, like 120 FPS Duo recordings, no longer open in slow motion in QuickTime Player and Photos.
+
+The watermark is gone from captures. Screenshots and GIF frames stay clean, and only recordings made with the free version end with a short RocketSim card. RocketSim Pro removes that card. See [the post editor documentation](/docs/features/capturing/post-editor/) and the [screenshots and recordings overview](/features/screenshots-recordings/) for everything the editor can do.
+
+## How do you simulate color blindness in the iOS Simulator?
+
+**Color Blindness Simulation** in Environment Toggles shows you how people with color blindness see your app in the iOS Simulator. Pick Protanopia, Deuteranopia, Tritanopia, one of their milder variants, or Achromatopsia, and RocketSim shows a live, recolored overlay on top of the Simulator.
+
+<figure>
+  <video
+    controls
+    playsinline
+    poster="/blog/color-blindness-simulation-poster.webp"
+    class="w-full rounded-2xl"
+  >
+    <source src="/blog/color-blindness-simulation.mp4" type="video/mp4" />
+  </video>
+  <figcaption>
+    Switching between color blindness types in Environment Toggles recolors the
+    Simulator live while you keep using your app.
+  </figcaption>
+</figure>
+
+Your Simulator settings stay unchanged, and you keep interacting with your app as usual. It's a quick way to check whether a status color, chart, or error state still works when color is harder to tell apart. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/color) advise against relying solely on color to communicate essential information, and this lets you verify that in your own app. Read the [toggles documentation](/docs/features/accessibility/toggles-and-dynamic-text/#color-blindness-simulation) for the available types.
+
+## Smaller improvements
+
+- The About page in Settings is now a **RocketSim Pro** page that shows your plan, team license details, and payment status in one place, and About RocketSim has a redesigned window that introduces RocketTrace and RocketData.
+- Team license activation is more reliable, through a shared and redesigned activation window.
+- Network Monitoring records requests your app sends right at launch.
+- RocketSim no longer adds "No theme registered" messages to your app's Xcode console.
+
+You can find every fix in the [RocketSim changelog](/changelog/).
+
+## What does RocketSim 17 require?
+
+RocketSim 17 requires macOS 26.0 or later. Flows work with Xcode 16 and later, including Xcode 27's [Device Hub](https://developer.apple.com/videos/play/wwdc2026/260/), and no signup is needed to start. You update RocketSim from the Mac App Store.
+
+## Conclusion
+
+RocketSim 17 is the release where agents can save what they learn about your app. Flows turn a navigation path into something you can replay, review, share, and record, while the rebuilt capture editor, the iPhone Duo editor, color blindness simulation, and the faster CLI make the rest of your daily workflow smoother.
+
+If you already use RocketSim, install the [latest RocketSim version from the Mac App Store](https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=rocketsim-17-flows-capture-editor-iphone-duo&mt=8) and open **RocketSim → Settings → CLI & Agent** to install the CLI and Agent Skill. Then ask your agent to save its first flow, and let me know on [GitHub](https://github.com/AvdLee/RocketSimApp/issues) what you would like to see next.
+
+Thanks!

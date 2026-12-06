@@ -157,6 +157,8 @@ Support: support@rocketsim.app
 - URLSession network monitoring without proxy setup or custom certificates
 - AI-ready network request prompt exports for Claude, ChatGPT, and other assistants
 - RocketSim CLI and Agent Skill for AI coding agents
+- Flows: agents save Simulator navigation paths, replay them with one command, and share them as read-only pages that designers and QA engineers review and comment on
+- Capture editor with a live 3D iPhone Duo preview, and color blindness simulation
 - Push notification and deep link testing
 - Design comparison with pixel-perfect overlays
 - Accessibility testing (Dynamic Type, VoiceOver Navigator)
