@@ -106,6 +106,10 @@ To override the app name or add a custom subtitle (e.g. a version or tagline), c
 
 For more on creating and managing App Groups, see [Configuring App Actions](/docs/getting-started/configuring-app-actions).
 
+## Watermark
+
+Screenshots and GIF frames stay clean. Only recordings made with the free version of RocketSim end with a short RocketSim card, and RocketSim Pro removes it.
+
 ## Troubleshooting
 
 ### I enabled audio, but it's not working?

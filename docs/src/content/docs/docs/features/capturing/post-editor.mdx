@@ -32,12 +32,40 @@ If you close the automatically opened editor without exporting, RocketSim starts
 
 The editor lets you refine the final output without retaking the capture:
 
-- **Device bezel**: switch between no bezel, the Simulator bezel, or a real device bezel when available. For iPhone Duo captures, the editor renders the fold pose with Apple's 3D folding model.
+- **Device bezel**: switch between no bezel, the Simulator bezel, or a real device bezel when available. For iPhone Duo captures, the editor renders the device live in 3D, as described in [Editing iPhone Duo captures](#editing-iphone-duo-captures).
 - **Background**: keep it transparent, use a solid color, or choose a gradient background
 - **Frame styling**: adjust frame color and device shadow when using framed output
 - **Touches**: keep or refine touch visualization for recordings
 - **Output ratio**: export in ratios like **1:1** or **16:9** for social media, presentations, or demos
 - **Metadata**: show the app icon, title, and subtitle on the exported result
+
+## What the preview shows
+
+The rebuilt editor ships with RocketSim 17. Read the [RocketSim 17 release article](/blog/rocketsim-17-flows-capture-editor-iphone-duo/) for the full overview.
+
+Since RocketSim 17, the editor draws previews and exports on the GPU, for iPhone, iPad, Apple Watch, and iPhone Duo captures. The preview shows exactly what the export produces, including recordings where you rotated the device and App Store Connect sizes. If the GPU cannot draw a preview or an export, RocketSim shows the reason instead of falling back to a slower, lower-quality version.
+
+RocketSim prepares the editor while the floating thumbnail is showing, so it is ready when you choose to edit.
+
+## Undo, redo, and closing the editor
+
+Undo and redo (<strong>⌘Z</strong> and <strong>⇧⌘Z</strong>) work for every change in the editor: background, device bezel, frame color, touches, output settings, metadata, and the trim handles.
+
+The editor's close button shows an edited dot once you change something. Closing the window with the red button, <strong>⌘W</strong>, or <strong>Esc</strong> then asks **Do you want to apply your changes?** with **Apply**, **Discard**, and **Cancel**. Without changes, <strong>Esc</strong> closes the editor right away. **Discard** also restores the remembered styling and touch settings to what they were when you opened the editor.
+
+## Editing iPhone Duo captures
+
+For an iPhone Duo screenshot, the editor shows a live 3D preview of the device. Drag the preview to turn and tilt the device, scroll or pinch to resize it, and double-click to reset the angle. New captures always open straight on, like the Simulator and Device Hub, and **Reset View Angle** brings you back there.
+
+The **Device** section has these controls:
+
+- **Pose presets** at the top of the section, drawn from your own screenshot: Angled, Book, Laptop, Desk, and Tent. The presets that show depend on whether you captured the Duo closed, half-folded, or open, and in which orientation.
+- **Fold**, **Horizontal Angle**, **Vertical Angle**, **Size**, and **Rotation** sliders. The horizontal angle goes from -180° to 180°, where 180° shows the back of the device, and the vertical angle goes from -90° to 90°.
+- **Device finish**: choose **Star White** or **Night Sky** for screenshots. A recording keeps the finish it was captured in.
+
+Arrow keys turn and tilt the device, <strong>[</strong> and <strong>]</strong> fold it, and <strong>0</strong> resets the angle. VoiceOver describes the pose and can adjust it.
+
+To render the same result from the command line, use `rocketsim screenshot --bezel device3d --device-angle <yaw>,<pitch>` with `--device-color <star-white|night-sky>`. See [iPhone Duo commands](/docs/features/agentic-development/rocketsim-cli/#iphone-duo).
 
 ## Editing recordings
 

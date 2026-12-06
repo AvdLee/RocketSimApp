@@ -33,6 +33,8 @@ RocketSim 16.6 supports capturing the iPhone Duo Simulator. A styled screenshot 
 
 A plain screenshot (without a styled bezel) captures only the display that shows the interface: the outer display while the Duo is closed and the inner display while it is open, in that display's orientation.
 
+New Duo screenshots open in the Post Editor straight on, with a live 3D preview, pose presets such as Angled, Book, Laptop, Desk, and Tent, and the **Star White** and **Night Sky** finishes. Read [Editing iPhone Duo captures](/docs/features/capturing/post-editor/#editing-iphone-duo-captures) for every control.
+
 You can also capture Duo screenshots from the command line. See [iPhone Duo commands](/docs/features/agentic-development/rocketsim-cli/#iphone-duo) for `rocketsim duo pose`, `rocketsim duo hinge`, and the Duo-only `--bezel device3d` option.
 
 ## Editing a screenshot after capture
