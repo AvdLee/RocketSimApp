@@ -1,6 +1,6 @@
 ---
-title: "Device Hub Support"
-description: "RocketSim works with Xcode 27's Device Hub in expanded and Compact Mode for captures, accessibility, design comparison, and agent workflows."
+title: "RocketSim on Xcode 27 Device Hub"
+description: "Use RocketSim with Xcode 27 Device Hub for screenshots, recordings, shake, Slow Animations, file drops, and Compact Mode."
 sidebar:
   order: 4
 faq:
