@@ -171,6 +171,7 @@ jobs:
             echo "node=$(get checks.node_version)"
             echo "wd=$(get checks.working_directory)"
             echo "install=$(get checks.install)"
+            echo "lfs=$(get checks.lfs)"
             if [ -f "$(get checks.working_directory)/package-lock.json" ]; then echo "cache=npm"; else echo "cache="; fi
             echo "mode=$(get merge.mode)"
             echo "method=$(get merge.method)"
@@ -212,6 +213,10 @@ jobs:
             cat organic/AGENT_PROMPT.md
             printf '\n## Run context\n\n- Today: %s (UTC)\n- ISO week: %s\n- Monthly procedure applies: %s\n- Merge mode: %s\n' \
               "$(date -u +%F)" "$week" "$monthly" "${{ steps.cfg.outputs.mode }}"
+            printf '\n## Site checks (must pass)\n\nThe pull request is only merged when these commands pass from `%s`. Dependencies are installed. Run them yourself after your last edit and fix every failure before you finish:\n\n' \
+              "${{ steps.cfg.outputs.wd }}"
+            python3 organic/engine/organic_config.py get checks.commands | sed 's/^/- `/; s/$/`/'
+            printf '\nIf a check fails, fix the cause inside the writable paths. Never skip, weaken or delete a check. If your own edit triggers the failure, change or revert that edit.\n'
           } > "$RUNNER_TEMP/agent-prompt.md"
 
       - name: Monthly pre-agent command (optional)
@@ -248,24 +253,68 @@ jobs:
           rm -f .cursor/cli.json
           python3 organic/engine/organic_guard.py --github-output "$GITHUB_OUTPUT" | tee "$RUNNER_TEMP/guard.json"
 
+      # The checkout has no credentials and the repo's LFS files are only pointers, which breaks
+      # builds that import LFS images. The token is used for this one command and is not stored.
+      # The git config env at the top of this file keeps LFS filters off, so the pointers are put
+      # back before anything is committed (next steps).
+      - name: Fetch Git LFS files for the checks
+        if: steps.guard.outcome == 'success' && steps.cfg.outputs.lfs == 'true'
+        env:
+          GIT_CONFIG_COUNT: "0"
+          LFS_TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$LFS_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" lfs pull
+
       - name: Run the site checks
         id: checks
         if: steps.guard.outcome == 'success'
         continue-on-error: true
-        working-directory: ${{ steps.cfg.outputs.wd }}
         # No token and no secrets in this step: it builds code the agent may have changed.
+        run: bash organic/engine/organic_checks.sh "$RUNNER_TEMP/checks.log"
+
+      # A failing check is the agent's job to fix, not a reason to close the pull request.
+      - name: Let the agent fix failing checks
+        id: repair
+        if: steps.checks.outcome == 'failure'
+        continue-on-error: true
+        env:
+          AGENT_KEY: ${{ secrets.CURSOR_API_KEY }}
+          ORGANIC_AGENT_MODEL: ${{ vars.ORGANIC_AGENT_MODEL }}
+          LFS: ${{ steps.cfg.outputs.lfs }}
+          GH_TOKEN: ""
+          GITHUB_TOKEN: ""
         run: |
           set -o pipefail
-          python3 "$GITHUB_WORKSPACE/organic/engine/organic_config.py" get checks.commands > "$RUNNER_TEMP/commands.txt"
-          failed=0
-          while IFS= read -r command; do
-            [ -z "$command" ] && continue
-            echo "::group::$command"
-            bash -c "$command" 2>&1 | tee -a "$RUNNER_TEMP/checks.log" || failed=1
-            echo "::endgroup::"
-            [ "$failed" = "1" ] && break
-          done < "$RUNNER_TEMP/commands.txt"
-          exit "$failed"
+          model=()
+          if [ -n "$ORGANIC_AGENT_MODEL" ]; then model=(--model "$ORGANIC_AGENT_MODEL"); fi
+          lfs_pointers() { if [ "$LFS" = "true" ]; then git lfs ls-files -n | xargs -d '\n' -r git checkout --; fi; }
+          lfs_files() { if [ "$LFS" = "true" ]; then git lfs checkout; fi; }
+          for attempt in 1 2; do
+            # The agent sees the working tree the way the guard does: LFS files as pointers.
+            lfs_pointers
+            python3 organic/engine/organic_config.py cli-permissions > .cursor/cli.json
+            {
+              cat "$RUNNER_TEMP/agent-prompt.md"
+              printf '\n## The site checks failed (fix attempt %s of 2)\n\n' "$attempt"
+              printf 'You already made edits in this working tree. Fix the failure below, run the checks again yourself until they pass, and update `.organic-pr/body.md` if the set of changes changed. Keep to the writable paths. Never skip, weaken or delete a check. If the failure does not come from your edits (for example a missing file or a broken environment), revert the edit that exposes it instead of touching unrelated files.\n\nLast lines of the log:\n\n```\n'
+              sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/checks.log" | tail -n 80
+              printf '```\n'
+            } > "$RUNNER_TEMP/repair-prompt.md"
+            CURSOR_API_KEY="$AGENT_KEY" agent -p --force --trust "${model[@]}" --output-format text "$(cat "$RUNNER_TEMP/repair-prompt.md")" || true
+            # The agent may have touched files again: the guard must still pass.
+            rm -f .cursor/cli.json
+            python3 organic/engine/organic_guard.py | tee "$RUNNER_TEMP/guard.json" > /dev/null || { echo "Guard failed after the fix attempt."; exit 1; }
+            lfs_files
+            : > "$RUNNER_TEMP/checks.log"
+            if bash organic/engine/organic_checks.sh "$RUNNER_TEMP/checks.log"; then exit 0; fi
+          done
+          exit 1
+
+      # Put the LFS pointers back so only the intended changes are committed.
+      - name: Restore Git LFS pointers
+        if: always() && steps.cfg.outputs.lfs == 'true'
+        run: git lfs ls-files -n | xargs -d '\n' -r git checkout --
 
       - name: Commit, open the pull request and merge
         id: publish
@@ -278,7 +327,7 @@ jobs:
           MONTHLY: ${{ steps.ctx.outputs.monthly }}
           QUIET: ${{ steps.guard.outputs.quiet }}
           GUARD_OUTCOME: ${{ steps.guard.outcome }}
-          CHECKS_OUTCOME: ${{ steps.checks.outcome }}
+          CHECKS_OUTCOME: ${{ (steps.checks.outcome == 'success' || steps.repair.outcome == 'success') && 'success' || 'failure' }}
         run: |
           set -u
           out() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
@@ -325,10 +374,10 @@ jobs:
 
           if [ "$CHECKS_OUTCOME" != "success" ]; then
             {
-              echo "Closed by the organic loop: the site checks failed. Last lines of the log:"
+              echo "Closed by the organic loop: the site checks still failed after two fix attempts by the agent. Last lines of the log:"
               echo
               echo '```'
-              tail -n 40 "$RUNNER_TEMP/checks.log" 2>/dev/null || true
+              sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/checks.log" 2>/dev/null | tail -n 40 || true
               echo '```'
             } > "$RUNNER_TEMP/comment.md"
             gh pr comment "$pr_url" --body-file "$RUNNER_TEMP/comment.md"

@@ -54,6 +54,8 @@ DEFAULT_SITE: dict[str, Any] = {
         "working_directory": ".",
         "node_version": "22",
         "install": "npm ci",
+        # true: fetch the Git LFS files (images, media) before the checks, for sites whose build needs them.
+        "lfs": False,
         # Run after the agent finishes. All must pass before an automatic merge.
         "commands": ["npm run build"],
     },
