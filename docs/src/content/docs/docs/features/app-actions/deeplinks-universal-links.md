@@ -1,6 +1,6 @@
 ---
-title: "Deep Links & Universal Links"
-description: "Test deep links and universal links on the iOS Simulator or a connected physical iPhone or iPad. Save and trigger URL schemes from RocketSim's side window."
+title: "Test Deep Links in the iOS Simulator"
+description: "Test deep links and Universal Links on the iOS Simulator or a physical iPhone. Save URL schemes in RocketSim and trigger them from the side window."
 ---
 
 RocketSim tests deep links and Universal Links on the iOS Simulator by saving each URL as an App Action and triggering it from the side window, including optional runtime placeholders in the path. Keep every supported link in one app group instead of scattered notes or hosted HTML pages.
