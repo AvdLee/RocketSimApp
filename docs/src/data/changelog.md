@@ -54,6 +54,8 @@
 
 **Fixed:**
 
+- Flow demo videos: the pointer no longer jumps or pops. It fades in before the first tap, glides from one tap to the next, follows swipes, and fades out after the last tap. When the app takes a while before the next step (typing, loading, scrolling), it fades out after the tap and fades back in near the next one.
+- Videos recorded from the command line draw RocketSim's own touch pointer: the touch color and size from Settings, with its ring (turn the ring off with `--no-touch-stroke`).
 - CLI: `rocketsim flow` replays of steps that tap a password field by type (`--type secureTextField`) no longer fail with element_not_found.
 - CLI: the Simulator's accessibility is switched back on when a read comes back empty, for example after Xcode's device tools ended their session. Relaunch the app if it was running at that time.
 - Flows: `flow save` and `flow fix` no longer refuse to write a flow because the test password is a word like `password` that also appears in a placeholder or field identifier.
