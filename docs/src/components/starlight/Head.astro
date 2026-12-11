@@ -15,6 +15,7 @@
 import Default from "@astrojs/starlight/components/Head.astro";
 import PlausibleAnalytics from "@/components/PlausibleAnalytics.astro";
 import config from "@/config/config.json";
+import { OG_HEIGHT, OG_TYPE, OG_WIDTH, docsCardId, ogSeo } from "@/lib/og/path";
 import {
   normalizeCanonicalUrl,
   pathToAbsoluteUrl,
@@ -24,21 +25,14 @@ import {
 } from "@/lib/utils/seo";
 
 // Dimensions/alt apply to the configured banner (`config.metadata.meta_image`,
-// `public/og-banner-rocketsim.jpg`). They are only emitted when that banner is
+// `public/og/site/default.png`). They are only emitted when that banner is
 // actually being served. The app-icon path is a separate last-resort fallback
 // whose dimensions we deliberately don't claim at this layer.
-const DEFAULT_BANNER_WIDTH = 1600;
-const DEFAULT_BANNER_HEIGHT = 840;
-const DEFAULT_BANNER_ALT = "RocketSim — build apps faster";
+const DEFAULT_BANNER_ALT =
+  "RocketSim: The Simulator, supercharged. 30+ developer tools for you and your AI coding agent.";
 const APP_ICON_FALLBACK_PATH = "/images/rocketsim-app-icon.png";
 
 const configuredBanner = toAbsoluteSecureUrl(config.metadata.meta_image);
-const ogImage =
-  configuredBanner ??
-  toAbsoluteSecureUrl(APP_ICON_FALLBACK_PATH) ??
-  `${config.site.base_url}${APP_ICON_FALLBACK_PATH}`;
-const isConfiguredBanner =
-  configuredBanner !== undefined && ogImage === configuredBanner;
 
 const canonicalUrl = normalizeCanonicalUrl(Astro.url.href);
 
@@ -52,6 +46,24 @@ const entryData = Astro.locals.starlightRoute?.entry?.data;
 const currentPageTitle =
   entryData?.title ?? (currentSegment ? slugToTitle(currentSegment) : "Docs");
 const seoParent = entryData?.seoParent;
+
+// Every docs page has a card of its own (`npm run og:generate`). The site's
+// default image covers a page whose card has not been drawn yet.
+const pageCard = ogSeo(
+  docsCardId(Astro.locals.starlightRoute?.entry?.id ?? ""),
+  `${currentPageTitle} - RocketSim docs`,
+);
+const pageImage = toAbsoluteSecureUrl(pageCard.image);
+const ogImage =
+  pageImage ??
+  configuredBanner ??
+  toAbsoluteSecureUrl(APP_ICON_FALLBACK_PATH) ??
+  `${config.site.base_url}${APP_ICON_FALLBACK_PATH}`;
+const isConfiguredBanner =
+  !pageImage && configuredBanner !== undefined && ogImage === configuredBanner;
+const hasKnownSize = pageImage !== undefined || isConfiguredBanner;
+const ogImageAlt =
+  pageCard.imageAlt ?? (isConfiguredBanner ? DEFAULT_BANNER_ALT : undefined);
 // The Markdown twin of the page (`/docs/x/` → `/docs/x.md`), served by
 // `src/pages/docs/[...slug].md.ts` for every docs page except the docs home.
 const markdownHref =
@@ -176,24 +188,17 @@ const serializeJsonLd = (value: unknown) =>
 <meta property="og:image" content={ogImage} />
 <meta property="og:image:secure_url" content={ogImage} />
 {
-  isConfiguredBanner && (
+  hasKnownSize && (
     <>
-      <meta property="og:image:width" content={String(DEFAULT_BANNER_WIDTH)} />
-      <meta
-        property="og:image:height"
-        content={String(DEFAULT_BANNER_HEIGHT)}
-      />
-      <meta property="og:image:type" content="image/jpeg" />
-      <meta property="og:image:alt" content={DEFAULT_BANNER_ALT} />
+      <meta property="og:image:width" content={String(OG_WIDTH)} />
+      <meta property="og:image:height" content={String(OG_HEIGHT)} />
+      <meta property="og:image:type" content={OG_TYPE} />
     </>
   )
 }
+{ogImageAlt && <meta property="og:image:alt" content={ogImageAlt} />}
 <meta name="twitter:image" content={ogImage} />
-{
-  isConfiguredBanner && (
-    <meta name="twitter:image:alt" content={DEFAULT_BANNER_ALT} />
-  )
-}
+{ogImageAlt && <meta name="twitter:image:alt" content={ogImageAlt} />}
 
 {
   breadcrumbSchema && (

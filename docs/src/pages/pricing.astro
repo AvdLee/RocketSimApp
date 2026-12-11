@@ -3,6 +3,7 @@ import { getEntry } from "astro:content";
 
 import config from "@/config/config.json";
 import Base from "@/layouts/Base.astro";
+import { ogSeo } from "@/lib/og/path";
 import PageHeader from "@/partials/PageHeader.astro";
 import PricingSection from "@/partials/PricingSection.astro";
 import ComparePlans from "@/partials/ComparePlans.astro";
@@ -20,6 +21,10 @@ const {
 
 // Build SEO object
 const seo = {
+  ...ogSeo(
+    "site/pricing",
+    "RocketSim pricing: Free, Personal, and Teams plans",
+  ),
   title: meta_title || `${title} - RocketSim`,
   description,
   canonical: `${base_url}/pricing`,
