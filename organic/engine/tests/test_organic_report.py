@@ -340,6 +340,93 @@ class FakeIndexingClient:
         return {}
 
 
+class BurstFilterTests(unittest.TestCase):
+    CFG = organic.DEFAULT_THRESHOLDS["burst"]
+    PAGE = "https://example.com/post/"
+
+    def _page(self, impressions, position, ctr=0.003):
+        return {"page": self.PAGE, "impressions": impressions, "clicks": round(impressions * ctr),
+                "ctr": ctr, "position": position, "prev_impressions": impressions}
+
+    def _desktop(self, impressions, position, clicks):
+        return [{"keys": [self.PAGE], "impressions": impressions, "clicks": clicks, "position": position}]
+
+    def test_flags_page_with_far_ranked_non_desktop_impressions(self):
+        # 1000 desktop at pos 6 + 4000 other at pos 36 -> blended pos 30, CTR 0.4%
+        pages = [self._page(5000, 30.0, 0.004)]
+        flagged = organic.mark_burst_pages(pages, self._desktop(1000, 6.0, 20), self.CFG)
+        self.assertEqual(flagged, 1)
+        self.assertTrue(pages[0]["burst_suspected"])
+        self.assertEqual(organic.clean_metrics(pages[0]), (1000, 6.0, 0.02))
+
+    def test_keeps_genuinely_mobile_heavy_page(self):
+        # mobile ranks about as well as desktop: no burst
+        pages = [self._page(5000, 7.0, 0.01)]
+        flagged = organic.mark_burst_pages(pages, self._desktop(1500, 6.5, 30), self.CFG)
+        self.assertEqual(flagged, 0)
+        self.assertFalse(pages[0]["burst_suspected"])
+        self.assertEqual(organic.clean_metrics(pages[0])[0], 5000)
+
+    def test_page_without_desktop_data_is_never_flagged(self):
+        pages = [self._page(5000, 30.0)]
+        self.assertEqual(organic.mark_burst_pages(pages, [], self.CFG), 0)
+
+    def test_ctr_opportunity_uses_desktop_numbers_for_burst_pages(self):
+        # blended: pos 30 (not an opportunity); desktop: pos 6, CTR 0.5% (a real opportunity)
+        pages = [self._page(5000, 30.0, 0.004)]
+        organic.mark_burst_pages(pages, self._desktop(1000, 6.0, 5), self.CFG)
+        report = {"gsc": {"status": "ok", "pages": pages, "queries": [], "summary": {"current": {}, "previous": {}}}}
+        findings = organic.build_findings(report, organic.DEFAULT_THRESHOLDS)
+        ids = [f["id"] for f in findings]
+        self.assertEqual(ids.count("ctr_opportunity"), 1)
+        self.assertIn("Desktop numbers", findings[ids.index("ctr_opportunity")]["detail"])
+
+    def test_blended_good_ctr_burst_page_is_not_an_opportunity(self):
+        # blended says pos 9, CTR 0.5% -> would be flagged; desktop is pos 3 -> not an opportunity
+        pages = [self._page(4000, 9.0, 0.005)]
+        pages[0]["burst_suspected"] = True
+        pages[0].update(desktop_impressions=600, desktop_position=3.0, desktop_ctr=0.05)
+        report = {"gsc": {"status": "ok", "pages": pages, "queries": [], "summary": {"current": {}, "previous": {}}}}
+        ids = [f["id"] for f in organic.build_findings(report, organic.DEFAULT_THRESHOLDS)]
+        self.assertNotIn("ctr_opportunity", ids)
+
+    def test_burst_page_impression_drop_is_ignored(self):
+        pages = [self._page(500, 30.0)]
+        pages[0]["prev_impressions"] = 5000
+        pages[0]["burst_suspected"] = True
+        report = {"gsc": {"status": "ok", "pages": pages, "queries": [], "summary": {"current": {}, "previous": {}}}}
+        ids = [f["id"] for f in organic.build_findings(report, organic.DEFAULT_THRESHOLDS)]
+        self.assertNotIn("traffic_drop", ids)
+
+    def test_queries_on_burst_pages_keep_only_desktop_rows(self):
+        queries = [
+            {"query": "real", "page": self.PAGE, "impressions": 900, "clicks": 0, "ctr": 0.0, "position": 34.0},
+            {"query": "spam", "page": self.PAGE, "impressions": 900, "clicks": 0, "ctr": 0.0, "position": 38.0},
+            {"query": "other", "page": "https://example.com/b/", "impressions": 50, "clicks": 1, "ctr": 0.02, "position": 9.0},
+        ]
+        desktop = [{"keys": ["real", self.PAGE], "impressions": 100, "clicks": 4, "ctr": 0.04, "position": 7.0}]
+        out = organic.filter_burst_queries(queries, desktop, {self.PAGE})
+        self.assertEqual([q["query"] for q in out], ["real", "other"])
+        self.assertEqual(out[0]["position"], 7.0)
+
+    def test_gsc_section_survives_failing_device_split(self):
+        class Client:
+            def search_analytics(self, site, start, end, dimensions=None, row_limit=1000, filters=None):
+                if filters:
+                    raise organic.OrganicReportError("boom")
+                if dimensions == ["page"]:
+                    return [{"keys": [OrganicBurst.PAGE], "impressions": 10, "clicks": 1, "ctr": 0.1, "position": 3.0}]
+                return []
+
+        OrganicBurst = BurstFilterTests
+        windows = organic.compute_windows(dt.date(2026, 12, 14))
+        section = organic.build_gsc_section(Client(), site="sc", windows=windows)
+        self.assertEqual(section["status"], "ok")
+        self.assertTrue(section["burst"]["status"].startswith("unavailable"))
+        # A client without the generativeAi scope must not break the section either.
+        self.assertIsNone(section["generative_ai"])
+
+
 class IndexingSectionTests(unittest.TestCase):
     SETTINGS = {"after_days": 1, "cooldown_days": 7, "max_attempts": 3, "max_per_run": 10}
 
@@ -593,6 +680,9 @@ class ChannelReportTests(unittest.TestCase):
                 self.bodies.append(body)
                 channel = body["filters"][0][2][0]
                 base = 100 if channel == "Organic Search" else 10
+                if body.get("dimensions") == ["visit:source"]:
+                    now = body["date_range"] == CURRENT
+                    return {"results": [{"dimensions": ["ChatGPT"], "metrics": [8 if now else 9]}, {"dimensions": ["Claude"], "metrics": [2 if now else 0]}]}
                 if body.get("dimensions") == ["event:goal"]:
                     return {"results": [{"dimensions": ["App Store Install"], "metrics": [base // 10]}]}
                 return {"results": [{"dimensions": [], "metrics": [base * (2 if body["date_range"] == CURRENT else 1)]}]}
@@ -605,6 +695,41 @@ class ChannelReportTests(unittest.TestCase):
         self.assertEqual(channels["ai_assistants"]["visitors"], {"current": 20, "previous": 10})
         self.assertEqual(channels["organic_search"]["conversion_visitors"], {"current": 10, "previous": 10})
         self.assertTrue(all(body["filters"][0][1] == "visit:channel" for body in client.bodies))
+        self.assertEqual(
+            channels["ai_assistants"]["sources"],
+            [
+                {"source": "ChatGPT", "visitors": 8, "visitors_previous": 9},
+                {"source": "Claude", "visitors": 2, "visitors_previous": 0},
+            ],
+        )
+
+    def test_generative_ai_section_uses_the_scope_and_counts_missing_rows_as_zero(self):
+        class Client:
+            def __init__(self):
+                self.calls = []
+
+            def search_analytics(self, site, start, end, *, dimensions=None, row_limit=1000, filters=None, scope=None):
+                self.calls.append((start, dimensions, scope))
+                if dimensions == ["page"]:
+                    if start == CURRENT[0]:
+                        return [{"keys": ["https://x.example/a"], "clicks": 5, "impressions": 100}]
+                    return [{"keys": ["https://x.example/a"], "clicks": 1, "impressions": 40}]
+                if start == CURRENT[0]:
+                    return [{"clicks": 5, "impressions": 100}]
+                return []
+
+        client = Client()
+        section = organic.build_generative_ai_section(
+            client, site="sc-domain:x.example", windows={"current": CURRENT, "previous": PREVIOUS}
+        )
+        self.assertTrue(all(call[2] == "generativeAi" for call in client.calls))
+        self.assertEqual(section["current"], {"clicks": 5, "impressions": 100})
+        self.assertEqual(section["previous"], {"clicks": 0, "impressions": 0})
+        self.assertEqual(section["pages"][0]["prev_impressions"], 40)
+        headline = organic.build_headline(
+            {"gsc": {"status": "ok", "summary": {"current": {}, "previous": {}}, "generative_ai": section}}
+        )
+        self.assertEqual((headline["ai_impressions"], headline["ai_impressions_prev"], headline["ai_clicks"]), (100, 0, 5))
 
     def test_failing_channel_is_skipped_and_headline_uses_channel_numbers(self):
         class Client:

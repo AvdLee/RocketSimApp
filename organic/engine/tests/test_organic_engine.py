@@ -495,11 +495,19 @@ class NumbersTests(unittest.TestCase):
         "organic_conversion_visitors": 495, "organic_conversion_visitors_prev": 600,
         "ai_conversion_visitors": 12, "ai_conversion_visitors_prev": 8,
         "queries_top20": 968, "indexed_urls": 57, "published_urls": 60, "sitemap_urls": 110,
+        "ai_impressions": 17235, "ai_impressions_prev": 9000, "ai_clicks": 395, "ai_clicks_prev": 300,
+        "ai_assistant_sources": [
+            {"source": "ChatGPT", "visitors": 80, "visitors_previous": 90},
+            {"source": "Perplexity", "visitors": 8, "visitors_previous": 0},
+        ],
     }
 
     def test_two_groups_read_before_now_change_without_position_or_total_visitors(self):
         groups = dict(notify._numbers_groups(self.HEADLINE))
-        self.assertEqual(list(groups), ["Search (Google)", "AI assistants"])
+        self.assertEqual(
+            list(groups),
+            ["Search (Google)", "AI in Google Search (AI Overviews and AI Mode)", "AI assistants (ChatGPT, Claude, Perplexity)"],
+        )
         impressions = groups["Search (Google)"][0]
         self.assertEqual(impressions[:3], ("Impressions", "52,000", "55,716"))
         labels = [row[0] for rows in groups.values() for row in rows]
@@ -507,15 +515,28 @@ class NumbersTests(unittest.TestCase):
         self.assertNotIn("Website visitors", labels)
         self.assertIn("App Store Install visitors from AI assistants", labels)
         self.assertEqual(
-            [row[0] for row in groups["AI assistants"]],
-            ["Visitors from AI assistants", "App Store Install visitors from AI assistants"],
+            [row[0] for row in groups["AI assistants (ChatGPT, Claude, Perplexity)"]],
+            [
+                "Visitors from AI assistants",
+                "\u21b3 ChatGPT",
+                "\u21b3 Perplexity",
+                "App Store Install visitors from AI assistants",
+            ],
         )
+        google_ai = groups["AI in Google Search (AI Overviews and AI Mode)"]
+        self.assertEqual(google_ai[0][:3], ("Impressions", "9,000", "17,235"))
+        self.assertEqual(google_ai[2][:3], ("Share of all impressions", "17%", "31%"))
+        self.assertEqual(google_ai[2][3], "+14 pts")
 
     def test_rows_without_channel_data_are_left_out(self):
-        old = {k: v for k, v in self.HEADLINE.items() if "organic_" not in k and "ai_conversion" not in k}
+        old = {
+            k: v for k, v in self.HEADLINE.items()
+            if "organic_" not in k and "ai_conversion" not in k and k not in ("ai_impressions", "ai_impressions_prev", "ai_clicks", "ai_clicks_prev", "ai_assistant_sources")
+        }
         groups = dict(notify._numbers_groups(old))
         self.assertNotIn("Visitors from organic search", [row[0] for row in groups["Search (Google)"]])
-        self.assertEqual([row[0] for row in groups["AI assistants"]], ["Visitors from AI assistants"])
+        self.assertEqual(list(groups), ["Search (Google)", "AI assistants (ChatGPT, Claude, Perplexity)"])
+        self.assertEqual([row[0] for row in groups["AI assistants (ChatGPT, Claude, Perplexity)"]], ["Visitors from AI assistants"])
 
     def test_email_tables_put_before_left_of_now(self):
         html_text, text = notify._numbers_section(self.HEADLINE)

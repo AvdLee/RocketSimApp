@@ -192,7 +192,7 @@ def _metric_row(
 
 
 def _numbers_groups(headline: dict[str, Any]) -> list[tuple[str, list[NumbersRow]]]:
-    """The numbers SEO and GEO work can move, in two groups. Columns read before, now, change.
+    """The numbers SEO and GEO work can move, in three groups. Columns read before, now, change.
 
     Average position is left out of the summary on purpose: more indexed pages naturally pull it
     down, so it says little about whether the work paid off. It stays in the full report.
@@ -223,21 +223,55 @@ def _numbers_groups(headline: dict[str, Any]) -> list[tuple[str, list[NumbersRow
             _indexed_of_published(headline),
             f"{_format_value(sitemap_urls)} in sitemap",
         )
+    google_ai: list[NumbersRow | None] = [
+        _metric_row(headline, "Impressions", "ai_impressions", "ai_impressions_prev", optional=True),
+        _metric_row(headline, "Clicks", "ai_clicks", "ai_clicks_prev", optional=True),
+        _share_row(headline),
+    ]
     assistants: list[NumbersRow | None] = [
         _metric_row(headline, "Visitors from AI assistants", "ai_visitors", "ai_visitors_prev", optional=True),
+    ]
+    for source in headline.get("ai_assistant_sources") or []:
+        if isinstance(source, dict) and (source.get("visitors") or source.get("visitors_previous")):
+            assistants.append(
+                _metric_row(
+                    {"now": source.get("visitors"), "before": source.get("visitors_previous")},
+                    f"\u21b3 {source.get('source')}",
+                    "now",
+                    "before",
+                )
+            )
+    assistants.append(
         _metric_row(
             headline,
             f"{conversion} from AI assistants",
             "ai_conversion_visitors",
             "ai_conversion_visitors_prev",
             optional=True,
-        ),
-    ]
+        )
+    )
     groups = [
         ("Search (Google)", [row for row in search if row]),
-        ("AI assistants", [row for row in assistants if row]),
+        ("AI in Google Search (AI Overviews and AI Mode)", [row for row in google_ai if row]),
+        ("AI assistants (ChatGPT, Claude, Perplexity)", [row for row in assistants if row]),
     ]
     return [(title, rows) for title, rows in groups if rows]
+
+
+def _share_row(headline: dict[str, Any]) -> NumbersRow | None:
+    """Share of all search impressions that came from Google's AI features."""
+    shares = []
+    for ai_key, total_key in (("ai_impressions_prev", "gsc_impressions_prev"), ("ai_impressions", "gsc_impressions")):
+        ai, total = headline.get(ai_key), headline.get(total_key)
+        if isinstance(ai, (int, float)) and isinstance(total, (int, float)) and total > 0:
+            shares.append(ai / total * 100)
+        else:
+            shares.append(None)
+    before, now = shares
+    if now is None:
+        return None
+    change = "-" if before is None else (f"{now - before:+.0f} pts" if round(now - before) else "no change")
+    return ("Share of all impressions", "-" if before is None else f"{before:.0f}%", f"{now:.0f}%", change)
 
 
 def _window_label(window: Any) -> str:
@@ -521,7 +555,7 @@ def build_slack_summary(
         blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": "*Indexing*\n" + _slack_bullets(indexing)}})
     for title, rows in _numbers_groups(headline) if headline else []:
         lines = [
-            f"{label}: " + (f"{before} \u2192 " if before != "-" else "") + f"*{now}*" + (f" \u00b7 {change}" if change not in ("-", "") else "")
+            f"{label.replace(chr(0x21b3) + ' ', 'of which ')}: " + (f"{before} \u2192 " if before != "-" else "") + f"*{now}*" + (f" \u00b7 {change}" if change not in ("-", "") else "")
             for label, before, now, change in rows
             if now not in ("-", "n/a")
         ]
