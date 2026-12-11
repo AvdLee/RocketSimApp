@@ -1,6 +1,6 @@
 # Organic growth for RocketSim
 
-This folder is the memory of the organic growth loop. Every Monday it measures search and AI visibility, decides what to change and ships small changes. Merge mode: `auto`. Default branch: `master`.
+This folder is the memory of the organic growth loop. Every Monday it measures search and AI visibility, decides what to change and ships small changes. Merge mode: `auto` for SEO changes. Default branch: `master`. Conversion lane (since 2026-12-11): changes that touch conversion elements (homepage and feature page chapters, store and pricing links, or an `EXPERIMENTS.md` row with Lane `conversion`) are opened as pull requests with the `organic-conversion` label and are never merged automatically while `conversion.lane.merge_mode` is `manual` in `site.json`.
 
 ## How the loop runs
 
