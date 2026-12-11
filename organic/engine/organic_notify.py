@@ -167,46 +167,77 @@ def _change_text(
     return f"{absolute} ({sign}{abs(difference) / previous * 100:,.0f}%)"
 
 
-def _numbers_rows(headline: dict[str, Any]) -> list[tuple[str, str, str, str]]:
-    indexed = headline.get("indexed_urls")
-    published = headline.get("published_urls")
-    rows = [
-        ("Search impressions", "gsc_impressions", "gsc_impressions_prev", 0, False),
-        ("Search clicks", "gsc_clicks", "gsc_clicks_prev", 0, False),
-        ("Average position", "avg_position", "avg_position_prev", 1, True),
-        ("Website visitors", "plausible_visitors", "plausible_visitors_prev", 0, False),
-        ("AI assistant visitors", "ai_visitors", "ai_visitors_prev", 0, False),
-        (
-            str(headline.get("conversion_label") or "Conversion visitors"),
-            "conversion_visitors",
-            "conversion_visitors_prev",
-            0,
-            False,
+NumbersRow = tuple[str, str, str, str]  # label, before, now, change
+
+
+def _metric_row(
+    headline: dict[str, Any],
+    label: str,
+    current_key: str,
+    previous_key: str,
+    *,
+    decimals: int = 0,
+    optional: bool = False,
+) -> NumbersRow | None:
+    current = headline.get(current_key)
+    previous = headline.get(previous_key)
+    if optional and current is None and previous is None:
+        return None
+    return (
+        label,
+        _format_value(previous, decimals),
+        _format_value(current, decimals),
+        _change_text(current, previous, decimals=decimals),
+    )
+
+
+def _numbers_groups(headline: dict[str, Any]) -> list[tuple[str, list[NumbersRow]]]:
+    """The numbers SEO and GEO work can move, in two groups. Columns read before, now, change.
+
+    Average position is left out of the summary on purpose: more indexed pages naturally pull it
+    down, so it says little about whether the work paid off. It stays in the full report.
+    Total website visitors are left out as well because campaigns and newsletters move them.
+    """
+    conversion = str(headline.get("conversion_label") or "Conversion visitors")
+    search: list[NumbersRow | None] = [
+        _metric_row(headline, "Impressions", "gsc_impressions", "gsc_impressions_prev"),
+        _metric_row(headline, "Clicks", "gsc_clicks", "gsc_clicks_prev"),
+        _metric_row(headline, "Visitors from organic search", "organic_visitors", "organic_visitors_prev", optional=True),
+        _metric_row(
+            headline,
+            f"{conversion} from organic search",
+            "organic_conversion_visitors",
+            "organic_conversion_visitors_prev",
+            optional=True,
         ),
     ]
-    result: list[tuple[str, str, str, str]] = []
-    for label, current_key, previous_key, decimals, lower in rows:
-        current = headline.get(current_key)
-        previous = headline.get(previous_key)
-        result.append(
-            (
-                label,
-                _format_value(current, decimals),
-                _format_value(previous, decimals),
-                _change_text(current, previous, decimals=decimals, lower_is_better=lower),
-            )
-        )
-    result.append(("Queries in top 20", _format_value(headline.get("queries_top20")), "-", "-"))
-    result.append(("Pages indexed by Google", _indexed_of_published(headline), "-", "-"))
+    top20 = headline.get("queries_top20")
+    if top20 is not None:
+        search.append(("Queries in top 20", "-", _format_value(top20), "-"))
+    search.append(("Pages indexed by Google", "-", _indexed_of_published(headline), "-"))
     sitemap_urls = headline.get("sitemap_urls")
     if isinstance(sitemap_urls, (int, float)) and sitemap_urls > (headline.get("published_urls") or 0):
-        result[-1] = (
+        search[-1] = (
             "Pages indexed by Google (sampled)",
-            _indexed_of_published(headline),
             "-",
+            _indexed_of_published(headline),
             f"{_format_value(sitemap_urls)} in sitemap",
         )
-    return result
+    assistants: list[NumbersRow | None] = [
+        _metric_row(headline, "Visitors from AI assistants", "ai_visitors", "ai_visitors_prev", optional=True),
+        _metric_row(
+            headline,
+            f"{conversion} from AI assistants",
+            "ai_conversion_visitors",
+            "ai_conversion_visitors_prev",
+            optional=True,
+        ),
+    ]
+    groups = [
+        ("Search (Google)", [row for row in search if row]),
+        ("AI assistants", [row for row in assistants if row]),
+    ]
+    return [(title, rows) for title, rows in groups if rows]
 
 
 def _window_label(window: Any) -> str:
@@ -224,23 +255,28 @@ def _numbers_section(headline: dict[str, Any]) -> tuple[str, str]:
     windows = headline.get("windows") if isinstance(headline.get("windows"), dict) else {}
     now_label = _window_label(windows.get("current")) or "last 28 days"
     before_label = _window_label(windows.get("previous")) or "the 28 days before"
-    rows = _numbers_rows(headline)
+    groups = _numbers_groups(headline)
 
     cell = "padding:6px 10px 6px 0;border-bottom:1px solid #8884;"
     head = "padding:6px 10px 6px 0;border-bottom:2px solid #8886;text-align:left;font-size:13px;"
-    header = (
-        f"<tr><th style='{head}'>Metric</th>"
-        f"<th style='{head}text-align:right;'>Now<br><span style='font-weight:400;'>{html.escape(now_label)}</span></th>"
-        f"<th style='{head}text-align:right;'>Before<br><span style='font-weight:400;'>{html.escape(before_label)}</span></th>"
-        f"<th style='{head}text-align:right;'>Change</th></tr>"
-    )
-    body = "".join(
-        f"<tr><td style='{cell}'>{html.escape(label)}</td>"
-        f"<td style='{cell}text-align:right;font-weight:600;'>{html.escape(now)}</td>"
-        f"<td style='{cell}text-align:right;'>{html.escape(before)}</td>"
-        f"<td style='{cell}text-align:right;'>{html.escape(change)}</td></tr>"
-        for label, now, before, change in rows
-    )
+    html_tables = []
+    for title, rows in groups:
+        header = (
+            f"<tr><th style='{head}'>{html.escape(title)}</th>"
+            f"<th style='{head}text-align:right;'>Before<br><span style='font-weight:400;'>{html.escape(before_label)}</span></th>"
+            f"<th style='{head}text-align:right;'>Now<br><span style='font-weight:400;'>{html.escape(now_label)}</span></th>"
+            f"<th style='{head}text-align:right;'>Change</th></tr>"
+        )
+        body = "".join(
+            f"<tr><td style='{cell}'>{html.escape(label)}</td>"
+            f"<td style='{cell}text-align:right;'>{html.escape(before)}</td>"
+            f"<td style='{cell}text-align:right;font-weight:600;'>{html.escape(now)}</td>"
+            f"<td style='{cell}text-align:right;'>{html.escape(change)}</td></tr>"
+            for label, before, now, change in rows
+        )
+        html_tables.append(
+            f"<table style='border-collapse:collapse;font-size:14px;width:100%;margin-bottom:14px;'>{header}{body}</table>"
+        )
     note = ""
     note_text = ""
     previous_impressions = headline.get("gsc_impressions_prev")
@@ -254,22 +290,16 @@ def _numbers_section(headline: dict[str, Any]) -> tuple[str, str]:
             f"The earlier period was small ({previous_impressions:,.0f} impressions), "
             "so percentages swing a lot. Compare the raw numbers.\n"
         )
-    html_section = (
-        f"{_heading('The numbers')}"
-        f"<table style='border-collapse:collapse;font-size:14px;width:100%;'>{header}{body}</table>{note}"
-    )
-    widths = [max(len(row[index]) for row in rows) for index in range(4)]
-    text_lines = [
-        f"{label:<{widths[0]}}  {now:>{widths[1]}}  {before:>{widths[2]}}  {change}"
-        for label, now, before, change in rows
-    ]
-    text_section = (
-        f"THE NUMBERS ({now_label} vs {before_label})\n"
-        + "\n".join(text_lines)
-        + "\n"
-        + note_text
-        + "\n"
-    )
+    html_section = f"{_heading('The numbers')}{''.join(html_tables)}{note}"
+    text_blocks = []
+    for title, rows in groups:
+        widths = [max(len(row[index]) for row in rows) for index in range(4)]
+        lines = [
+            f"{label:<{widths[0]}}  {before:>{widths[1]}}  {now:>{widths[2]}}  {change}"
+            for label, before, now, change in rows
+        ]
+        text_blocks.append(f"{title.upper()}  (before: {before_label}, now: {now_label})\n" + "\n".join(lines))
+    text_section = "THE NUMBERS\n" + "\n\n".join(text_blocks) + "\n" + note_text + "\n"
     return html_section, text_section
 
 
@@ -343,6 +373,12 @@ STATUS_STYLE = {
 }
 
 
+def _ready_line(reason: str | None) -> str:
+    """Why a `ready` pull request was not merged automatically (the workflow passes `unknown` when there is no reason)."""
+    line = "Checks passed. The pull request waits for your merge"
+    return f"{line}: {reason}." if reason and reason != "unknown" else f"{line}."
+
+
 def build_summary_email(
     *,
     site_name: str,
@@ -367,7 +403,7 @@ def build_summary_email(
     subject = f"{prefix} {site_name} organic {period}: {subject_detail}"
     status_line = {
         "merged": "The guard and the checks passed, so the pull request was merged and the site is deploying.",
-        "ready": "Checks passed. The pull request waits for your merge.",
+        "ready": _ready_line(reason),
         "blocked": f"The pull request was not merged automatically: {reason or 'see the run'}.",
         "quiet": "No page needed a change this week, so there is no pull request.",
     }[status]
@@ -459,7 +495,7 @@ def build_slack_summary(
     emoji = SLACK_STATUS_EMOJI[status]
     status_line = {
         "merged": "Checks passed, the pull request was merged and the site is deploying.",
-        "ready": "Checks passed. The pull request waits for your merge.",
+        "ready": _ready_line(reason),
         "blocked": f"Not merged: {reason or 'see the run'}.",
         "quiet": "No page needed a change this week.",
     }[status]
@@ -483,13 +519,14 @@ def build_slack_summary(
     indexing = _indexing_lines(headline)
     if indexing:
         blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": "*Indexing*\n" + _slack_bullets(indexing)}})
-    rows = [row for row in _numbers_rows(headline) if row[1] not in ("-", "n/a")] if headline else []
-    if rows:
-        fields = [
-            {"type": "mrkdwn", "text": f"*{label}*\n{current}" + (f" ({change})" if change not in ("-", "") else "")}
-            for label, current, _previous, change in rows[:10]
+    for title, rows in _numbers_groups(headline) if headline else []:
+        lines = [
+            f"{label}: " + (f"{before} \u2192 " if before != "-" else "") + f"*{now}*" + (f" \u00b7 {change}" if change not in ("-", "") else "")
+            for label, before, now, change in rows
+            if now not in ("-", "n/a")
         ]
-        blocks.append({"type": "section", "fields": fields})
+        if lines:
+            blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": f"*{title}*\n" + _slack_bullets(lines)}})
     buttons: list[dict[str, Any]] = [
         {"type": "button", "text": {"type": "plain_text", "text": button_label}, "url": link, "style": "primary"}
     ]

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -29,7 +30,27 @@ DEFAULT_SITE: dict[str, Any] = {
     "sitemap_index": "/sitemap-index.xml",
     # Plausible goal that counts as the site's main conversion. Matched case-insensitively as a
     # substring of the goal name.
-    "conversion": {"label": "Conversion visitors", "goal_terms": []},
+    # `secondary`: more goals reported next to the primary one ([{"label", "goal_terms"}]).
+    # `breakdown_props`: Plausible custom properties the primary goal is broken down by.
+    # `lane`: the conversion lane. Pull requests that touch conversion elements (`paths` globs, or an
+    # added line matching a `markers` regex) are never merged automatically unless `merge_mode` is
+    # `auto`. `protected_tracking`: regexes for the measuring instrument (event names, store links,
+    # analytics calls) that the agent may add to but never remove or alter.
+    "conversion": {
+        "label": "Conversion visitors",
+        "goal_terms": [],
+        "secondary": [],
+        "breakdown_props": [],
+        "lane": {
+            "enabled": False,
+            "merge_mode": "manual",
+            "min_page_visitors": 100,
+            "page_lock_days": 28,
+            "paths": [],
+            "markers": [],
+            "protected_tracking": [],
+        },
+    },
     # URL Inspection takes about 8 seconds per URL, so large programmatic sections are sampled.
     # `groups`: URLs whose path matches `pattern` (regex) are sampled `sample` per run, rotating
     # by ISO week. URLs that match no group are always inspected, up to `max_urls`.
@@ -103,6 +124,21 @@ def _merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def validate_conversion(conversion: dict[str, Any]) -> None:
+    lane = conversion["lane"]
+    if lane["merge_mode"] not in ("auto", "manual"):
+        raise ConfigError("conversion.lane.merge_mode must be 'auto' or 'manual'")
+    for key in ("markers", "protected_tracking"):
+        for pattern in lane[key]:
+            try:
+                re.compile(pattern)
+            except (re.error, TypeError) as error:
+                raise ConfigError(f"conversion.lane.{key} has an invalid regex {pattern!r}: {error}") from error
+    for item in conversion["secondary"]:
+        if not isinstance(item, dict) or not item.get("label") or not isinstance(item.get("goal_terms"), list):
+            raise ConfigError("conversion.secondary entries need a 'label' and a 'goal_terms' list")
+
+
 def load_site_config(path: Path) -> dict[str, Any]:
     try:
         loaded = json.loads(path.read_text(encoding="utf-8"))
@@ -118,6 +154,7 @@ def load_site_config(path: Path) -> dict[str, Any]:
         raise ConfigError(f"{path} is missing: {', '.join(missing)}")
     if config["merge"]["mode"] not in ("auto", "manual"):
         raise ConfigError("merge.mode must be 'auto' or 'manual'")
+    validate_conversion(config["conversion"])
     config["base_url"] = str(config["base_url"]).rstrip("/")
     config["agent"]["protected"] = list(ENGINE_PROTECTED) + [
         item for item in config["agent"]["protected"] if item not in ENGINE_PROTECTED
