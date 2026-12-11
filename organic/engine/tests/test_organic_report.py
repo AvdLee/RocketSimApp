@@ -412,5 +412,176 @@ class IndexingSectionTests(unittest.TestCase):
         self.assertEqual(rows, [{"goal": "Signup", "visitors": 3, "events": 0, "conversion_rate": 0.0}])
 
 
+CURRENT = ["2026-09-24", "2026-10-21"]
+PREVIOUS = ["2026-08-27", "2026-09-23"]
+GOAL = "App Store Click"
+# page -> (visitors, goal visitors) per window
+PAGES_NOW = {"/": (1000, 140), "/pricing": (400, 20), "/blog/a": (300, 45), "/tiny": (20, 0)}
+PAGES_BEFORE = {"/": (900, 126), "/pricing": (380, 50), "/blog/a": (300, 45)}
+
+
+class FakeConversionClient:
+    """Answers the Plausible queries of the conversion section from fixed tables."""
+
+    def __init__(self, fail_dimension: str | None = None):
+        self.queries: list[dict] = []
+        self.fail_dimension = fail_dimension
+
+    def query(self, body):
+        self.queries.append(body)
+        dimensions = body.get("dimensions") or []
+        if dimensions and dimensions[0] == self.fail_dimension:
+            raise organic.OrganicReportError("boom")
+        if dimensions == ["event:page"]:
+            table = PAGES_NOW if body["date_range"] == CURRENT else PAGES_BEFORE
+            index = 1 if body.get("filters") else 0
+            return {"results": [{"dimensions": [page], "metrics": [vals[index]]} for page, vals in table.items()]}
+        if dimensions == ["event:props:placement"]:
+            return {"results": [{"dimensions": ["hero"], "metrics": [30, 35]}, {"dimensions": ["footer"], "metrics": [5, 5]}]}
+        return {"results": []}
+
+
+class ConversionReportTests(unittest.TestCase):
+    GOALS = [{"goal": GOAL, "visitors": 200, "events": 230}, {"goal": "Signup", "visitors": 10, "events": 10}]
+    GOALS_PREVIOUS = [{"goal": GOAL, "visitors": 150, "events": 160}]
+
+    def section(self, client=None, **overrides):
+        args = dict(
+            site_id="demo.example", current=CURRENT, previous=PREVIOUS, goals=self.GOALS,
+            goals_previous=self.GOALS_PREVIOUS, visitors_current=1720, visitors_previous=1580,
+            primary_terms=("app store",), secondary=[{"label": "Signups", "goal_terms": ["signup"]}],
+            breakdown_props=["placement"], primary_label="App Store taps", min_page_visitors=100,
+        )
+        args.update(overrides)
+        return organic.build_conversion_section(client or FakeConversionClient(), **args)
+
+    def test_required_sample_per_arm(self):
+        sample = organic.required_sample_per_arm(0.14)
+        self.assertTrue(4000 <= sample <= 11000, sample)
+        self.assertGreater(organic.required_sample_per_arm(0.07), sample)
+        self.assertLess(organic.required_sample_per_arm(0.14, relative_lift=0.3), sample)
+        self.assertGreater(organic.required_sample_per_arm(0.14, power=0.9), sample)
+        self.assertIsNone(organic.required_sample_per_arm(0.0))
+        self.assertIsNone(organic.required_sample_per_arm(1.0))
+
+    def test_site_rates_pages_and_breakdowns(self):
+        client = FakeConversionClient()
+        section = self.section(client)
+        self.assertEqual(section["primary"]["label"], "App Store taps")
+        self.assertEqual(section["primary"]["rate"], round(200 / 1720, 4))
+        self.assertEqual(section["primary"]["rate_previous"], round(150 / 1580, 4))
+        self.assertEqual(section["secondary"][0]["goal_visitors"], 10)
+        self.assertEqual(section["goal_names"], [GOAL])
+        pages = {row["page"]: row for row in section["pages"]}
+        self.assertNotIn("/tiny", pages)
+        self.assertEqual(pages["/"]["rate"], 0.14)
+        self.assertEqual(pages["/pricing"]["rate"], 0.05)
+        self.assertEqual(pages["/pricing"]["rate_previous"], round(50 / 380, 4))
+        self.assertEqual([row["page"] for row in section["pages"]], ["/", "/pricing", "/blog/a"])
+        self.assertEqual(section["breakdowns"], [{"prop": "placement", "rows": [
+            {"value": "hero", "visitors": 30, "events": 35}, {"value": "footer", "visitors": 5, "events": 5}]}])
+        filtered = [q for q in client.queries if q.get("filters")]
+        self.assertTrue(filtered)
+        self.assertTrue(all(q["filters"] == [["is", "event:goal", [GOAL]]] for q in filtered))
+        feasibility = section["test_feasibility"]
+        self.assertEqual(feasibility["weekly_visitors"], 430)
+        self.assertGreater(feasibility["weeks_for_one_test"], 10)
+
+    def test_no_matching_goal_skips_page_and_breakdown_queries(self):
+        client = FakeConversionClient()
+        section = self.section(client, goals=[{"goal": "Signup", "visitors": 1}], goals_previous=[])
+        self.assertEqual((section["pages"], section["breakdowns"]), ([], []))
+        self.assertEqual(client.queries, [])
+        self.assertEqual(section["primary"]["goal_visitors"], 0)
+
+    def test_failing_subqueries_degrade_to_empty_lists(self):
+        section = self.section(FakeConversionClient(fail_dimension="event:page"))
+        self.assertEqual(section["pages"], [])
+        self.assertEqual(len(section["breakdowns"]), 1)
+        section = self.section(FakeConversionClient(fail_dimension="event:props:placement"))
+        self.assertEqual(section["breakdowns"], [{"prop": "placement", "rows": []}])
+        self.assertTrue(section["pages"])
+
+    def test_findings_gap_and_drop(self):
+        section = self.section()
+        data = {"plausible": {"status": "ok", "ai_sources": [], "conversion": section}}
+        findings = organic.build_findings(data, organic.DEFAULT_THRESHOLDS)
+        gaps = [item for item in findings if item["id"] == "conversion_gap"]
+        drops = [item for item in findings if item["id"] == "conversion_drop"]
+        # Site rate 11.6%: /pricing (5.0%) is under 60% of it, /blog/a (15%) and / (14%) are not.
+        self.assertEqual([item["url"] for item in gaps], ["/pricing"])
+        self.assertIn("400 visitors", gaps[0]["detail"])
+        self.assertIn("5.0%", gaps[0]["detail"])
+        self.assertIn("11.6%", gaps[0]["detail"])
+        # /pricing fell from 13.2% to 5.0%, significant; / and /blog/a did not fall.
+        self.assertEqual([item["url"] for item in drops], ["/pricing"])
+        self.assertEqual(gaps[0]["severity"], "attention")
+        self.assertIn("z =", drops[0]["detail"])
+
+    def test_drop_needs_volume_size_and_significance(self):
+        base = {"page": "/p", "visitors": 120, "goal_visitors": 8, "rate": 0.0667,
+                "visitors_previous": 120, "goal_visitors_previous": 12, "rate_previous": 0.1}
+        conversion = {"primary": {"rate": 0.0667}, "pages": [base]}
+        thresholds = organic.DEFAULT_THRESHOLDS
+        self.assertEqual(organic._conversion_findings(conversion, thresholds), [])  # drop is not significant
+        significant = {**base, "visitors": 1000, "goal_visitors": 67, "visitors_previous": 1000, "goal_visitors_previous": 100}
+        found = organic._conversion_findings({"primary": {"rate": 0.0667}, "pages": [significant]}, thresholds)
+        self.assertEqual([item["id"] for item in found], ["conversion_drop"])
+        small = {**significant, "visitors_previous": 50}
+        self.assertEqual(organic._conversion_findings({"primary": {"rate": 0.0667}, "pages": [small]}, thresholds), [])
+        loose = {"conversion_drop": {"min_previous_visitors": 100, "drop_ratio": 0.5}}
+        self.assertEqual(organic._conversion_findings({"primary": {"rate": 0.0667}, "pages": [significant]}, loose), [])
+        self.assertTrue(organic._conversion_findings({"primary": {"rate": 0.0667}, "pages": [significant]}, {}))
+
+    def test_build_plausible_section_adds_conversion_only_with_goal_terms(self):
+        class Client(FakeConversionClient):
+            def query(self, body):
+                if body.get("dimensions") == ["event:goal"]:
+                    rows = [["App Store Click", 200, 230, 11.6]]
+                    return {"results": [{"dimensions": [r[0]], "metrics": r[1:]} for r in rows]}
+                if not body.get("dimensions") and body["metrics"] == ["visitors"]:
+                    return {"results": [{"metrics": [1720]}]}
+                return super().query(body)
+
+        conversion = {"secondary": [], "breakdown_props": [], "lane": {"min_page_visitors": 100}}
+        with_terms = organic.build_plausible_section(
+            Client(), site_id="d", current=CURRENT, previous=PREVIOUS,
+            conversion_terms=("app store",), conversion=conversion,
+        )
+        self.assertEqual(with_terms["conversion"]["primary"]["goal_visitors"], 200)
+        without = organic.build_plausible_section(
+            Client(), site_id="d", current=CURRENT, previous=PREVIOUS, conversion=conversion
+        )
+        self.assertNotIn("conversion", without)
+        legacy = organic.build_plausible_section(
+            Client(), site_id="d", current=CURRENT, previous=PREVIOUS, conversion_terms=("app store",)
+        )
+        self.assertNotIn("conversion", legacy)
+
+    def test_markdown_and_headline(self):
+        section = self.section()
+        data = {
+            "report_week": "2026-W43", "windows": {"current": CURRENT, "previous": PREVIOUS},
+            "gsc": {"status": "unavailable"}, "index": {"status": "unavailable"},
+            "plausible": {"status": "ok", "visitors": {"current": 1720, "previous": 1580}, "ai_sources": [],
+                          "sources": [], "goals": self.GOALS, "conversion": section},
+            "findings": [],
+        }
+        headline = organic.build_headline(data, ("app store",), "App Store taps")
+        self.assertEqual(headline["conversion_rate"], round(200 / 1720, 4))
+        self.assertEqual(headline["conversion_rate_prev"], round(150 / 1580, 4))
+        self.assertEqual(headline["conversion_visitors"], 200)
+        markdown = organic.render_markdown({**data, "headline": headline})
+        self.assertIn("## Conversion", markdown)
+        self.assertIn("| App Store taps | 200 | 1720 | 11.6% | 9.5% |", markdown)
+        self.assertIn("| /pricing | 400 | 20 | 5.0% | 13.2% |", markdown)
+        self.assertIn("(visitors / events)", markdown)
+        self.assertIn("| hero | 30 / 35 |", markdown)
+        self.assertIn("weekly before/after is mostly noise", markdown)
+        plain = organic.build_headline({"plausible": {"status": "unavailable"}, "gsc": {}, "index": {}})
+        self.assertIsNone(plain["conversion_rate"])
+        self.assertNotIn("## Conversion", organic.render_markdown({**data, "plausible": {**data["plausible"], "conversion": None}, "headline": headline}))
+
+
 if __name__ == "__main__":
     unittest.main()

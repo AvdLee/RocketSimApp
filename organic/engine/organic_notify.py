@@ -343,6 +343,12 @@ STATUS_STYLE = {
 }
 
 
+def _ready_line(reason: str | None) -> str:
+    """Why a `ready` pull request was not merged automatically (the workflow passes `unknown` when there is no reason)."""
+    line = "Checks passed. The pull request waits for your merge"
+    return f"{line}: {reason}." if reason and reason != "unknown" else f"{line}."
+
+
 def build_summary_email(
     *,
     site_name: str,
@@ -367,7 +373,7 @@ def build_summary_email(
     subject = f"{prefix} {site_name} organic {period}: {subject_detail}"
     status_line = {
         "merged": "The guard and the checks passed, so the pull request was merged and the site is deploying.",
-        "ready": "Checks passed. The pull request waits for your merge.",
+        "ready": _ready_line(reason),
         "blocked": f"The pull request was not merged automatically: {reason or 'see the run'}.",
         "quiet": "No page needed a change this week, so there is no pull request.",
     }[status]
@@ -459,7 +465,7 @@ def build_slack_summary(
     emoji = SLACK_STATUS_EMOJI[status]
     status_line = {
         "merged": "Checks passed, the pull request was merged and the site is deploying.",
-        "ready": "Checks passed. The pull request waits for your merge.",
+        "ready": _ready_line(reason),
         "blocked": f"Not merged: {reason or 'see the run'}.",
         "quiet": "No page needed a change this week.",
     }[status]

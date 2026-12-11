@@ -62,6 +62,17 @@ While a page has fewer than 50 impressions in the current 28-day window, do not 
 <result of the site checks, and anything unrelated that failed>
 ```
 
+## Conversion lane
+
+Applies only when `organic/site.json` has `conversion.lane.enabled: true`. Otherwise skip it.
+
+- Read the "Conversion" section of `reports/latest.md`. Pick at most 1 to 3 pages per run that have enough traffic and either convert below the site average (`conversion_gap`) or dropped (`conversion_drop`).
+- One change per page per 28 days (page lock). Check `EXPERIMENTS.md`: never change the CTA or copy of a page that was changed within the lock window, and never combine an SEO title or meta change with a conversion edit on the same page in the same run.
+- Only copy, CTA text, CTA placement and proof elements. No dark patterns, fake urgency or unverifiable claims.
+- Never remove or rename tracking attributes, event names or store link parameters. The guard blocks it and rejects the whole run.
+- At this traffic a weekly before/after is mostly noise. Log each change in `EXPERIMENTS.md` with `Lane` = `conversion` as a hypothesis (the guard reads that new row as the declaration that this is a conversion run, which forces owner review; never log a conversion change as `seo`), check it after 28 days and default the outcome to `inconclusive` unless the numbers clear the `test_feasibility` sample size from the report.
+- The owner reviews conversion pull requests even in merge mode `auto`: the guard forces manual review and the workflow adds the `organic-conversion` label.
+
 ## Monthly procedure (first Monday of the month)
 
 1. Run every prompt in `ai-visibility/prompts.yml` through web search with synthesized answers as a proxy. Record per prompt: whether RocketSim or https://www.rocketsim.app is mentioned or cited, which domains and page types are cited, and which competitors appear.
