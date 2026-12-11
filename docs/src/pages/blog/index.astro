@@ -3,6 +3,7 @@ import type { ImageMetadata } from "astro";
 import { Image } from "astro:assets";
 
 import Base from "@/layouts/Base.astro";
+import { ogSeo } from "@/lib/og/path";
 import CallToAction from "@/partials/CallToAction.astro";
 import config from "@/config/config.json";
 import { getPublishedPosts } from "@/lib/blog";
@@ -75,6 +76,7 @@ const featuredImageDims = featured?.image
   : undefined;
 
 const seo = {
+  ...ogSeo("site/blog", "RocketSim blog: iOS Simulator and Xcode, explained"),
   title: "iOS Simulator and Xcode Blog - RocketSim",
   description:
     "Guides for the iOS Simulator, Xcode 27 Device Hub, and AI agents. Learn how to test, debug, and capture iOS apps faster with RocketSim.",

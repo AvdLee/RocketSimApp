@@ -1,6 +1,7 @@
 ---
 // The tutorials hub: step-by-step guides for RocketSim and AI coding agents.
 import Base from "@/layouts/Base.astro";
+import { ogSeo } from "@/lib/og/path";
 import config from "@/config/config.json";
 import { downloadMicrocopy } from "@/lib/homepage";
 import { appStoreUrl } from "@/lib/utils/appStoreUrl";
@@ -29,6 +30,10 @@ const {
 } = config;
 
 const seo = {
+  ...ogSeo(
+    "site/tutorials",
+    "RocketSim tutorials: teach your agent the Simulator",
+  ),
   title: "Tutorials for AI Agents and Flows - RocketSim",
   description:
     "Step-by-step tutorials for RocketSim and AI coding agents. Set up the Agent Skill, update AGENTS.md, let your agent drive the iOS Simulator, and replay flows.",

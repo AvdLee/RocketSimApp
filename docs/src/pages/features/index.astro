@@ -3,6 +3,7 @@ import { getEntry } from "astro:content";
 
 import config from "@/config/config.json";
 import Base from "@/layouts/Base.astro";
+import { ogSeo } from "@/lib/og/path";
 import PageHeader from "@/partials/PageHeader.astro";
 import FeatureGrid from "@/partials/FeatureGrid.astro";
 import CallToAction from "@/partials/CallToAction.astro";
@@ -15,6 +16,10 @@ const {
 } = config;
 
 const seo = {
+  ...ogSeo(
+    "site/features",
+    "RocketSim features: everything the Simulator is missing",
+  ),
   title: meta_title || `${title} - RocketSim`,
   description,
   canonical: `${base_url}/features`,

@@ -1,0 +1,245 @@
+---
+// One Open Graph card at 1200 x 630. It is only rendered by the dev-only
+// `/og/` route, and `npm run og:generate` screenshots it into `public/og/`.
+//
+// Platforms draw over and crop link previews, so the layout keeps to these
+// rules (see the og-images guidance in CONTENT-AUTHORING.md):
+// - Everything readable stays 72px from the left, 64px from the top and 84px
+//   above the bottom edge. X puts the page's domain over the bottom edge.
+// - The brand mark sits top left, away from the corners platforms round.
+// - The picture bleeds off the right edge only. Nothing readable is on it
+//   that matters if the edge is cropped.
+import logo from "@/assets/rocketsim-logo.svg";
+import appIcon from "@/assets/rocketsim-app-icon.png";
+import type { OgCard } from "@/lib/og/cards";
+
+interface Props {
+  card: OgCard;
+}
+
+const { card } = Astro.props;
+const picture = card.picture;
+---
+
+<div
+  class="card"
+  style={`--accent: ${card.accent}`}
+  data-has-picture={!!picture}
+>
+  <img class="logo" src={logo.src} alt="RocketSim" />
+
+  <div class="text">
+    <p class="pill">
+      <span class="label">{card.label}</span>
+      {card.meta && <span class="meta">{card.meta}</span>}
+    </p>
+    <h1 class="headline">{card.headline}</h1>
+    {card.support && <p class="support">{card.support}</p>}
+  </div>
+
+  {
+    picture ? (
+      <div class="frame">
+        <img class="picture" src={picture.src} alt="" />
+      </div>
+    ) : (
+      <>
+        <svg class="orbits" viewBox="0 0 1200 630" aria-hidden="true">
+          <circle cx="936" cy="306" r="250" />
+          <circle cx="936" cy="306" r="360" />
+          <circle cx="936" cy="306" r="470" />
+        </svg>
+        <img class="icon" src={appIcon.src} alt="" />
+      </>
+    )
+  }
+</div>
+
+<script is:inline>
+  // Fit the headline: as large as the column allows, at most three lines and
+  // never under 56px, which is still readable at 300px wide. The generator
+  // reads `window.__ogIssues` and refuses to write a card with any.
+  const MAX_LINES = 3;
+  const MAX_SIZE = 72;
+  const MIN_SIZE = 56;
+  const LINE_HEIGHT = 1.04;
+
+  const run = () => {
+    const issues = [];
+    const headline = document.querySelector(".headline");
+    const text = document.querySelector(".text");
+    const support = document.querySelector(".support");
+    const logo = document.querySelector(".logo");
+
+    let size = MAX_SIZE;
+    const lines = () =>
+      Math.round(
+        headline.getBoundingClientRect().height / (size * LINE_HEIGHT),
+      );
+    headline.style.fontSize = `${size}px`;
+    while (lines() > MAX_LINES && size > MIN_SIZE) {
+      size -= 2;
+      headline.style.fontSize = `${size}px`;
+    }
+    if (lines() > MAX_LINES) issues.push("headline needs more than 3 lines");
+
+    if (support && support.scrollHeight > support.clientHeight + 1) {
+      issues.push("supporting sentence needs more than 2 lines");
+    }
+    const gap =
+      text.getBoundingClientRect().top - logo.getBoundingClientRect().bottom;
+    if (gap < 24)
+      issues.push(`text comes within ${Math.round(gap)}px of the logo`);
+
+    const images = [...document.images];
+    const broken = images.filter((img) => !img.complete || !img.naturalWidth);
+    if (broken.length > 0) issues.push("an image failed to load");
+
+    window.__ogIssues = issues;
+    window.__ogReady = true;
+  };
+
+  const ready = Promise.all([
+    document.fonts.ready,
+    ...[...document.images].map((img) => img.decode().catch(() => {})),
+  ]);
+  ready.then(run);
+</script>
+
+<style is:global>
+  :root {
+    --color-primary: #0093ff;
+    --color-chapter-agents: #bf8bff;
+    --color-chapter-network: #36c3ff;
+    --color-chapter-testing: #56c590;
+    --color-chapter-design: #ff8a5c;
+    --color-chapter-teams: #ffd25c;
+  }
+
+  html,
+  body {
+    margin: 0;
+    background: #000;
+  }
+
+  .card {
+    position: relative;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background: #000;
+    color: #f5f5f7;
+    font-family:
+      -apple-system, "SF Pro Display", BlinkMacSystemFont, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .logo {
+    position: absolute;
+    top: 64px;
+    left: 72px;
+    height: 34px;
+    width: auto;
+  }
+
+  /* Anchored 84px above the bottom edge, so the headline grows upward. */
+  .text {
+    position: absolute;
+    left: 72px;
+    bottom: 84px;
+    width: 700px;
+  }
+
+  .card[data-has-picture="true"] .text {
+    width: 580px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .label {
+    padding: 9px 16px 10px;
+    border-radius: 999px;
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1.5px
+      color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  .meta {
+    color: #8e8e93;
+    font-weight: 500;
+  }
+
+  .headline {
+    margin: 26px 0 0;
+    font-size: 72px;
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    color: #f5f5f7;
+    text-wrap: balance;
+  }
+
+  .support {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 22px 0 0;
+    font-size: 26px;
+    line-height: 1.32;
+    letter-spacing: -0.01em;
+    color: #a1a1a6;
+  }
+
+  /* The page's own picture in a hairline frame, running off the right edge. */
+  .frame {
+    position: absolute;
+    top: 64px;
+    bottom: 84px;
+    left: 704px;
+    right: -40px;
+    overflow: hidden;
+    border: 1.5px solid #2a2a2d;
+    border-radius: 24px;
+    background: #0a0a0b;
+  }
+
+  .picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: left top;
+  }
+
+  /* Hairline orbits around the app icon: structure instead of glow. */
+  .orbits {
+    position: absolute;
+    inset: 0;
+    width: 1200px;
+    height: 630px;
+    fill: none;
+    stroke: #1d1d20;
+    stroke-width: 1.5;
+  }
+
+  .icon {
+    position: absolute;
+    top: 76px;
+    left: 706px;
+    width: 460px;
+    height: 460px;
+  }
+
+  astro-dev-toolbar {
+    display: none !important;
+  }
+</style>

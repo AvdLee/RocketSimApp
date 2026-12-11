@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 
 import config from "@/config/config.json";
 import Base from "@/layouts/Base.astro";
+import { ogCardId, ogSeo } from "@/lib/og/path";
 import PageHeader from "@/partials/PageHeader.astro";
 import CallToAction from "@/partials/CallToAction.astro";
 import FeatureBento from "@/partials/FeatureBento.astro";
@@ -34,6 +35,7 @@ const featureItems = await getCollection(
 );
 
 const seo = {
+  ...ogSeo(ogCardId("features", page.id), `RocketSim ${title}: ${hero.title}`),
   title: page.data.meta_title || `${title} - RocketSim`,
   description,
   canonical: canonicalUrl,

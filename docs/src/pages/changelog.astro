@@ -1,5 +1,6 @@
 ---
 import Base from "@/layouts/Base.astro";
+import { ogSeo } from "@/lib/og/path";
 import CallToAction from "@/partials/CallToAction.astro";
 import PageHeader from "@/partials/PageHeader.astro";
 import config from "@/config/config.json";
@@ -50,6 +51,7 @@ const description =
   "Read the RocketSim changelog with release notes, App Store dates, and the latest improvements for iOS Simulator development.";
 
 const seo = {
+  ...ogSeo("site/changelog", "What is new in RocketSim"),
   title,
   description,
   canonical: `${base_url}/changelog`,
