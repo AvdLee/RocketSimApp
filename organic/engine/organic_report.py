@@ -19,6 +19,7 @@ import statistics
 import ssl
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -81,6 +82,15 @@ DEFAULT_THRESHOLDS: dict[str, Any] = {
     "retitle_cooldown_days": 28,
     "index_request": {"after_days": 1, "cooldown_days": 7, "max_attempts": 3, "max_per_run": 10},
     "conversion_gap": {"max_ratio": 0.6},
+    # Non-desktop impression bursts (SERP scrapers: lots of impressions far down the results, no clicks) distort
+    # page CTR and position. A page is "burst suspected" when its non-desktop impressions are a large share of
+    # the page and rank much worse than its desktop impressions; findings then use the desktop numbers.
+    "burst": {
+        "enabled": True,
+        "min_other_impressions": 200,
+        "min_other_share": 0.5,
+        "min_position_gap": 8.0,
+    },
     "conversion_drop": {"min_previous_visitors": 100, "drop_ratio": 0.3},
 }
 
@@ -365,6 +375,97 @@ def merge_page_rows(
     return pages
 
 
+DESKTOP_FILTER = [{"dimension": "device", "operator": "equals", "expression": "DESKTOP"}]
+
+
+def mark_burst_pages(
+    pages: list[dict[str, Any]],
+    desktop_rows: list[dict[str, Any]],
+    cfg: dict[str, Any],
+) -> int:
+    """Flag pages whose non-desktop impressions look like a scraper burst and add their desktop figures.
+
+    Adds `desktop_impressions`, `desktop_position`, `desktop_ctr` and `burst_suspected` to every page that has
+    desktop data. Findings use the desktop numbers for flagged pages (`clean_metrics`). Returns the flag count.
+    """
+    desktop: dict[str, dict[str, float]] = {}
+    for row in desktop_rows:
+        keys = row.get("keys") or []
+        if keys:
+            desktop[str(keys[0])] = {
+                "impressions": float(row.get("impressions", 0)),
+                "clicks": float(row.get("clicks", 0)),
+                "position": float(row.get("position", 0)),
+            }
+    flagged = 0
+    for page in pages:
+        page["burst_suspected"] = False
+        d = desktop.get(str(page.get("page")))
+        if not d or d["impressions"] <= 0:
+            continue
+        impressions = float(page.get("impressions", 0))
+        other = impressions - d["impressions"]
+        page["desktop_impressions"] = int(d["impressions"])
+        page["desktop_position"] = round(d["position"], 4)
+        page["desktop_ctr"] = round(d["clicks"] / d["impressions"], 6)
+        if other < float(cfg.get("min_other_impressions", 200)) or impressions <= 0:
+            continue
+        if other / impressions < float(cfg.get("min_other_share", 0.5)):
+            continue
+        other_position = (float(page.get("position", 0)) * impressions - d["position"] * d["impressions"]) / other
+        if other_position - d["position"] >= float(cfg.get("min_position_gap", 8.0)):
+            page["burst_suspected"] = True
+            flagged += 1
+    return flagged
+
+
+def clean_metrics(page: dict[str, Any]) -> tuple[int, float, float]:
+    """(impressions, position, ctr) to judge a page on: desktop only when a burst is suspected."""
+    if page.get("burst_suspected") and page.get("desktop_impressions"):
+        return (
+            int(page["desktop_impressions"]),
+            float(page["desktop_position"]),
+            float(page["desktop_ctr"]),
+        )
+    return (
+        int(page.get("impressions", 0)),
+        float(page.get("position", 0)),
+        float(page.get("ctr", 0)),
+    )
+
+
+def filter_burst_queries(
+    queries: list[dict[str, Any]],
+    desktop_rows: list[dict[str, Any]],
+    burst_pages: set[str],
+) -> list[dict[str, Any]]:
+    """On burst-suspected pages keep only queries that also appear on desktop, with their desktop figures."""
+    desktop: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in desktop_rows:
+        keys = row.get("keys") or []
+        if len(keys) >= 2:
+            desktop[(str(keys[0]), str(keys[1]))] = row
+    cleaned: list[dict[str, Any]] = []
+    for row in queries:
+        if row.get("page") not in burst_pages:
+            cleaned.append(row)
+            continue
+        match = desktop.get((str(row.get("query")), str(row.get("page"))))
+        if match is None:
+            continue
+        cleaned.append(
+            {
+                **row,
+                "clicks": int(match.get("clicks", 0)),
+                "impressions": int(match.get("impressions", 0)),
+                "ctr": round(float(match.get("ctr", 0)), 6),
+                "position": round(float(match.get("position", 0)), 4),
+                "desktop_only": True,
+            }
+        )
+    return cleaned
+
+
 def is_ai_source(source: str) -> bool:
     lowered = source.casefold()
     return any(term in lowered for term in AI_SOURCE_TERMS)
@@ -415,9 +516,7 @@ def build_findings(report: dict[str, Any], thresholds: dict[str, Any]) -> list[d
     if isinstance(gsc, dict) and gsc.get("status") == "ok":
         ctr_cfg = thresholds["ctr_opportunity"]
         for page in gsc.get("pages", []):
-            impressions = int(page.get("impressions", 0))
-            position = float(page.get("position", 0))
-            ctr = float(page.get("ctr", 0))
+            impressions, position, ctr = clean_metrics(page)
             if (
                 impressions >= ctr_cfg["min_impressions"]
                 and ctr_cfg["position_min"] <= position <= ctr_cfg["position_max"]
@@ -431,6 +530,11 @@ def build_findings(report: dict[str, Any], thresholds: dict[str, Any]) -> list[d
                         (
                             f"Page ranks near position {position:.1f} with "
                             f"{impressions} impressions but CTR is {ctr * 100:.1f}%."
+                            + (
+                                " Desktop numbers: a non-desktop impression burst is suspected on this page."
+                                if page.get("burst_suspected")
+                                else ""
+                            )
                         ),
                         page.get("page"),
                     )
@@ -500,6 +604,8 @@ def build_findings(report: dict[str, Any], thresholds: dict[str, Any]) -> list[d
                     break
 
         for page in gsc.get("pages", []):
+            if page.get("burst_suspected"):
+                continue  # impressions are inflated by a non-desktop burst, a drop is not a real drop
             prev_impressions = int(page.get("prev_impressions", 0))
             impressions = int(page.get("impressions", 0))
             if prev_impressions >= drop_cfg["min_previous_impressions"]:
@@ -784,6 +890,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         ("GSC clicks", "gsc_clicks", "gsc_clicks_prev"),
         ("Queries in top 20", "queries_top20", None),
         ("Average position", "avg_position", "avg_position_prev"),
+        ("Google AI impressions (AI Overviews and AI Mode)", "ai_impressions", "ai_impressions_prev"),
+        ("Google AI clicks", "ai_clicks", "ai_clicks_prev"),
         ("Plausible visitors (all sources)", "plausible_visitors", "plausible_visitors_prev"),
         ("Organic search visitors", "organic_visitors", "organic_visitors_prev"),
         ("AI assistant visitors", "ai_visitors", "ai_visitors_prev"),
@@ -899,9 +1007,38 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.extend(["## Top pages", "", "| Page | Impressions | Clicks | Position |", "| --- | ---: | ---: | ---: |"])
         for page in gsc.get("pages", [])[:10]:
             path = urllib.parse.urlparse(page["page"]).path
+            flag = " (burst suspected)" if page.get("burst_suspected") else ""
             lines.append(
-                f"| {path} | {page['impressions']} | {page['clicks']} | {format_num(page['position'])} |"
+                f"| {path}{flag} | {page['impressions']} | {page['clicks']} | {format_num(page['position'])} |"
             )
+        burst = gsc.get("burst") or {}
+        if burst.get("pages"):
+            lines.extend(
+                [
+                    "",
+                    f"Burst filter: {len(burst['pages'])} page(s) have many non-desktop impressions far down the "
+                    "results (scraper-like). Their CTR and position findings use desktop numbers only, and their "
+                    "impression drops are ignored. Do not retitle a page because of its blended numbers.",
+                ]
+            )
+        elif str(burst.get("status", "")).startswith("unavailable"):
+            lines.extend(["", f"Burst filter {burst['status']}; blended numbers are used."])
+        generative = gsc.get("generative_ai")
+        if isinstance(generative, dict) and generative.get("pages"):
+            lines.extend(
+                [
+                    "",
+                    "## Top pages in Google AI features (AI Overviews and AI Mode)",
+                    "",
+                    "Search Console `scope: generativeAi`; included in the totals above. No queries or position exist for this scope.",
+                    "",
+                    "| Page | Impressions | Before | Clicks |",
+                    "| --- | ---: | ---: | ---: |",
+                ]
+            )
+            for page in generative["pages"][:10]:
+                path = urllib.parse.urlparse(page["page"]).path
+                lines.append(f"| {path} | {page['impressions']} | {page['prev_impressions']} | {page['clicks']} |")
         lines.extend(["", "## Top queries", "", "| Query | Impressions | Clicks | Position |", "| --- | ---: | ---: | ---: |"])
         for query_row in gsc.get("queries", [])[:15]:
             lines.append(
@@ -1047,14 +1184,21 @@ class GSCClient:
         *,
         dimensions: list[str] | None = None,
         row_limit: int = 1000,
+        filters: list[dict[str, str]] | None = None,
+        scope: str | None = None,
     ) -> list[dict[str, Any]]:
         payload: dict[str, Any] = {
             "startDate": start,
             "endDate": end,
             "rowLimit": row_limit,
         }
+        if scope:
+            # "generativeAi": only AI Overviews and AI Mode (clicks and impressions by page, no queries or position).
+            payload["scope"] = scope
         if dimensions:
             payload["dimensions"] = dimensions
+        if filters:
+            payload["dimensionFilterGroups"] = [{"groupType": "and", "filters": filters}]
         encoded_site = urllib.parse.quote(site, safe="")
         return self._post_json(
             f"{GSC_ANALYTICS_BASE}/sites/{encoded_site}/searchAnalytics/query",
@@ -1082,17 +1226,23 @@ class GSCClient:
             },
             method="POST",
         )
-        try:
-            with urllib.request.urlopen(
-                request, timeout=timeout or self._timeout, context=ssl_context()
-            ) as response:
-                data = json.load(response)
-        except urllib.error.HTTPError as error:
-            raise OrganicReportError(
-                f"GSC request failed with HTTP {error.code}{_google_error_detail(error)}"
-            ) from error
-        except (urllib.error.URLError, TimeoutError) as error:
-            raise OrganicReportError("GSC request failed") from error
+        # Google answers an occasional 429 or 5xx on Search Console: retry a few times before failing the report.
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(
+                    request, timeout=timeout or self._timeout, context=ssl_context()
+                ) as response:
+                    data = json.load(response)
+                break
+            except urllib.error.HTTPError as error:
+                if error.code in (429, 500, 502, 503, 504) and attempt < 2:
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                raise OrganicReportError(
+                    f"GSC request failed with HTTP {error.code}{_google_error_detail(error)}"
+                ) from error
+            except (urllib.error.URLError, TimeoutError) as error:
+                raise OrganicReportError("GSC request failed") from error
         if not isinstance(data, dict):
             raise OrganicReportError("GSC returned a non-object response")
         return data
@@ -1198,6 +1348,32 @@ def _first_metric(payload: dict[str, Any]) -> int:
     return int(metrics[0]) if metrics and metrics[0] is not None else 0
 
 
+def _channel_sources(
+    client: PlausibleClient, site_id: str, filters: list[Any], current: list[str], previous: list[str]
+) -> list[dict[str, Any]]:
+    """Visitors per source (ChatGPT, Perplexity, Claude, ...) inside one channel, both windows."""
+    per_window: dict[str, dict[str, int]] = {}
+    for label, window in (("current", current), ("previous", previous)):
+        payload = client.query(
+            {
+                "site_id": site_id,
+                "metrics": ["visitors"],
+                "date_range": window,
+                "dimensions": ["visit:source"],
+                "filters": filters,
+            }
+        )
+        rows = plausible_rows_to_metrics(payload.get("results", []), dimension_name="source")
+        per_window[label] = {str(row.get("source", "")): int(row.get("visitors", 0)) for row in rows}
+    names = set(per_window["current"]) | set(per_window["previous"])
+    sources = [
+        {"source": name, "visitors": per_window["current"].get(name, 0), "visitors_previous": per_window["previous"].get(name, 0)}
+        for name in names
+    ]
+    sources.sort(key=lambda row: (-row["visitors"], -row["visitors_previous"], row["source"]))
+    return sources
+
+
 def build_channel_section(
     client: PlausibleClient,
     *,
@@ -1240,6 +1416,8 @@ def build_channel_section(
                     )
             if not conversion_terms:
                 entry.pop("conversion_visitors")
+            if key == "ai_assistants":
+                entry["sources"] = _channel_sources(client, site_id, filters, current, previous)
             channels[key] = entry
         except Exception:  # noqa: BLE001 - isolated: a missing channel must not break the Plausible section
             continue
@@ -1539,11 +1717,49 @@ def build_conversion_section(
     }
 
 
+def build_generative_ai_section(client: GSCClient, *, site: str, windows: dict[str, list[str]]) -> dict[str, Any]:
+    """Clicks and impressions from Google's generative AI features (AI Overviews and AI Mode).
+
+    Search Console API, `scope: generativeAi` (data from 2026-05-18). These numbers are already part
+    of the overall totals. A property without AI impressions returns no rows, which counts as zero.
+    """
+    current = windows["current"]
+    previous = windows["previous"]
+
+    def totals(window: list[str]) -> dict[str, int]:
+        rows = client.search_analytics(site, window[0], window[1], row_limit=1, scope="generativeAi")
+        return {
+            "clicks": sum(int(row.get("clicks", 0)) for row in rows),
+            "impressions": sum(int(row.get("impressions", 0)) for row in rows),
+        }
+
+    page_rows = client.search_analytics(
+        site, current[0], current[1], dimensions=["page"], row_limit=25, scope="generativeAi"
+    )
+    previous_pages = {
+        str((row.get("keys") or [""])[0]): int(row.get("impressions", 0))
+        for row in client.search_analytics(
+            site, previous[0], previous[1], dimensions=["page"], row_limit=25000, scope="generativeAi"
+        )
+    }
+    pages = [
+        {
+            "page": str((row.get("keys") or [""])[0]),
+            "impressions": int(row.get("impressions", 0)),
+            "clicks": int(row.get("clicks", 0)),
+            "prev_impressions": previous_pages.get(str((row.get("keys") or [""])[0]), 0),
+        }
+        for row in page_rows
+    ]
+    return {"current": totals(current), "previous": totals(previous), "pages": pages}
+
+
 def build_gsc_section(
     client: GSCClient,
     *,
     site: str,
     windows: dict[str, list[str]],
+    burst_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     current = windows["current"]
     previous = windows["previous"]
@@ -1569,11 +1785,35 @@ def build_gsc_section(
         dimensions=["query", "page"],
         row_limit=25000,
     )
+    pages = merge_page_rows(page_current, page_previous, 50)
+    burst_status = "off"
+    burst_pages: list[str] = []
     all_queries = merge_query_page_rows(query_rows, 25000)
+    if burst_cfg is None:
+        burst_cfg = DEFAULT_THRESHOLDS["burst"]
+    if burst_cfg.get("enabled", True):
+        try:
+            desktop_pages = client.search_analytics(
+                site, current[0], current[1], dimensions=["page"], row_limit=25000, filters=DESKTOP_FILTER
+            )
+            desktop_queries = client.search_analytics(
+                site, current[0], current[1], dimensions=["query", "page"], row_limit=25000, filters=DESKTOP_FILTER
+            )
+            mark_burst_pages(pages, desktop_pages, burst_cfg)
+            burst_pages = [str(page["page"]) for page in pages if page.get("burst_suspected")]
+            if burst_pages:
+                all_queries = filter_burst_queries(all_queries, desktop_queries, set(burst_pages))
+            burst_status = "ok"
+        except Exception as error:  # the device split is an extra: never fail the report for it
+            burst_status = f"unavailable: {short_error_message(error)}"
     queries_top20_count = sum(
         1 for row in all_queries if float(row["position"]) <= 20
     )
     queries = all_queries[:150]
+    try:
+        generative_ai = build_generative_ai_section(client, site=site, windows=windows)
+    except Exception:  # noqa: BLE001 - isolated: the AI scope is new and must not break the report
+        generative_ai = None
     return {
         "status": "ok",
         "summary": {
@@ -1581,9 +1821,11 @@ def build_gsc_section(
             "previous": gsc_summary_from_rows(summary_previous),
         },
         "weekly": aggregate_gsc_weekly(weekly_rows),
-        "pages": merge_page_rows(page_current, page_previous, 50),
+        "pages": pages,
         "queries": queries,
         "queries_top20_count": queries_top20_count,
+        "burst": {"status": burst_status, "pages": burst_pages},
+        "generative_ai": generative_ai,
     }
 
 
@@ -1823,6 +2065,7 @@ def build_headline(
     current = summary.get("current", {})
     previous = summary.get("previous", {})
     visitors = plausible.get("visitors", {}) if plausible.get("status") == "ok" else {}
+    generative = gsc.get("generative_ai") if gsc.get("status") == "ok" and isinstance(gsc.get("generative_ai"), dict) else None
     ai_visitors = 0
     if plausible.get("status") == "ok":
         ai_visitors = sum(int(item.get("visitors", 0)) for item in plausible.get("ai_sources", []))
@@ -1872,6 +2115,14 @@ def build_headline(
         )
         if plausible.get("status") == "ok"
         else None,
+        "ai_impressions": generative.get("current", {}).get("impressions") if generative else None,
+        "ai_impressions_prev": generative.get("previous", {}).get("impressions") if generative else None,
+        "ai_clicks": generative.get("current", {}).get("clicks") if generative else None,
+        "ai_clicks_prev": generative.get("previous", {}).get("clicks") if generative else None,
+        "ai_assistant_sources": [
+            {"source": row["source"], "visitors": row["visitors"], "visitors_previous": row["visitors_previous"]}
+            for row in (assistants.get("sources") or [])[:4]
+        ],
         "organic_visitors": channel_value(organic, "visitors", "current"),
         "organic_visitors_prev": channel_value(organic, "visitors", "previous"),
         "organic_conversion_visitors": channel_value(organic, "conversion_visitors", "current"),
@@ -1968,7 +2219,10 @@ def build_report(
     if gsc_client is not None:
         try:
             report["gsc"] = build_gsc_section(
-                gsc_client, site=gsc_site, windows=windows
+                gsc_client,
+                site=gsc_site,
+                windows=windows,
+                burst_cfg=thresholds.get("burst"),
             )
         except OrganicReportError as error:
             report["gsc"] = unavailable_section(str(error))
