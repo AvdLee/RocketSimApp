@@ -326,6 +326,9 @@ jobs:
           WEEK: ${{ steps.ctx.outputs.week }}
           MONTHLY: ${{ steps.ctx.outputs.monthly }}
           QUIET: ${{ steps.guard.outputs.quiet }}
+          # First guard run. After a repair attempt the guard JSON is newer and wins (read below).
+          NEEDS_REVIEW: ${{ steps.guard.outputs.needs_review }}
+          CONVERSION: ${{ steps.guard.outputs.conversion }}
           GUARD_OUTCOME: ${{ steps.guard.outcome }}
           CHECKS_OUTCOME: ${{ (steps.checks.outcome == 'success' || steps.repair.outcome == 'success') && 'success' || 'failure' }}
         run: |
@@ -367,6 +370,22 @@ jobs:
           gh label create organic-monthly --color 1D76DB --description "Weekly organic loop with the monthly AI visibility check" --force > /dev/null
           labels=(--label organic-weekly)
           if [ "$MONTHLY" = "yes" ]; then labels+=(--label organic-monthly); fi
+          # The guard JSON is rewritten after every repair attempt, so it has the final verdict.
+          guard_value() { python3 -c "import json,sys;d=json.load(open('$RUNNER_TEMP/guard.json'));v=d.get(sys.argv[1]);print(str(v).lower() if isinstance(v,bool) else v)" "$1" 2>/dev/null || true; }
+          final=$(guard_value needs_review); if [ -n "$final" ]; then NEEDS_REVIEW="$final"; fi
+          final=$(guard_value conversion_touched); if [ -n "$final" ]; then CONVERSION="$final"; fi
+          review_reason=""
+          if [ "$CONVERSION" = "true" ]; then
+            gh label create organic-conversion --color D93F0B --description "Organic loop change that touches conversion elements" --force > /dev/null
+            labels+=(--label organic-conversion)
+          fi
+          if [ "$NEEDS_REVIEW" = "true" ]; then
+            review_reason=$(python3 -c "import json;d=json.load(open('$RUNNER_TEMP/guard.json'));print('; '.join(d.get('review_reasons') or ['review needed']))" 2>/dev/null || echo "review needed")
+            {
+              printf '\n## Review needed\n\nNot merged automatically because:\n\n'
+              python3 -c "import json;d=json.load(open('$RUNNER_TEMP/guard.json'));print('\n'.join('- ' + r for r in d.get('review_reasons') or ['review needed']))" 2>/dev/null || echo "- review needed"
+            } >> .organic-pr/body.md
+          fi
           pr_url=$(gh pr create --base "$DEFAULT_BRANCH" --head "$branch" \
             --title "$(cat .organic-pr/title.txt)" --body-file .organic-pr/body.md \
             --assignee "$GITHUB_REPOSITORY_OWNER" "${labels[@]}")
@@ -386,8 +405,11 @@ jobs:
             exit 0
           fi
 
+          # Conversion changes have a higher variance than SEO edits: the owner merges them.
+          if [ "$MODE" = "auto" ] && [ "$NEEDS_REVIEW" = "true" ]; then MODE=manual; fi
           if [ "$MODE" != "auto" ]; then
             out status ready
+            if [ -n "$review_reason" ]; then out reason "$review_reason"; fi
             exit 0
           fi
 

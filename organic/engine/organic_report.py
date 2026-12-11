@@ -11,9 +11,11 @@ import base64
 import copy
 import datetime as dt
 import json
+import math
 import os
 import re
 import shutil
+import statistics
 import ssl
 import subprocess
 import tempfile
@@ -54,6 +56,9 @@ AI_SOURCE_TERMS = (
     "kagi",
     "duckduckgo ai",
     "meta ai",
+    "grok",
+    "deepseek",
+    "mistral",
 )
 
 DEFAULT_CONVERSION_LABEL = "Conversion visitors"
@@ -75,6 +80,8 @@ DEFAULT_THRESHOLDS: dict[str, Any] = {
     "traffic_drop": {"min_previous_impressions": 50, "drop_ratio": 0.30},
     "retitle_cooldown_days": 28,
     "index_request": {"after_days": 1, "cooldown_days": 7, "max_attempts": 3, "max_per_run": 10},
+    "conversion_gap": {"max_ratio": 0.6},
+    "conversion_drop": {"min_previous_visitors": 100, "drop_ratio": 0.3},
 }
 
 
@@ -580,6 +587,10 @@ def build_findings(report: dict[str, Any], thresholds: dict[str, Any]) -> list[d
                     )
                 )
 
+    conversion = plausible.get("conversion") if isinstance(plausible, dict) else None
+    if isinstance(conversion, dict):
+        findings.extend(_conversion_findings(conversion, thresholds))
+
     capped: list[dict[str, Any]] = []
     for finding_id in (
         "ctr_opportunity",
@@ -588,6 +599,8 @@ def build_findings(report: dict[str, Any], thresholds: dict[str, Any]) -> list[d
         "not_indexed",
         "canonical_mismatch",
         "traffic_drop",
+        "conversion_gap",
+        "conversion_drop",
         "http_error",
         "ai_referral",
     ):
@@ -598,6 +611,60 @@ def build_findings(report: dict[str, Any], thresholds: dict[str, Any]) -> list[d
         )
         capped.extend(group[:10])
     return capped
+
+
+def _conversion_findings(conversion: dict[str, Any], thresholds: dict[str, Any]) -> list[dict[str, Any]]:
+    gap_cfg = {**DEFAULT_THRESHOLDS["conversion_gap"], **thresholds.get("conversion_gap", {})}
+    drop_cfg = {**DEFAULT_THRESHOLDS["conversion_drop"], **thresholds.get("conversion_drop", {})}
+    site_rate = (conversion.get("primary") or {}).get("rate")
+    findings: list[dict[str, Any]] = []
+    pages = sorted(conversion.get("pages", []), key=lambda item: int(item.get("visitors", 0)), reverse=True)
+    for page in pages:
+        visitors = int(page.get("visitors", 0))
+        rate = page.get("rate")
+        if site_rate and rate is not None and rate < site_rate * gap_cfg["max_ratio"]:
+            findings.append(
+                _finding(
+                    "conversion_gap",
+                    "attention",
+                    "Page converts below the site average",
+                    (
+                        f"{page['page']} has {visitors} visitors and converts at {rate * 100:.1f}% "
+                        f"against {site_rate * 100:.1f}% for the site."
+                    ),
+                    page["page"],
+                )
+            )
+        previous_visitors = int(page.get("visitors_previous", 0))
+        previous_rate = page.get("rate_previous")
+        if (
+            visitors >= drop_cfg["min_previous_visitors"]
+            and previous_visitors >= drop_cfg["min_previous_visitors"]
+            and rate is not None
+            and previous_rate
+            and (previous_rate - rate) / previous_rate >= drop_cfg["drop_ratio"]
+        ):
+            z = two_proportion_z(
+                int(page.get("goal_visitors_previous", 0)),
+                previous_visitors,
+                int(page.get("goal_visitors", 0)),
+                visitors,
+            )
+            if z is not None and z < -1.96:
+                findings.append(
+                    _finding(
+                        "conversion_drop",
+                        "attention",
+                        "Page conversion rate dropped",
+                        (
+                            f"{page['page']} fell from {previous_rate * 100:.1f}% "
+                            f"({page.get('goal_visitors_previous', 0)} of {previous_visitors}) to {rate * 100:.1f}% "
+                            f"({page.get('goal_visitors', 0)} of {visitors}), z = {z:.2f}."
+                        ),
+                        page["page"],
+                    )
+                )
+    return findings
 
 
 def _finding_sort_key(item: dict[str, Any], report: dict[str, Any]) -> int:
@@ -634,6 +701,66 @@ def format_num(value: float | int | None, decimals: int = 1) -> str:
     return f"{float(value):.{decimals}f}"
 
 
+def _rate_text(rate: float | None) -> str:
+    return "-" if rate is None else f"{rate * 100:.1f}%"
+
+
+def _conversion_markdown(conversion: Any) -> list[str]:
+    if not isinstance(conversion, dict):
+        return []
+    lines = [
+        "## Conversion",
+        "",
+        "| Goal | Goal visitors | Visitors | Rate | Previous rate |",
+        "| --- | ---: | ---: | ---: | ---: |",
+    ]
+    for row in [conversion["primary"], *conversion.get("secondary", [])]:
+        lines.append(
+            f"| {row['label']} | {row['goal_visitors']} | {row['visitors']} | "
+            f"{_rate_text(row['rate'])} | {_rate_text(row['rate_previous'])} |"
+        )
+    pages = conversion.get("pages", [])
+    if pages:
+        lines.extend(
+            [
+                "",
+                "### Conversion per page (primary goal)",
+                "",
+                "| Page | Visitors | Goal visitors | Rate | Previous rate |",
+                "| --- | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        for page in pages:
+            lines.append(
+                f"| {page['page']} | {page['visitors']} | {page['goal_visitors']} | "
+                f"{_rate_text(page['rate'])} | {_rate_text(page['rate_previous'])} |"
+            )
+    for breakdown in conversion.get("breakdowns", []):
+        if not breakdown.get("rows"):
+            continue
+        lines.extend(
+            ["", f"### Primary goal by `{breakdown['prop']}` (visitors / events)", "", "| Value | Visitors / events |", "| --- | ---: |"]
+        )
+        for row in breakdown["rows"]:
+            lines.append(f"| {row['value']} | {row['visitors']} / {row['events']} |")
+    feasibility = conversion.get("test_feasibility") or {}
+    sample = feasibility.get("required_sample_per_arm")
+    weeks = feasibility.get("weeks_for_one_test")
+    if sample and weeks:
+        lines.extend(
+            [
+                "",
+                (
+                    f"Test feasibility: detecting a {feasibility['relative_lift'] * 100:.0f}% relative lift on the primary "
+                    f"rate needs about {sample} visitors per arm, so one clean A/B test takes about {weeks} weeks at "
+                    f"{feasibility['weekly_visitors']} visitors per week. A weekly before/after is mostly noise."
+                ),
+            ]
+        )
+    lines.append("")
+    return lines
+
+
 def render_markdown(report: dict[str, Any]) -> str:
     week = report.get("report_week", "")
     windows = report.get("windows", {})
@@ -657,10 +784,21 @@ def render_markdown(report: dict[str, Any]) -> str:
         ("GSC clicks", "gsc_clicks", "gsc_clicks_prev"),
         ("Queries in top 20", "queries_top20", None),
         ("Average position", "avg_position", "avg_position_prev"),
-        ("Plausible visitors", "plausible_visitors", "plausible_visitors_prev"),
-        ("AI visitors", "ai_visitors", "ai_visitors_prev"),
+        ("Plausible visitors (all sources)", "plausible_visitors", "plausible_visitors_prev"),
+        ("Organic search visitors", "organic_visitors", "organic_visitors_prev"),
+        ("AI assistant visitors", "ai_visitors", "ai_visitors_prev"),
         (
-            str(report.get("headline", {}).get("conversion_label") or DEFAULT_CONVERSION_LABEL),
+            f"{report.get('headline', {}).get('conversion_label') or DEFAULT_CONVERSION_LABEL} (organic search)",
+            "organic_conversion_visitors",
+            "organic_conversion_visitors_prev",
+        ),
+        (
+            f"{report.get('headline', {}).get('conversion_label') or DEFAULT_CONVERSION_LABEL} (AI assistants)",
+            "ai_conversion_visitors",
+            "ai_conversion_visitors_prev",
+        ),
+        (
+            f"{report.get('headline', {}).get('conversion_label') or DEFAULT_CONVERSION_LABEL} (all sources)",
             "conversion_visitors",
             "conversion_visitors_prev",
         ),
@@ -799,6 +937,7 @@ def render_markdown(report: dict[str, Any]) -> str:
                     f"| {goal['goal']} | {goal['visitors']} | {goal['events']} | {rate_text}% |"
                 )
         lines.append("")
+        lines.extend(_conversion_markdown(plausible.get("conversion")))
 
     unavailable: list[str] = []
     for section in ("gsc", "index", "indexing", "http", "plausible"):
@@ -1049,6 +1188,64 @@ def goal_matches(name: str, terms: tuple[str, ...]) -> bool:
     return any(term.casefold() in folded for term in terms)
 
 
+CHANNEL_ORGANIC_SEARCH = "Organic Search"
+CHANNEL_AI_ASSISTANTS = "AI Assistants"
+
+
+def _first_metric(payload: dict[str, Any]) -> int:
+    results = payload.get("results") or []
+    metrics = (results[0].get("metrics") or []) if results else []
+    return int(metrics[0]) if metrics and metrics[0] is not None else 0
+
+
+def build_channel_section(
+    client: PlausibleClient,
+    *,
+    site_id: str,
+    current: list[str],
+    previous: list[str],
+    conversion_terms: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Visitors and conversion visitors per traffic channel that SEO and GEO work can move.
+
+    Total site visitors also react to campaigns, newsletters and social posts, so the weekly
+    summary only counts Plausible's "Organic Search" and "AI Assistants" channels. A channel whose
+    queries fail is left out instead of failing the report.
+    """
+    channels: dict[str, Any] = {}
+    for key, channel in (("organic_search", CHANNEL_ORGANIC_SEARCH), ("ai_assistants", CHANNEL_AI_ASSISTANTS)):
+        filters = [["is", "visit:channel", [channel]]]
+        try:
+            entry: dict[str, Any] = {"channel": channel, "visitors": {}, "conversion_visitors": {}}
+            for label, window in (("current", current), ("previous", previous)):
+                total = client.query(
+                    {"site_id": site_id, "metrics": ["visitors"], "date_range": window, "filters": filters}
+                )
+                entry["visitors"][label] = _first_metric(total)
+                if conversion_terms:
+                    goals = client.query(
+                        {
+                            "site_id": site_id,
+                            "metrics": ["visitors"],
+                            "date_range": window,
+                            "dimensions": ["event:goal"],
+                            "filters": filters,
+                        }
+                    )
+                    rows = plausible_rows_to_metrics(goals.get("results", []), dimension_name="goal")
+                    entry["conversion_visitors"][label] = sum(
+                        int(row.get("visitors", 0))
+                        for row in rows
+                        if goal_matches(str(row.get("goal", "")), conversion_terms)
+                    )
+            if not conversion_terms:
+                entry.pop("conversion_visitors")
+            channels[key] = entry
+        except Exception:  # noqa: BLE001 - isolated: a missing channel must not break the Plausible section
+            continue
+    return channels
+
+
 def build_plausible_section(
     client: PlausibleClient,
     *,
@@ -1056,6 +1253,7 @@ def build_plausible_section(
     current: list[str],
     previous: list[str],
     conversion_terms: tuple[str, ...] = (),
+    conversion: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     totals_current = client.query(
         {
@@ -1137,7 +1335,7 @@ def build_plausible_section(
         for row in previous_goal_rows
         if goal_matches(str(row.get("goal", "")), conversion_terms)
     )
-    return {
+    section = {
         "status": "ok",
         "visitors": {
             "current": total_visitors(totals_current),
@@ -1149,6 +1347,195 @@ def build_plausible_section(
         "conversion_visitors_previous": conversion_visitors_previous,
         "goals": plausible_rows_to_metrics(goals.get("results", []), dimension_name="goal"),
         "pages": plausible_rows_to_metrics(pages.get("results", []), dimension_name="page"),
+    }
+    section["channels"] = build_channel_section(
+        client, site_id=site_id, current=current, previous=previous, conversion_terms=conversion_terms
+    )
+    if conversion_terms and conversion is not None:
+        try:
+            section["conversion"] = build_conversion_section(
+                client,
+                site_id=site_id,
+                current=current,
+                previous=previous,
+                goals=section["goals"],
+                goals_previous=previous_goal_rows,
+                visitors_current=section["visitors"]["current"],
+                visitors_previous=section["visitors"]["previous"],
+                primary_terms=conversion_terms,
+                secondary=conversion.get("secondary", []),
+                breakdown_props=conversion.get("breakdown_props", []),
+                primary_label=str(conversion.get("label") or DEFAULT_CONVERSION_LABEL),
+                min_page_visitors=int(conversion.get("lane", {}).get("min_page_visitors", 100)),
+            )
+        except Exception:  # noqa: BLE001 - isolated: a failing lane must not break the Plausible section
+            pass
+    return section
+
+
+def required_sample_per_arm(
+    baseline_rate: float,
+    relative_lift: float = 0.15,
+    alpha: float = 0.05,
+    power: float = 0.8,
+) -> int | None:
+    """Visitors needed per arm to detect a relative lift (two-sided two-proportion normal approximation)."""
+    p1 = baseline_rate
+    p2 = baseline_rate * (1 + relative_lift)
+    if not 0 < p1 < 1 or not 0 < p2 < 1:
+        return None
+    normal = statistics.NormalDist()
+    z_alpha = normal.inv_cdf(1 - alpha / 2)
+    z_power = normal.inv_cdf(power)
+    p_bar = (p1 + p2) / 2
+    spread = z_alpha * math.sqrt(2 * p_bar * (1 - p_bar)) + z_power * math.sqrt(p1 * (1 - p1) + p2 * (1 - p2))
+    return math.ceil(spread**2 / (p2 - p1) ** 2)
+
+
+def two_proportion_z(successes_a: int, total_a: int, successes_b: int, total_b: int) -> float | None:
+    """z of (b - a): negative when the rate in b is lower than in a."""
+    if total_a <= 0 or total_b <= 0:
+        return None
+    pooled = (successes_a + successes_b) / (total_a + total_b)
+    error = math.sqrt(pooled * (1 - pooled) * (1 / total_a + 1 / total_b))
+    if error == 0:
+        return None
+    return (successes_b / total_b - successes_a / total_a) / error
+
+
+def _rate(goal_visitors: int, visitors: int) -> float | None:
+    return round(goal_visitors / visitors, 4) if visitors > 0 else None
+
+
+def build_conversion_section(
+    client: PlausibleClient,
+    *,
+    site_id: str,
+    current: list[str],
+    previous: list[str],
+    goals: list[dict[str, Any]],
+    goals_previous: list[dict[str, Any]],
+    visitors_current: int,
+    visitors_previous: int,
+    primary_terms: tuple[str, ...],
+    secondary: list[dict[str, Any]],
+    breakdown_props: list[str],
+    primary_label: str,
+    min_page_visitors: int,
+) -> dict[str, Any]:
+    """Conversion rates per goal, per page and per custom property. A failing sub-query degrades to an empty list."""
+
+    def query(body: dict[str, Any]) -> list[dict[str, Any]]:
+        try:
+            return list(client.query({"site_id": site_id, **body}).get("results") or [])
+        except Exception:  # noqa: BLE001 - the conversion lane must never break the report
+            return []
+
+    def goal_visitors(rows: list[dict[str, Any]], terms: tuple[str, ...]) -> int:
+        return sum(int(row.get("visitors", 0)) for row in rows if goal_matches(str(row.get("goal", "")), terms))
+
+    def site_row(label: str, terms: tuple[str, ...]) -> dict[str, Any]:
+        now = goal_visitors(goals, terms)
+        before = goal_visitors(goals_previous, terms)
+        return {
+            "label": label,
+            "goal_visitors": now,
+            "goal_visitors_previous": before,
+            "visitors": visitors_current,
+            "visitors_previous": visitors_previous,
+            "rate": _rate(now, visitors_current),
+            "rate_previous": _rate(before, visitors_previous),
+        }
+
+    primary = site_row(primary_label, primary_terms)
+    secondary_rows = [
+        site_row(str(item["label"]), tuple(str(term) for term in item["goal_terms"])) for item in secondary
+    ]
+    names = [
+        str(row["goal"]) for row in goals + goals_previous if goal_matches(str(row.get("goal", "")), primary_terms)
+    ]
+    names = sorted(set(names))
+    pages: list[dict[str, Any]] = []
+    breakdowns: list[dict[str, Any]] = []
+    if names:
+        goal_filter = [["is", "event:goal", names]]
+
+        def by_page(window: list[str], filters: list[Any] | None) -> dict[str, int]:
+            body: dict[str, Any] = {
+                "metrics": ["visitors"],
+                "date_range": window,
+                "dimensions": ["event:page"],
+            }
+            if filters:
+                body["filters"] = filters
+            return {
+                str(row["dimensions"][0]): int(row["metrics"][0] or 0)
+                for row in query(body)
+                if row.get("dimensions") and row.get("metrics")
+            }
+
+        page_visitors = by_page(current, None)
+        top = sorted(
+            ((path, count) for path, count in page_visitors.items() if count >= min_page_visitors),
+            key=lambda item: item[1],
+            reverse=True,
+        )[:25]
+        if top:
+            page_goals = by_page(current, goal_filter)
+            previous_visitors = by_page(previous, None)
+            previous_goals = by_page(previous, goal_filter)
+            for path, count in top:
+                now = page_goals.get(path, 0)
+                before = previous_goals.get(path, 0)
+                pages.append(
+                    {
+                        "page": path,
+                        "visitors": count,
+                        "goal_visitors": now,
+                        "rate": _rate(now, count),
+                        "visitors_previous": previous_visitors.get(path, 0),
+                        "goal_visitors_previous": before,
+                        "rate_previous": _rate(before, previous_visitors.get(path, 0)),
+                    }
+                )
+        for prop in breakdown_props:
+            rows = query(
+                {
+                    "metrics": ["visitors", "events"],
+                    "date_range": current,
+                    "dimensions": [f"event:props:{prop}"],
+                    "filters": goal_filter,
+                    "pagination": {"limit": 15},
+                }
+            )
+            breakdowns.append(
+                {
+                    "prop": prop,
+                    "rows": [
+                        {
+                            "value": str(row["dimensions"][0]),
+                            "visitors": int((row.get("metrics") or [0, 0])[0] or 0),
+                            "events": int((row.get("metrics") or [0, 0])[1] or 0),
+                        }
+                        for row in rows[:15]
+                        if row.get("dimensions")
+                    ],
+                }
+            )
+    sample = required_sample_per_arm(primary["rate"]) if primary["rate"] else None
+    weeks = round(2 * sample / (visitors_current / (WINDOW_DAYS / 7)), 1) if sample and visitors_current else None
+    return {
+        "primary": primary,
+        "secondary": secondary_rows,
+        "goal_names": names,
+        "pages": pages,
+        "breakdowns": breakdowns,
+        "test_feasibility": {
+            "relative_lift": 0.15,
+            "required_sample_per_arm": sample,
+            "weekly_visitors": round(visitors_current / (WINDOW_DAYS / 7)) if visitors_current else None,
+            "weeks_for_one_test": weeks,
+        },
     }
 
 
@@ -1439,11 +1826,23 @@ def build_headline(
     ai_visitors = 0
     if plausible.get("status") == "ok":
         ai_visitors = sum(int(item.get("visitors", 0)) for item in plausible.get("ai_sources", []))
+    channels = plausible.get("channels") if plausible.get("status") == "ok" and isinstance(plausible.get("channels"), dict) else {}
+    organic = channels.get("organic_search") or {}
+    assistants = channels.get("ai_assistants") or {}
+
+    def channel_value(entry: dict[str, Any], group: str, window: str) -> int | None:
+        value = (entry.get(group) or {}).get(window)
+        return int(value) if isinstance(value, (int, float)) else None
+
+    if assistants.get("visitors"):
+        # Plausible's own AI Assistants channel is more complete than matching source names.
+        ai_visitors = channel_value(assistants, "visitors", "current") or 0
     conversion_visitors = 0
     if plausible.get("status") == "ok":
         for goal in plausible.get("goals", []):
             if goal_matches(str(goal.get("goal", "")), conversion_terms):
                 conversion_visitors += int(goal.get("visitors", 0))
+    primary_conversion = (plausible.get("conversion") or {}).get("primary") or {} if plausible.get("status") == "ok" else {}
     indexed_urls = 0
     published_urls = 0
     if index.get("status") == "ok":
@@ -1466,9 +1865,19 @@ def build_headline(
         "plausible_visitors": visitors.get("current"),
         "plausible_visitors_prev": visitors.get("previous"),
         "ai_visitors": ai_visitors if plausible.get("status") == "ok" else None,
-        "ai_visitors_prev": plausible.get("ai_visitors_previous")
+        "ai_visitors_prev": (
+            channel_value(assistants, "visitors", "previous")
+            if assistants.get("visitors")
+            else plausible.get("ai_visitors_previous")
+        )
         if plausible.get("status") == "ok"
         else None,
+        "organic_visitors": channel_value(organic, "visitors", "current"),
+        "organic_visitors_prev": channel_value(organic, "visitors", "previous"),
+        "organic_conversion_visitors": channel_value(organic, "conversion_visitors", "current"),
+        "organic_conversion_visitors_prev": channel_value(organic, "conversion_visitors", "previous"),
+        "ai_conversion_visitors": channel_value(assistants, "conversion_visitors", "current"),
+        "ai_conversion_visitors_prev": channel_value(assistants, "conversion_visitors", "previous"),
         "conversion_label": conversion_label,
         "conversion_visitors_prev": plausible.get("conversion_visitors_previous")
         if plausible.get("status") == "ok"
@@ -1476,6 +1885,8 @@ def build_headline(
         "conversion_visitors": conversion_visitors
         if plausible.get("status") == "ok"
         else None,
+        "conversion_rate": primary_conversion.get("rate"),
+        "conversion_rate_prev": primary_conversion.get("rate_previous"),
         "indexed_urls": indexed_urls if index.get("status") == "ok" else None,
         "published_urls": published_urls if index.get("status") == "ok" else None,
         "sitemap_urls": index.get("sitemap_urls") if index.get("status") == "ok" else None,
@@ -1634,6 +2045,7 @@ def build_report(
                 current=windows["current"],
                 previous=windows["previous"],
                 conversion_terms=conversion_terms,
+                conversion=conversion,
             )
         except OrganicReportError as error:
             report["plausible"] = unavailable_section(str(error))

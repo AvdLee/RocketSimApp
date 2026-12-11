@@ -1,4 +1,6 @@
+import contextlib
 import datetime as dt
+import io
 import importlib.util
 import json
 import subprocess
@@ -62,6 +64,44 @@ class ConfigTests(unittest.TestCase):
             write_site(root, {"merge": {"mode": "yolo"}})
             with self.assertRaises(config.ConfigError):
                 config.load_site_config(root / "organic" / "site.json")
+
+
+class ConversionConfigTests(unittest.TestCase):
+    def load(self, conversion: dict):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_site(root, {"conversion": conversion})
+            return config.load_site_config(root / "organic" / "site.json")
+
+    def test_lane_defaults_keep_old_site_json_working(self):
+        site = self.load({"label": "Taps", "goal_terms": ["app store"]})
+        self.assertEqual(site["conversion"]["goal_terms"], ["app store"])
+        self.assertEqual(site["conversion"]["secondary"], [])
+        self.assertEqual(site["conversion"]["breakdown_props"], [])
+        lane = site["conversion"]["lane"]
+        self.assertFalse(lane["enabled"])
+        self.assertEqual((lane["merge_mode"], lane["min_page_visitors"], lane["page_lock_days"]), ("manual", 100, 28))
+
+    def test_lane_validation(self):
+        with self.assertRaisesRegex(config.ConfigError, "merge_mode"):
+            self.load({"lane": {"merge_mode": "yolo"}})
+        with self.assertRaisesRegex(config.ConfigError, "invalid regex"):
+            self.load({"lane": {"markers": ["ok", "(unclosed"]}})
+        with self.assertRaisesRegex(config.ConfigError, "protected_tracking"):
+            self.load({"lane": {"protected_tracking": ["[bad"]}})
+        with self.assertRaisesRegex(config.ConfigError, "secondary"):
+            self.load({"secondary": [{"label": "x"}]})
+        site = self.load({"secondary": [{"label": "Signup", "goal_terms": ["signup"]}], "lane": {"merge_mode": "auto"}})
+        self.assertEqual(site["conversion"]["lane"]["merge_mode"], "auto")
+
+    def test_shipped_template_is_valid(self):
+        template_path = ENGINE.parent / "templates" / "site.json"
+        if not template_path.is_file():
+            self.skipTest("templates/ only exists in Mission Control, not in a site repo")
+        template = json.loads(template_path.read_text())
+        site = self.load(template["conversion"])
+        self.assertFalse(site["conversion"]["lane"]["enabled"])
+        self.assertEqual(len(site["conversion"]["lane"]["protected_tracking"]), 3)
 
 
 class InspectionTests(unittest.TestCase):
@@ -221,7 +261,163 @@ class GuardTests(unittest.TestCase):
         self.assertTrue(any("Needs you" in p for p in result["problems"]))
 
 
+class ConversionGuardTests(unittest.TestCase):
+    CTA = '<a href="https://apps.apple.com/app/id1?ct=hero" plausible-event-name=App+Store+Click>Get</a>\n'
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.root = Path(self.directory.name)
+        git(self.root, "init", "-q")
+        git(self.root, "config", "user.email", "t@example.com")
+        git(self.root, "config", "user.name", "t")
+        write_site(self.root)
+        (self.root / "src/content").mkdir(parents=True)
+        (self.root / "src/content/home.md").write_text(self.CTA + "Hero copy\n")
+        (self.root / "src/content/other.md").write_text("Other\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "init")
+        self.site = config.load_site_config(self.root / "organic" / "site.json")
+        (self.root / ".organic-pr").mkdir()
+        (self.root / ".organic-pr/title.txt").write_text("Organic 2026-W47: test")
+        (self.root / ".organic-pr/body.md").write_text("## Email summary\n- x\n\n## Needs you\n- Nothing.")
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def lane(self, **values):
+        self.site["conversion"]["lane"].update(values)
+
+    def home(self, text: str):
+        (self.root / "src/content/home.md").write_text(text)
+
+    def test_everything_is_a_no_op_without_config(self):
+        self.home("No tracking left\n")
+        result = guard.evaluate(self.root, self.site)
+        self.assertTrue(result["ok"], result["problems"])
+        self.assertFalse(result["conversion_touched"])
+        self.assertFalse(result["needs_review"])
+        self.assertEqual((result["locked_files"], result["review_reasons"]), ([], []))
+
+    def test_tracking_removal_and_alteration_are_blocked_additions_allowed(self):
+        self.lane(protected_tracking=[r"plausible-event-name=[^\s\"'`>]+", r"apps\.apple\.com/[^\s\"'`)<>]*"])
+        self.home(self.CTA + "Hero copy\n" + self.CTA.replace("ct=hero", "ct=footer"))
+        result = guard.evaluate(self.root, self.site)
+        self.assertTrue(result["ok"], result["problems"])
+        self.home(self.CTA.replace("plausible-event-name=App+Store+Click", "") + "Better copy\n")
+        problems = "\n".join(guard.evaluate(self.root, self.site)["problems"])
+        self.assertIn("Tracking changed in src/content/home.md: plausible-event-name=App+Store+Click removed or altered", problems)
+        self.home(self.CTA.replace("ct=hero", "ct=other"))
+        problems = "\n".join(guard.evaluate(self.root, self.site)["problems"])
+        self.assertIn("apps.apple.com/app/id1?ct=hero removed or altered", problems)
+        (self.root / "src/content/home.md").unlink()
+        problems = "\n".join(guard.evaluate(self.root, self.site)["problems"])
+        self.assertIn("Tracking changed in src/content/home.md", problems)
+
+    def test_duplicate_tracking_needs_the_same_count(self):
+        self.lane(protected_tracking=[r"plausible-event-name=[^\s\"'`>]+"])
+        self.home(self.CTA + self.CTA)
+        git(self.root, "commit", "-qam", "two ctas")
+        self.home(self.CTA)
+        self.assertFalse(guard.evaluate(self.root, self.site)["ok"])
+
+    def test_binary_files_are_skipped(self):
+        self.lane(protected_tracking=["apps"])
+        (self.root / "src/content/img.bin").write_bytes(b"\xff\xfe apps \x00")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "binary")
+        (self.root / "src/content/img.bin").write_bytes(b"\xff\xfe\x00\x01")
+        self.assertTrue(guard.evaluate(self.root, self.site)["ok"])
+
+    def test_conversion_touched_by_path_and_marker(self):
+        self.lane(enabled=True, paths=["src/content/home.md"], markers=[r"(?i)get the app\b"])
+        self.home(self.CTA + "Changed\n")
+        self.assertTrue(guard.evaluate(self.root, self.site)["conversion_touched"])
+        self.home(self.CTA + "Hero copy\n")
+        (self.root / "src/content/other.md").write_text("Other\nGet the app today\n")
+        self.assertTrue(guard.evaluate(self.root, self.site)["conversion_touched"])
+        (self.root / "src/content/other.md").write_text("Other\nget the appetite\n")
+        self.assertFalse(guard.evaluate(self.root, self.site)["conversion_touched"])
+        (self.root / "organic/BACKLOG.md").write_text("- get the app\n")
+        self.assertFalse(guard.evaluate(self.root, self.site)["conversion_touched"])
+
+    def test_marker_only_matches_added_lines(self):
+        self.lane(enabled=True, markers=["Hero copy"])
+        (self.root / "src/content/other.md").write_text("Other\nmore\n")
+        self.assertFalse(guard.evaluate(self.root, self.site)["conversion_touched"])
+
+    def test_declared_conversion_row_makes_the_run_a_conversion_run(self):
+        self.lane(enabled=True)
+        (self.root / "src/content/other.md").write_text("Other\nsofter intro\n")
+        header = "| Date | Page | Lane | Change |\n| --- | --- | --- | --- |\n"
+        (self.root / "organic/EXPERIMENTS.md").write_text(header + "| 2026-12-14 | `/blog/a/` | seo | Retitled |\n")
+        self.assertFalse(guard.evaluate(self.root, self.site)["conversion_touched"])
+        (self.root / "organic/EXPERIMENTS.md").write_text(header + "| 2026-12-14 | `/blog/a/` | conversion | CTA copy |\n")
+        result = guard.evaluate(self.root, self.site)
+        self.assertTrue(result["conversion_touched"])
+        self.assertTrue(result["needs_review"])
+
+    def test_needs_review_logic(self):
+        self.lane(enabled=True, paths=["src/content/home.md"])
+        self.home(self.CTA + "Changed\n")
+        result = guard.evaluate(self.root, self.site)
+        self.assertTrue(result["ok"], result["problems"])
+        self.assertTrue(result["needs_review"])
+        self.assertEqual(len(result["review_reasons"]), 1)
+        self.lane(merge_mode="auto")
+        result = guard.evaluate(self.root, self.site)
+        self.assertFalse(result["needs_review"])
+        self.assertEqual(result["review_reasons"], [])
+        self.lane(enabled=False, merge_mode="manual")
+        result = guard.evaluate(self.root, self.site)
+        self.assertTrue(result["conversion_touched"])
+        self.assertFalse(result["needs_review"])
+        self.lane(enabled=True)
+        (self.root / "src/content/home.md").write_text(self.CTA + "Hero copy\n")
+        (self.root / "src/content/other.md").write_text("Other\nmore\n")
+        self.assertFalse(guard.evaluate(self.root, self.site)["needs_review"])
+
+    def test_page_lock_forces_review_even_in_auto_mode(self):
+        self.lane(enabled=True, merge_mode="auto", paths=["src/content/*.md"])
+        self.home(self.CTA + "Week 46\n")
+        git(self.root, "commit", "-qam", "Organic 2026-W46: hero copy")
+        (self.root / "src/content/other.md").write_text("Other 2\n")
+        git(self.root, "commit", "-qam", "Unrelated human commit")
+        self.home(self.CTA + "Week 47\n")
+        result = guard.evaluate(self.root, self.site)
+        self.assertTrue(result["ok"], result["problems"])
+        self.assertEqual(result["locked_files"], ["src/content/home.md"])
+        self.assertTrue(result["needs_review"])
+        self.assertIn("src/content/home.md", result["review_reasons"][0])
+        self.home(self.CTA + "Week 46\n")
+        (self.root / "src/content/other.md").write_text("Other 3\n")
+        result = guard.evaluate(self.root, self.site)
+        self.assertEqual(result["locked_files"], [])
+        self.assertFalse(result["needs_review"])
+
+    def test_github_output_has_conversion_and_needs_review(self):
+        write_site(self.root, {"conversion": {"lane": {"enabled": True, "paths": ["src/content/home.md"]}}})
+        git(self.root, "commit", "-qam", "lane on")
+        self.home(self.CTA + "Changed\n")
+        out = self.root / "gh-output.txt"
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = guard.main(["--root", str(self.root), "--github-output", str(out)])
+        self.assertEqual(code, 0)
+        text = out.read_text()
+        self.assertIn("conversion=true", text)
+        self.assertIn("needs_review=true", text)
+
+
 class NotifyTests(unittest.TestCase):
+    def test_ready_email_shows_the_review_reason(self):
+        args = dict(
+            site_name="Demo", status="ready", report_week="2026-W47", email_summary="- x", needs_you=[],
+            headline={}, link="https://example.com/pr/1",
+        )
+        _subject, html_body, text_body = notify.build_summary_email(**args, reason="it changes conversion elements")
+        self.assertIn("waits for your merge: it changes conversion elements.", html_body)
+        _subject, html_body, _text = notify.build_summary_email(**args, reason="unknown")
+        self.assertIn("waits for your merge.", html_body)
+
     def test_summary_email_per_status(self):
         for status in ("merged", "ready", "blocked", "quiet"):
             subject, html_body, text_body = notify.build_summary_email(
@@ -287,6 +483,46 @@ class NotifyTests(unittest.TestCase):
         self.assertTrue(notify.should_send_key_reminder(-3))
 
 
+class NumbersTests(unittest.TestCase):
+    HEADLINE = {
+        "gsc_impressions": 55716, "gsc_impressions_prev": 52000,
+        "gsc_clicks": 2693, "gsc_clicks_prev": 3314,
+        "avg_position": 8.0, "avg_position_prev": 4.9,
+        "plausible_visitors": 11185, "plausible_visitors_prev": 8364,
+        "organic_visitors": 2591, "organic_visitors_prev": 2400,
+        "ai_visitors": 97, "ai_visitors_prev": 93,
+        "conversion_label": "App Store Install visitors",
+        "organic_conversion_visitors": 495, "organic_conversion_visitors_prev": 600,
+        "ai_conversion_visitors": 12, "ai_conversion_visitors_prev": 8,
+        "queries_top20": 968, "indexed_urls": 57, "published_urls": 60, "sitemap_urls": 110,
+    }
+
+    def test_two_groups_read_before_now_change_without_position_or_total_visitors(self):
+        groups = dict(notify._numbers_groups(self.HEADLINE))
+        self.assertEqual(list(groups), ["Search (Google)", "AI assistants"])
+        impressions = groups["Search (Google)"][0]
+        self.assertEqual(impressions[:3], ("Impressions", "52,000", "55,716"))
+        labels = [row[0] for rows in groups.values() for row in rows]
+        self.assertNotIn("Average position", labels)
+        self.assertNotIn("Website visitors", labels)
+        self.assertIn("App Store Install visitors from AI assistants", labels)
+        self.assertEqual(
+            [row[0] for row in groups["AI assistants"]],
+            ["Visitors from AI assistants", "App Store Install visitors from AI assistants"],
+        )
+
+    def test_rows_without_channel_data_are_left_out(self):
+        old = {k: v for k, v in self.HEADLINE.items() if "organic_" not in k and "ai_conversion" not in k}
+        groups = dict(notify._numbers_groups(old))
+        self.assertNotIn("Visitors from organic search", [row[0] for row in groups["Search (Google)"]])
+        self.assertEqual([row[0] for row in groups["AI assistants"]], ["Visitors from AI assistants"])
+
+    def test_email_tables_put_before_left_of_now(self):
+        html_text, text = notify._numbers_section(self.HEADLINE)
+        self.assertLess(html_text.index("Before"), html_text.index("Now"))
+        self.assertLess(text.index("52,000"), text.index("55,716"))
+
+
 class SlackTests(unittest.TestCase):
     def test_mrkdwn_converts_links_bold_and_escapes(self):
         text = notify._mrkdwn("Fixed [the page](https://a.com/x) and **bold** & <b>, see https://b.com/y.")
@@ -311,7 +547,8 @@ class SlackTests(unittest.TestCase):
         text = json.dumps(blocks)
         self.assertIn("<https://rocketsim.app/x|a page>", text)
         self.assertNotIn("Needs you", text)
-        self.assertIn("Search impressions", text)
+        self.assertIn("Search (Google)", text)
+        self.assertIn("Impressions: 100 \\u2192 *120*", text)
         buttons = blocks[-1]["elements"]
         self.assertEqual([b["text"]["text"] for b in buttons], ["View merged pull request", "Open report"])
         self.assertTrue(all(b["url"].startswith("https://") for b in buttons))
