@@ -87,6 +87,10 @@ Once the skill is installed and RocketSim is running, your agent can:
 - Audit the visible screen for accessibility problems, fix them, and validate the result with `rocketsim accessibility-audit` (see [Accessibility Audit](/docs/features/accessibility/accessibility-audit/))
 - Capture and control iPhone Duo Simulators, including the hinge pose
 
+## What about performance problems?
+
+The RocketSim skill covers inspecting and interacting with your running app. For slow screens, hangs, or dropped frames, record a trace with RocketSim's [Performance Trace](/docs/features/performance/performance-trace) tab and use [RocketTrace](https://rockettrace.app/docs/workflows/cli-and-agent/?utm_source=rocketsim&utm_medium=referral&utm_campaign=rockettrace&utm_content=agent_skill_docs) and its own Agent Skill. It gives your agent compact, ranked findings instead of a raw Instruments trace, so the agent can fix the most expensive problem first and record again to verify it.
+
 ## How to verify it works
 
 First, check your setup:
@@ -107,6 +111,7 @@ The same command discovers booted Simulators shown through Xcode 27's Device Hub
 
 - [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli) — the commands agents use to inspect and interact with the Simulator
 - [Browser Preview](/docs/features/agentic-development/browser-preview) — live interaction and visual feedback from your browser
+- [Performance Trace](/docs/features/performance/performance-trace) — record a performance trace from RocketSim and analyze it with RocketTrace
 - [Agentic Development with RocketSim](/docs/features/agentic-development/) — scenarios, example prompts, and why RocketSim is effective for agent-driven Simulator automation
 - [CLI & Agent settings](/docs/settings/cli-and-agent) — installing and repairing the CLI and skill
 - [How we test AI agents for the iOS Simulator](/blog/testing-ai-agents-ios-simulator) — repeatable scenarios, benchmark methodology, and results

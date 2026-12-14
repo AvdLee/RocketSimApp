@@ -296,6 +296,11 @@ export default defineConfig({
           autogenerate: { directory: "docs/features/build-insights" },
         },
         {
+          label: "Performance",
+          collapsed: true,
+          autogenerate: { directory: "docs/features/performance" },
+        },
+        {
           label: "Accessibility",
           collapsed: true,
           autogenerate: { directory: "docs/features/accessibility" },

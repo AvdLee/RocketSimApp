@@ -27,6 +27,12 @@ If you prefer dedicated articles with extra insights into Swift-related code, he
 - [**Location Simulation in Xcode's Simulator**](https://www.avanderlee.com/workflow/location-simulation-xcode-simulator/)
 - [**Testing push notifications on the iOS simulator**](https://www.avanderlee.com/workflow/testing-push-notifications-ios-simulator/)
 
+### Performance
+
+- [**Xcode Instruments: Profile, Fix, and Verify Performance**](https://www.avanderlee.com/debugging/xcode-instruments-time-profiler/)
+- [**SwiftUI Performance: Find Redraws in Xcode Instruments**](https://www.avanderlee.com/swiftui/swiftui-performance-xcode-instruments/)
+- [**Debugging SwiftUI views: what caused that change?**](https://www.avanderlee.com/swiftui/debugging-swiftui-views/)
+
 ### Quick Actions & Debugging
 
 - [**Localization testing in Xcode**](https://www.avanderlee.com/xcode/localization-testing-in-xcode/)
