@@ -9,6 +9,9 @@ Outcome values: `pending`, `kept`, `reverted`, `inconclusive` (fewer than 50 imp
 | 2026-12-07 | `/blog/fixing-devicehub-xcode-simulator/` | Rewrote title and meta to lead with "Device Hub vs Simulator" / "What is Device Hub" phrasing from top queries | CTR rises above 2% while position stays near 6 | 7075 imp, 101 clicks, 1.4% CTR, pos 6.1 | 2027-01-04 | pending |
 | 2026-12-07 | `/docs/features/capturing/device-hub-support/` | Rewrote title and meta to name RocketSim + Xcode 27 Device Hub and screenshot/recording actions | CTR rises above 2% at similar position | 2367 imp, 33 clicks, 1.4% CTR, pos 7.0 | 2027-01-04 | pending |
 | 2026-12-07 | `/docs/features/app-actions/deeplinks-universal-links/` | Rewrote title and meta to "Test Deep Links in the iOS Simulator" | CTR rises from 0.6% toward 2% | 697 imp, 4 clicks, 0.6% CTR, pos 12.4 | 2027-01-04 | pending |
+| 2026-12-14 | `/docs/features/capturing/touch-indicators/` | Rewrote title and meta to "iOS Simulator Touch Indicators" and "show touches" phrasing | CTR rises above 2% while position stays near 6 | 1033 imp, 18 clicks, 1.7% CTR, pos 6.4 | 2027-01-11 | pending |
+| 2026-12-14 | `/blog/xcodebuildmcp-xcode-mcp/` | Rewrote title and meta to include XcodeBuildMCP, MobileBuildMCP, and Xcode MCP | CTR rises above 2% while position stays near 6.5 | 828 imp, 8 clicks, 1.0% CTR, pos 6.5 | 2027-01-11 | pending |
+| 2026-12-14 | `/blog/ai-agents-ios-simulator/` | Rewrote title and meta to "Xcode Simulator Agent" / "iOS Simulator agent" phrasing | CTR rises above 2% while position stays near 11 | 470 imp, 5 clicks, 1.1% CTR, pos 10.9 | 2027-01-11 | pending |
 
 ## Decisions with no page change
 
@@ -19,3 +22,15 @@ Outcome values: `pending`, `kept`, `reverted`, `inconclusive` (fewer than 50 imp
 - 2026-12-07: Content gap `rocketcyber pricing` is a different product; ignore. `voice over testing` added to backlog against the existing VoiceOver post.
 - 2026-12-07: `/for-teams/` CTR opportunity is owner-only (marketing page template). Logged on backlog, not Needs you.
 - 2026-12-07: AI referral (ChatGPT 92) recorded; no action per playbook.
+- 2026-12-14: No experiments due. The 2026-12-07 title tests stay pending until 2027-01-04. Current window still shows those pages under 2% CTR, but one week is too early to keep, revert, or call inconclusive.
+- 2026-12-14: Skipped CTR rewrites on `/blog/fixing-devicehub-xcode-simulator/`, `/docs/features/capturing/device-hub-support/`, and `/docs/features/app-actions/deeplinks-universal-links/` because the 28-day retitle cooldown is still open.
+- 2026-12-14: `/features/` (1825 imp, 0.7% CTR, pos 4.2) and `/for-teams/` (697 imp, 1.6% CTR, pos 4.5) are owner-only. `/features/` title and meta live in `docs/src/content/features/-index.md`, outside writable paths. Logged on backlog, not Needs you.
+- 2026-12-14: Skipped `/blog/ios-simulator-mcp/` this week. Title and description already use the exact query "iOS Simulator MCP". Impression × CTR-gap was smaller than the three pages we changed. Recheck after those experiments.
+- 2026-12-14: Skipped `/features/agentic-development/` this week even though the live title is Browser Preview-heavy. The report has no query rows for that URL, so a title rewrite could not match measured top queries. Left on the backlog.
+- 2026-12-14: `/blog/testing-ai-agents-ios-simulator/` left the CTR band (pos 15.6). No title rewrite. Watch next window.
+- 2026-12-14: Homepage striking-distance queries are unchanged in kind. Same owner-only title/meta constraint as 2026-12-07.
+- 2026-12-14: Traffic drops: Device Hub features post impressions 12091 to 7593 and position 4.6 to 6.5; Device Hub docs 3671 to 2109; Slow Animations 708 to 450 with CTR still 3.3%. Demand plus a modest position slip, not a snippet rewrite. No body change.
+- 2026-12-14: Conversion findings (pricing drop, login 0%, claim-offer, features, for-teams, agent-skill, remote Mac mini post) have no playbook content action. Pricing and marketing templates are owner-only. Agent-skill is burst-filtered. No page edit.
+- 2026-12-14: `/docs/features/accessibility/accessibility-audit/` is Discovered, currently not indexed. URL is in the sitemap and linked from docs, blog, and related accessibility pages. No page change for indexing. Indexing requests are not an owner item.
+- 2026-12-14: Content gaps: ignore `rocketcyber pricing`, `sim software`, and `prospectsims`. `voice over testing` stays on the VoiceOver post backlog (19 imp, pos 38.2); no title rewrite because page CTR is 3.8%.
+- 2026-12-14: AI referrals recorded: ChatGPT 87, Kagi 3, Gemini 3. No action.
