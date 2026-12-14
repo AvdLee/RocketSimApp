@@ -221,6 +221,43 @@ class GuardTests(unittest.TestCase):
         self.assertIn("src/content/old.md", problems)
         self.assertNotIn("draft.md", problems)
 
+    def commit_file(self, path, text):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "seed")
+
+    def test_allow_existing_tolerates_known_numbers_but_blocks_new_ones(self):
+        self.site["agent"]["forbidden_additions"] = [
+            {"globs": ["src/content/**"], "pattern": r"\d+(?:[.,]\d+)?\s?%", "allow_existing": True,
+             "existing_in": ["src"], "reason": "no new numbers"}
+        ]
+        self.commit_file("src/content/facts.md", "53% of members left\n")
+        (self.root / "src/content/facts.md").write_text("53% of members left\nSee 53% again\n")
+        (self.root / "src/content/new.md").write_text("Up 77% now\n")
+        self.write_pr()
+        problems = "\n".join(guard.evaluate(self.root, self.site)["problems"])
+        self.assertNotIn("facts.md", problems)
+        self.assertIn("src/content/new.md", problems)
+
+    def test_forbidden_removals_lock_wording(self):
+        self.site["agent"]["forbidden_removals"] = [
+            {"glob": "src/content/**", "pattern": r"(?i)no credit card", "reason": "trial promise"},
+            {"glob": "src/content/strings.ts", "pattern": r"^\s*trialNote:", "strict": True, "reason": "locked key"},
+        ]
+        self.commit_file("src/content/a.md", "Free. No credit card. Start now\n")
+        self.commit_file("src/content/b.md", "Free. No credit card. Start now\n")
+        self.commit_file("src/content/strings.ts", '  trialNote: "60 days free",\n  other: "x",\n')
+        (self.root / "src/content/a.md").write_text("Free. No credit card, really. Begin now\n")
+        (self.root / "src/content/b.md").write_text("Free. Start now\n")
+        (self.root / "src/content/strings.ts").write_text('  trialNote: "60 days free!",\n  other: "x",\n')
+        self.write_pr()
+        problems = "\n".join(guard.evaluate(self.root, self.site)["problems"])
+        self.assertNotIn("a.md", problems)
+        self.assertIn("src/content/b.md", problems)
+        self.assertIn("src/content/strings.ts", problems)
+
     def test_site_change_in_writable_path_passes(self):
         (self.root / "src/content/new.md").write_text("new\n")
         self.write_pr()
@@ -483,6 +520,71 @@ class NotifyTests(unittest.TestCase):
         self.assertTrue(notify.should_send_key_reminder(-3))
 
 
+class NumbersTests(unittest.TestCase):
+    HEADLINE = {
+        "gsc_impressions": 55716, "gsc_impressions_prev": 52000,
+        "gsc_clicks": 2693, "gsc_clicks_prev": 3314,
+        "avg_position": 8.0, "avg_position_prev": 4.9,
+        "plausible_visitors": 11185, "plausible_visitors_prev": 8364,
+        "organic_visitors": 2591, "organic_visitors_prev": 2400,
+        "ai_visitors": 97, "ai_visitors_prev": 93,
+        "conversion_label": "App Store Install visitors",
+        "organic_conversion_visitors": 495, "organic_conversion_visitors_prev": 600,
+        "ai_conversion_visitors": 12, "ai_conversion_visitors_prev": 8,
+        "queries_top20": 968, "indexed_urls": 57, "published_urls": 60, "sitemap_urls": 110,
+        "ai_impressions": 17235, "ai_impressions_prev": 9000, "ai_clicks": 395, "ai_clicks_prev": 300,
+        "ai_assistant_sources": [
+            {"source": "ChatGPT", "visitors": 80, "visitors_previous": 90},
+            {"source": "Perplexity", "visitors": 8, "visitors_previous": 0},
+        ],
+    }
+
+    def test_two_groups_read_before_now_change_without_position_or_total_visitors(self):
+        groups = dict(notify._numbers_groups(self.HEADLINE))
+        self.assertEqual(
+            list(groups),
+            ["Search (Google)", "AI in Google Search (AI Overviews and AI Mode)", "AI assistants (ChatGPT, Claude, Perplexity)"],
+        )
+        impressions = groups["Search (Google)"][0]
+        self.assertEqual(impressions[:3], ("Impressions", "52,000", "55,716"))
+        labels = [row[0] for rows in groups.values() for row in rows]
+        self.assertNotIn("Average position", labels)
+        self.assertNotIn("Website visitors", labels)
+        self.assertIn("App Store Install visitors from AI assistants", labels)
+        self.assertEqual(
+            [row[0] for row in groups["AI assistants (ChatGPT, Claude, Perplexity)"]],
+            [
+                "Visitors from AI assistants",
+                "\u21b3 ChatGPT",
+                "\u21b3 Perplexity",
+                "App Store Install visitors from AI assistants",
+            ],
+        )
+        google_ai = groups["AI in Google Search (AI Overviews and AI Mode)"]
+        self.assertEqual(google_ai[0][:3], ("Impressions", "9,000", "17,235"))
+        self.assertEqual(google_ai[2][:3], ("Share of all impressions", "17%", "31%"))
+        self.assertEqual(google_ai[2][3], "+14 pts")
+
+    def test_rows_without_channel_data_are_left_out(self):
+        old = {
+            k: v for k, v in self.HEADLINE.items()
+            if "organic_" not in k and "ai_conversion" not in k and k not in ("ai_impressions", "ai_impressions_prev", "ai_clicks", "ai_clicks_prev", "ai_assistant_sources")
+        }
+        groups = dict(notify._numbers_groups(old))
+        self.assertNotIn("Visitors from organic search", [row[0] for row in groups["Search (Google)"]])
+        self.assertEqual(list(groups), ["Search (Google)", "AI assistants (ChatGPT, Claude, Perplexity)"])
+        self.assertEqual([row[0] for row in groups["AI assistants (ChatGPT, Claude, Perplexity)"]], ["Visitors from AI assistants"])
+
+    def test_google_ai_group_is_hidden_without_any_ai_impressions(self):
+        quiet = {**self.HEADLINE, "ai_impressions": 0, "ai_impressions_prev": 0}
+        self.assertNotIn("AI in Google Search (AI Overviews and AI Mode)", dict(notify._numbers_groups(quiet)))
+
+    def test_email_tables_put_before_left_of_now(self):
+        html_text, text = notify._numbers_section(self.HEADLINE)
+        self.assertLess(html_text.index("Before"), html_text.index("Now"))
+        self.assertLess(text.index("52,000"), text.index("55,716"))
+
+
 class SlackTests(unittest.TestCase):
     def test_mrkdwn_converts_links_bold_and_escapes(self):
         text = notify._mrkdwn("Fixed [the page](https://a.com/x) and **bold** & <b>, see https://b.com/y.")
@@ -507,7 +609,8 @@ class SlackTests(unittest.TestCase):
         text = json.dumps(blocks)
         self.assertIn("<https://rocketsim.app/x|a page>", text)
         self.assertNotIn("Needs you", text)
-        self.assertIn("Search impressions", text)
+        self.assertIn("Search (Google)", text)
+        self.assertIn("Impressions: 100 \\u2192 *120*", text)
         buttons = blocks[-1]["elements"]
         self.assertEqual([b["text"]["text"] for b in buttons], ["View merged pull request", "Open report"])
         self.assertTrue(all(b["url"].startswith("https://") for b in buttons))

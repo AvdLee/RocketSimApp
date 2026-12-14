@@ -1,0 +1,5110 @@
+{
+  "schema_version": 1,
+  "report_week": "2026-W51",
+  "generated_at": "2026-12-14T07:52:53Z",
+  "windows": {
+    "current": [
+      "2026-11-14",
+      "2026-12-11"
+    ],
+    "previous": [
+      "2026-10-17",
+      "2026-11-13"
+    ]
+  },
+  "gsc": {
+    "status": "ok",
+    "summary": {
+      "current": {
+        "clicks": 2588,
+        "impressions": 56914,
+        "ctr": 0.045472,
+        "position": 8.6792
+      },
+      "previous": {
+        "clicks": 3199,
+        "impressions": 51916,
+        "ctr": 0.061619,
+        "position": 5.1709
+      }
+    },
+    "weekly": [
+      {
+        "week_start": "2026-10-19",
+        "clicks": 834,
+        "impressions": 13110,
+        "position": 5.1138
+      },
+      {
+        "week_start": "2026-10-26",
+        "clicks": 796,
+        "impressions": 13010,
+        "position": 4.9489
+      },
+      {
+        "week_start": "2026-11-02",
+        "clicks": 821,
+        "impressions": 12920,
+        "position": 5.183
+      },
+      {
+        "week_start": "2026-11-09",
+        "clicks": 765,
+        "impressions": 13380,
+        "position": 5.6102
+      },
+      {
+        "week_start": "2026-11-16",
+        "clicks": 686,
+        "impressions": 13475,
+        "position": 5.7319
+      },
+      {
+        "week_start": "2026-11-23",
+        "clicks": 603,
+        "impressions": 13461,
+        "position": 9.5576
+      },
+      {
+        "week_start": "2026-11-30",
+        "clicks": 618,
+        "impressions": 16542,
+        "position": 11.7691
+      },
+      {
+        "week_start": "2026-12-07",
+        "clicks": 552,
+        "impressions": 10933,
+        "position": 7.0772
+      }
+    ],
+    "pages": [
+      {
+        "page": "https://www.rocketsim.app/",
+        "clicks": 1163,
+        "impressions": 14706,
+        "ctr": 0.079083,
+        "position": 8.8827,
+        "prev_impressions": 10867,
+        "prev_position": 6.0431,
+        "burst_suspected": false,
+        "desktop_impressions": 5821,
+        "desktop_position": 6.7537,
+        "desktop_ctr": 0.129875
+      },
+      {
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 163,
+        "impressions": 7593,
+        "ctr": 0.021467,
+        "position": 6.5488,
+        "prev_impressions": 12091,
+        "prev_position": 4.5575,
+        "burst_suspected": false,
+        "desktop_impressions": 579,
+        "desktop_position": 4.7737,
+        "desktop_ctr": 0.025907
+      },
+      {
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 83,
+        "impressions": 7164,
+        "ctr": 0.011586,
+        "position": 6.499,
+        "prev_impressions": 6809,
+        "prev_position": 5.5491,
+        "burst_suspected": false,
+        "desktop_impressions": 728,
+        "desktop_position": 6.4739,
+        "desktop_ctr": 0.001374
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/networking/network-speed-control/",
+        "clicks": 101,
+        "impressions": 3188,
+        "ctr": 0.031681,
+        "position": 5.7036,
+        "prev_impressions": 3202,
+        "prev_position": 3.7951,
+        "burst_suspected": false,
+        "desktop_impressions": 352,
+        "desktop_position": 3.983,
+        "desktop_ctr": 0.028409
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/capturing/simulator-camera-support/",
+        "clicks": 211,
+        "impressions": 3177,
+        "ctr": 0.066415,
+        "position": 7.5143,
+        "prev_impressions": 2566,
+        "prev_position": 5.1048,
+        "burst_suspected": false,
+        "desktop_impressions": 534,
+        "desktop_position": 7.0468,
+        "desktop_ctr": 0.06367
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/app-actions/device-hub-file-imports/",
+        "clicks": 168,
+        "impressions": 3064,
+        "ctr": 0.05483,
+        "position": 4.5176,
+        "prev_impressions": 3309,
+        "prev_position": 4.1366,
+        "burst_suspected": false,
+        "desktop_impressions": 95,
+        "desktop_position": 6.5053,
+        "desktop_ctr": 0.010526
+      },
+      {
+        "page": "https://www.rocketsim.app/pricing/",
+        "clicks": 68,
+        "impressions": 2959,
+        "ctr": 0.022981,
+        "position": 4.6553,
+        "prev_impressions": 3034,
+        "prev_position": 3.5303,
+        "burst_suspected": false,
+        "desktop_impressions": 1549,
+        "desktop_position": 4.0323,
+        "desktop_ctr": 0.010329
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/app-actions/location-simulation/",
+        "clicks": 61,
+        "impressions": 2111,
+        "ctr": 0.028896,
+        "position": 9.7409,
+        "prev_impressions": 1811,
+        "prev_position": 6.407,
+        "burst_suspected": false,
+        "desktop_impressions": 361,
+        "desktop_position": 8.3047,
+        "desktop_ctr": 0.01662
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/capturing/device-hub-support/",
+        "clicks": 23,
+        "impressions": 2109,
+        "ctr": 0.010906,
+        "position": 7.7895,
+        "prev_impressions": 3671,
+        "prev_position": 5.9218,
+        "burst_suspected": false,
+        "desktop_impressions": 204,
+        "desktop_position": 8.8284,
+        "desktop_ctr": 0.004902
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/agentic-development/rocketsim-cli/",
+        "clicks": 44,
+        "impressions": 2059,
+        "ctr": 0.02137,
+        "position": 5.1855,
+        "prev_impressions": 2147,
+        "prev_position": 3.476,
+        "burst_suspected": false,
+        "desktop_impressions": 1066,
+        "desktop_position": 2.3386,
+        "desktop_ctr": 0.018762
+      },
+      {
+        "page": "https://www.rocketsim.app/features/",
+        "clicks": 12,
+        "impressions": 1825,
+        "ctr": 0.006575,
+        "position": 4.1962,
+        "prev_impressions": 1962,
+        "prev_position": 3.1967,
+        "burst_suspected": false,
+        "desktop_impressions": 978,
+        "desktop_position": 2.2444,
+        "desktop_ctr": 0.005112
+      },
+      {
+        "page": "https://www.rocketsim.app/blog/how-to-test-voiceover-on-the-xcode-simulator/",
+        "clicks": 64,
+        "impressions": 1687,
+        "ctr": 0.037937,
+        "position": 9.4173,
+        "prev_impressions": 1227,
+        "prev_position": 4.1222,
+        "burst_suspected": false,
+        "desktop_impressions": 83,
+        "desktop_position": 4.4699,
+        "desktop_ctr": 0.024096
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/",
+        "clicks": 9,
+        "impressions": 1549,
+        "ctr": 0.00581,
+        "position": 3.7456,
+        "prev_impressions": 1713,
+        "prev_position": 2.9603,
+        "burst_suspected": false,
+        "desktop_impressions": 873,
+        "desktop_position": 2.0699,
+        "desktop_ctr": 0.002291
+      },
+      {
+        "page": "https://www.rocketsim.app/blog/ios-simulator-camera/",
+        "clicks": 29,
+        "impressions": 1117,
+        "ctr": 0.025962,
+        "position": 14.8827,
+        "prev_impressions": 1046,
+        "prev_position": 5.6004,
+        "burst_suspected": false,
+        "desktop_impressions": 223,
+        "desktop_position": 25.3677,
+        "desktop_ctr": 0.008969
+      },
+      {
+        "page": "https://www.rocketsim.app/blog/testing-ai-agents-ios-simulator/",
+        "clicks": 15,
+        "impressions": 1052,
+        "ctr": 0.014259,
+        "position": 15.6008,
+        "prev_impressions": 1005,
+        "prev_position": 7.0388,
+        "burst_suspected": false,
+        "desktop_impressions": 178,
+        "desktop_position": 11.9831,
+        "desktop_ctr": 0.005618
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/capturing/touch-indicators/",
+        "clicks": 18,
+        "impressions": 1033,
+        "ctr": 0.017425,
+        "position": 6.424,
+        "prev_impressions": 981,
+        "prev_position": 5.0153,
+        "burst_suspected": false,
+        "desktop_impressions": 85,
+        "desktop_position": 7.2706,
+        "desktop_ctr": 0.011765
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/getting-started/onboarding/",
+        "clicks": 8,
+        "impressions": 1005,
+        "ctr": 0.00796,
+        "position": 3.7035,
+        "prev_impressions": 1034,
+        "prev_position": 3.5329,
+        "burst_suspected": false,
+        "desktop_impressions": 496,
+        "desktop_position": 2.1996,
+        "desktop_ctr": 0.006048
+      },
+      {
+        "page": "https://www.rocketsim.app/changelog/",
+        "clicks": 10,
+        "impressions": 1003,
+        "ctr": 0.00997,
+        "position": 18.3858,
+        "prev_impressions": 936,
+        "prev_position": 8.1474,
+        "burst_suspected": false,
+        "desktop_impressions": 14,
+        "desktop_position": 21.7143,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/blog/ios-simulator-browser-preview/",
+        "clicks": 90,
+        "impressions": 953,
+        "ctr": 0.094439,
+        "position": 11.4019,
+        "prev_impressions": 694,
+        "prev_position": 8.3862,
+        "burst_suspected": false,
+        "desktop_impressions": 137,
+        "desktop_position": 12.7518,
+        "desktop_ctr": 0.072993
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/capturing/recordings/",
+        "clicks": 19,
+        "impressions": 939,
+        "ctr": 0.020234,
+        "position": 8.7146,
+        "prev_impressions": 1165,
+        "prev_position": 5.2455,
+        "burst_suspected": false,
+        "desktop_impressions": 78,
+        "desktop_position": 4.6538,
+        "desktop_ctr": 0.012821
+      },
+      {
+        "page": "https://www.rocketsim.app/features/agentic-development/",
+        "clicks": 11,
+        "impressions": 848,
+        "ctr": 0.012972,
+        "position": 7.2677,
+        "prev_impressions": 302,
+        "prev_position": 7.3179,
+        "burst_suspected": false,
+        "desktop_impressions": 300,
+        "desktop_position": 4.6367,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/blog/xcodebuildmcp-xcode-mcp/?utm_source=avanderlee&utm_medium=referral&utm_campaign=rocketsim_blog&utm_content=home",
+        "clicks": 8,
+        "impressions": 828,
+        "ctr": 0.009662,
+        "position": 6.5338,
+        "prev_impressions": 207,
+        "prev_position": 5.8213,
+        "burst_suspected": false,
+        "desktop_impressions": 250,
+        "desktop_position": 6.536,
+        "desktop_ctr": 0.012
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/capturing/simulator-camera-support/#does-the-ios-simulator-have-a-camera",
+        "clicks": 0,
+        "impressions": 795,
+        "ctr": 0.0,
+        "position": 3.4767,
+        "prev_impressions": 878,
+        "prev_position": 4.3736,
+        "burst_suspected": false,
+        "desktop_impressions": 226,
+        "desktop_position": 2.2124,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/app-actions/deeplinks-universal-links/",
+        "clicks": 7,
+        "impressions": 740,
+        "ctr": 0.009459,
+        "position": 13.1162,
+        "prev_impressions": 702,
+        "prev_position": 5.906,
+        "burst_suspected": false,
+        "desktop_impressions": 49,
+        "desktop_position": 15.4082,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/capturing/simulator-camera-support/#testing-no-camera-fallbacks",
+        "clicks": 0,
+        "impressions": 738,
+        "ctr": 0.0,
+        "position": 3.5434,
+        "prev_impressions": 833,
+        "prev_position": 4.3866,
+        "burst_suspected": false,
+        "desktop_impressions": 192,
+        "desktop_position": 2.3698,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/for-teams/",
+        "clicks": 11,
+        "impressions": 697,
+        "ctr": 0.015782,
+        "position": 4.5481,
+        "prev_impressions": 926,
+        "prev_position": 3.7981,
+        "burst_suspected": false,
+        "desktop_impressions": 349,
+        "desktop_position": 2.4269,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/agentic-development/agent-skill/",
+        "clicks": 20,
+        "impressions": 681,
+        "ctr": 0.029369,
+        "position": 8.8605,
+        "prev_impressions": 909,
+        "prev_position": 4.4961,
+        "burst_suspected": true,
+        "desktop_impressions": 311,
+        "desktop_position": 3.2122,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/getting-started/setting-up-rocketsim-connect/",
+        "clicks": 14,
+        "impressions": 661,
+        "ctr": 0.02118,
+        "position": 10.0348,
+        "prev_impressions": 792,
+        "prev_position": 5.3043,
+        "burst_suspected": false,
+        "desktop_impressions": 164,
+        "desktop_position": 6.378,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/blog/ios-simulator-mcp/",
+        "clicks": 5,
+        "impressions": 549,
+        "ctr": 0.009107,
+        "position": 9.0656,
+        "prev_impressions": 222,
+        "prev_position": 6.1261,
+        "burst_suspected": false,
+        "desktop_impressions": 141,
+        "desktop_position": 10.7163,
+        "desktop_ctr": 0.007092
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/agentic-development/",
+        "clicks": 12,
+        "impressions": 523,
+        "ctr": 0.022945,
+        "position": 9.6539,
+        "prev_impressions": 415,
+        "prev_position": 7.706,
+        "burst_suspected": false,
+        "desktop_impressions": 116,
+        "desktop_position": 6.1466,
+        "desktop_ctr": 0.025862
+      },
+      {
+        "page": "https://www.rocketsim.app/blog/15-voiceover-navigator-pro-xcode-simulator-recordings/",
+        "clicks": 10,
+        "impressions": 509,
+        "ctr": 0.019646,
+        "position": 13.7112,
+        "prev_impressions": 594,
+        "prev_position": 4.5286,
+        "burst_suspected": true,
+        "desktop_impressions": 63,
+        "desktop_position": 4.5714,
+        "desktop_ctr": 0.031746
+      },
+      {
+        "page": "https://www.rocketsim.app/blog/rocketsim-16-physical-devices-ai-agents/",
+        "clicks": 4,
+        "impressions": 492,
+        "ctr": 0.00813,
+        "position": 16.4492,
+        "prev_impressions": 528,
+        "prev_position": 8.2936,
+        "burst_suspected": false,
+        "desktop_impressions": 30,
+        "desktop_position": 18.6667,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/blog/ai-agents-ios-simulator/",
+        "clicks": 5,
+        "impressions": 470,
+        "ctr": 0.010638,
+        "position": 10.8809,
+        "prev_impressions": 442,
+        "prev_position": 7.914,
+        "burst_suspected": false,
+        "desktop_impressions": 166,
+        "desktop_position": 7.9699,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/design-comparison/slow-animations/",
+        "clicks": 15,
+        "impressions": 450,
+        "ctr": 0.033333,
+        "position": 5.08,
+        "prev_impressions": 708,
+        "prev_position": 3.9011,
+        "burst_suspected": false,
+        "desktop_impressions": 36,
+        "desktop_position": 3.3056,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/networking/network-traffic-monitoring/",
+        "clicks": 4,
+        "impressions": 400,
+        "ctr": 0.01,
+        "position": 11.8575,
+        "prev_impressions": 316,
+        "prev_position": 5.2785,
+        "burst_suspected": false,
+        "desktop_impressions": 142,
+        "desktop_position": 7.6197,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/capturing/screenshots/",
+        "clicks": 6,
+        "impressions": 377,
+        "ctr": 0.015915,
+        "position": 12.6525,
+        "prev_impressions": 392,
+        "prev_position": 9.3316,
+        "burst_suspected": false,
+        "desktop_impressions": 73,
+        "desktop_position": 11.589,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/networking/network-speed-control/#control-network-conditions-from-the-cli",
+        "clicks": 0,
+        "impressions": 372,
+        "ctr": 0.0,
+        "position": 4.7231,
+        "prev_impressions": 438,
+        "prev_position": 5.0525,
+        "burst_suspected": false,
+        "desktop_impressions": 127,
+        "desktop_position": 3.4094,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/networking/network-speed-control/#faq",
+        "clicks": 0,
+        "impressions": 372,
+        "ctr": 0.0,
+        "position": 4.7231,
+        "prev_impressions": 439,
+        "prev_position": 5.0547,
+        "burst_suspected": false,
+        "desktop_impressions": 127,
+        "desktop_position": 3.4094,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/networking/network-speed-control/#how-to-use",
+        "clicks": 0,
+        "impressions": 372,
+        "ctr": 0.0,
+        "position": 4.7231,
+        "prev_impressions": 439,
+        "prev_position": 5.0547,
+        "burst_suspected": false,
+        "desktop_impressions": 127,
+        "desktop_position": 3.4094,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/networking/network-speed-control/#turn-off-the-network-for-the-simulator-only",
+        "clicks": 0,
+        "impressions": 372,
+        "ctr": 0.0,
+        "position": 4.7231,
+        "prev_impressions": 439,
+        "prev_position": 5.0547,
+        "burst_suspected": false,
+        "desktop_impressions": 127,
+        "desktop_position": 3.4094,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/blog/",
+        "clicks": 4,
+        "impressions": 357,
+        "ctr": 0.011204,
+        "position": 13.3894,
+        "prev_impressions": 319,
+        "prev_position": 8.906,
+        "burst_suspected": false,
+        "desktop_impressions": 102,
+        "desktop_position": 11.5588,
+        "desktop_ctr": 0.009804
+      },
+      {
+        "page": "https://www.rocketsim.app/features/accessibility/",
+        "clicks": 13,
+        "impressions": 341,
+        "ctr": 0.038123,
+        "position": 11.6862,
+        "prev_impressions": 289,
+        "prev_position": 5.0173,
+        "burst_suspected": false,
+        "desktop_impressions": 23,
+        "desktop_position": 10.3043,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/support/faq/",
+        "clicks": 8,
+        "impressions": 340,
+        "ctr": 0.023529,
+        "position": 9.8971,
+        "prev_impressions": 345,
+        "prev_position": 7.5333,
+        "burst_suspected": false,
+        "desktop_impressions": 43,
+        "desktop_position": 19.4651,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/student/",
+        "clicks": 16,
+        "impressions": 310,
+        "ctr": 0.051613,
+        "position": 8.5387,
+        "prev_impressions": 394,
+        "prev_position": 6.0939,
+        "burst_suspected": false,
+        "desktop_impressions": 78,
+        "desktop_position": 7.6795,
+        "desktop_ctr": 0.038462
+      },
+      {
+        "page": "https://www.rocketsim.app/tutorials/",
+        "clicks": 2,
+        "impressions": 304,
+        "ctr": 0.006579,
+        "position": 6.7895,
+        "prev_impressions": 0,
+        "prev_position": 0.0,
+        "burst_suspected": false,
+        "desktop_impressions": 88,
+        "desktop_position": 7.0114,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/features/networking/",
+        "clicks": 6,
+        "impressions": 298,
+        "ctr": 0.020134,
+        "position": 10.5067,
+        "prev_impressions": 253,
+        "prev_position": 6.6245,
+        "burst_suspected": false,
+        "desktop_impressions": 50,
+        "desktop_position": 18.58,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/settings/cli-and-agent/",
+        "clicks": 3,
+        "impressions": 253,
+        "ctr": 0.011858,
+        "position": 11.7115,
+        "prev_impressions": 252,
+        "prev_position": 9.369,
+        "burst_suspected": false,
+        "desktop_impressions": 71,
+        "desktop_position": 4.4648,
+        "desktop_ctr": 0.014085
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/app-actions/push-notifications/",
+        "clicks": 9,
+        "impressions": 210,
+        "ctr": 0.042857,
+        "position": 11.0381,
+        "prev_impressions": 224,
+        "prev_position": 11.067,
+        "burst_suspected": false,
+        "desktop_impressions": 24,
+        "desktop_position": 10.2917,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/build-insights/xcode-build-optimization-agent-skill/",
+        "clicks": 0,
+        "impressions": 210,
+        "ctr": 0.0,
+        "position": 11.7333,
+        "prev_impressions": 123,
+        "prev_position": 9.7154,
+        "burst_suspected": false,
+        "desktop_impressions": 39,
+        "desktop_position": 7.8462,
+        "desktop_ctr": 0.0
+      },
+      {
+        "page": "https://www.rocketsim.app/docs/features/accessibility/voiceover-navigator/",
+        "clicks": 5,
+        "impressions": 203,
+        "ctr": 0.024631,
+        "position": 10.0493,
+        "prev_impressions": 212,
+        "prev_position": 3.9434,
+        "burst_suspected": false,
+        "desktop_impressions": 2,
+        "desktop_position": 6.0,
+        "desktop_ctr": 0.0
+      }
+    ],
+    "queries": [
+      {
+        "query": "rocket simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 61,
+        "impressions": 1134,
+        "ctr": 0.053792,
+        "position": 8.1437
+      },
+      {
+        "query": "mac simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 6,
+        "impressions": 330,
+        "ctr": 0.018182,
+        "position": 8.7848
+      },
+      {
+        "query": "location simulator",
+        "page": "https://www.rocketsim.app/docs/features/app-actions/location-simulation/",
+        "clicks": 2,
+        "impressions": 223,
+        "ctr": 0.008969,
+        "position": 7.4888
+      },
+      {
+        "query": "ios rocket",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 166,
+        "ctr": 0.0,
+        "position": 5.9518
+      },
+      {
+        "query": "rocksim",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 4,
+        "impressions": 160,
+        "ctr": 0.025,
+        "position": 8.5625
+      },
+      {
+        "query": "ios simulator camera",
+        "page": "https://www.rocketsim.app/docs/features/capturing/simulator-camera-support/",
+        "clicks": 6,
+        "impressions": 154,
+        "ctr": 0.038961,
+        "position": 1.5
+      },
+      {
+        "query": "xcodebuildmcp",
+        "page": "https://www.rocketsim.app/blog/xcodebuildmcp-xcode-mcp/?utm_source=avanderlee&utm_medium=referral&utm_campaign=rocketsim_blog&utm_content=home",
+        "clicks": 2,
+        "impressions": 120,
+        "ctr": 0.016667,
+        "position": 5.5417
+      },
+      {
+        "query": "macos simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 9,
+        "impressions": 116,
+        "ctr": 0.077586,
+        "position": 13.0086
+      },
+      {
+        "query": "app simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 1,
+        "impressions": 115,
+        "ctr": 0.008696,
+        "position": 9.2
+      },
+      {
+        "query": "hubrestore com",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 0,
+        "impressions": 110,
+        "ctr": 0.0,
+        "position": 8.9636
+      },
+      {
+        "query": "simulator ios",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 1,
+        "impressions": 92,
+        "ctr": 0.01087,
+        "position": 9.4239
+      },
+      {
+        "query": "ios 10 simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 5,
+        "impressions": 76,
+        "ctr": 0.065789,
+        "position": 9.6316
+      },
+      {
+        "query": "mac os sim",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 1,
+        "impressions": 69,
+        "ctr": 0.014493,
+        "position": 7.8841
+      },
+      {
+        "query": "simulator app",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 1,
+        "impressions": 69,
+        "ctr": 0.014493,
+        "position": 8.1014
+      },
+      {
+        "query": "xcode simulator",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 68,
+        "ctr": 0.0,
+        "position": 4.9853
+      },
+      {
+        "query": "how to open network monitor",
+        "page": "https://www.rocketsim.app/docs/features/networking/network-traffic-monitoring/",
+        "clicks": 0,
+        "impressions": 62,
+        "ctr": 0.0,
+        "position": 6.8871
+      },
+      {
+        "query": "device hub shake",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 1,
+        "impressions": 57,
+        "ctr": 0.017544,
+        "position": 3.3509
+      },
+      {
+        "query": "ios 27 simulator",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 2,
+        "impressions": 54,
+        "ctr": 0.037037,
+        "position": 7.1481
+      },
+      {
+        "query": "iphone simulator",
+        "page": "https://www.rocketsim.app/features/",
+        "clicks": 5,
+        "impressions": 51,
+        "ctr": 0.098039,
+        "position": 11.451
+      },
+      {
+        "query": "device hub vs simulator",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 49,
+        "ctr": 0.0,
+        "position": 1.8776
+      },
+      {
+        "query": "rocketsim agent skill",
+        "page": "https://www.rocketsim.app/docs/features/agentic-development/agent-skill/",
+        "clicks": 0,
+        "impressions": 48,
+        "ctr": 0.0,
+        "position": 1.0208,
+        "desktop_only": true
+      },
+      {
+        "query": "rocketsim",
+        "page": "https://www.rocketsim.app/docs/features/capturing/recordings/",
+        "clicks": 0,
+        "impressions": 47,
+        "ctr": 0.0,
+        "position": 1.0
+      },
+      {
+        "query": "ios app simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 44,
+        "ctr": 0.0,
+        "position": 5.9091
+      },
+      {
+        "query": "rocketsim cli",
+        "page": "https://www.rocketsim.app/docs/features/agentic-development/rocketsim-cli/#installing-the-cli",
+        "clicks": 0,
+        "impressions": 43,
+        "ctr": 0.0,
+        "position": 1.0
+      },
+      {
+        "query": "rocketsim ios",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 4,
+        "impressions": 43,
+        "ctr": 0.093023,
+        "position": 1.0
+      },
+      {
+        "query": "location simulation",
+        "page": "https://www.rocketsim.app/docs/features/app-actions/location-simulation/",
+        "clicks": 1,
+        "impressions": 43,
+        "ctr": 0.023256,
+        "position": 4.3256
+      },
+      {
+        "query": "ios simulator camera access",
+        "page": "https://www.rocketsim.app/docs/features/capturing/simulator-camera-support/",
+        "clicks": 1,
+        "impressions": 41,
+        "ctr": 0.02439,
+        "position": 1.122
+      },
+      {
+        "query": "touch indicator",
+        "page": "https://www.rocketsim.app/docs/features/capturing/touch-indicators/",
+        "clicks": 0,
+        "impressions": 41,
+        "ctr": 0.0,
+        "position": 6.6585
+      },
+      {
+        "query": "xcode 27 devices and simulators",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 40,
+        "ctr": 0.0,
+        "position": 7.75
+      },
+      {
+        "query": "xcode simulator location",
+        "page": "https://www.rocketsim.app/docs/features/app-actions/location-simulation/",
+        "clicks": 0,
+        "impressions": 40,
+        "ctr": 0.0,
+        "position": 7.725
+      },
+      {
+        "query": "rocketsim app",
+        "page": "https://www.rocketsim.app/docs/",
+        "clicks": 0,
+        "impressions": 39,
+        "ctr": 0.0,
+        "position": 1.0
+      },
+      {
+        "query": "want to open an app in device hub",
+        "page": "https://www.rocketsim.app/docs/features/app-actions/device-hub-file-imports/",
+        "clicks": 0,
+        "impressions": 37,
+        "ctr": 0.0,
+        "position": 5.9189
+      },
+      {
+        "query": "rocket ios",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 2,
+        "impressions": 35,
+        "ctr": 0.057143,
+        "position": 4.7143
+      },
+      {
+        "query": "rocket sim online",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 1,
+        "impressions": 35,
+        "ctr": 0.028571,
+        "position": 8.6571
+      },
+      {
+        "query": "rocketcyber pricing",
+        "page": "https://www.rocketsim.app/pricing/",
+        "clicks": 0,
+        "impressions": 35,
+        "ctr": 0.0,
+        "position": 35.5143
+      },
+      {
+        "query": "ios simulator slow network",
+        "page": "https://www.rocketsim.app/docs/features/networking/network-speed-control/#control-network-conditions-from-the-cli",
+        "clicks": 0,
+        "impressions": 34,
+        "ctr": 0.0,
+        "position": 3.3529
+      },
+      {
+        "query": "ios sim",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 2,
+        "impressions": 33,
+        "ctr": 0.060606,
+        "position": 6.5758
+      },
+      {
+        "query": "ios simulator download",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 33,
+        "ctr": 0.0,
+        "position": 9.6364
+      },
+      {
+        "query": "ios simulator voiceover",
+        "page": "https://www.rocketsim.app/blog/15-voiceover-navigator-pro-xcode-simulator-recordings/",
+        "clicks": 1,
+        "impressions": 31,
+        "ctr": 0.032258,
+        "position": 3.871,
+        "desktop_only": true
+      },
+      {
+        "query": "ios 14 simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 32,
+        "ctr": 0.0,
+        "position": 6.4375
+      },
+      {
+        "query": "ios simulator use camera",
+        "page": "https://www.rocketsim.app/docs/features/capturing/simulator-camera-support/",
+        "clicks": 0,
+        "impressions": 32,
+        "ctr": 0.0,
+        "position": 1.3438
+      },
+      {
+        "query": "what is device hub",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 32,
+        "ctr": 0.0,
+        "position": 9.3125
+      },
+      {
+        "query": "xcode simulator agent",
+        "page": "https://www.rocketsim.app/blog/ai-agents-ios-simulator/",
+        "clicks": 0,
+        "impressions": 32,
+        "ctr": 0.0,
+        "position": 2.875
+      },
+      {
+        "query": "ios simulator browser",
+        "page": "https://www.rocketsim.app/blog/ios-simulator-browser-preview/",
+        "clicks": 7,
+        "impressions": 31,
+        "ctr": 0.225806,
+        "position": 4.0
+      },
+      {
+        "query": "macbook simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 5,
+        "impressions": 31,
+        "ctr": 0.16129,
+        "position": 14.4516
+      },
+      {
+        "query": "ios simulator app",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 1,
+        "impressions": 31,
+        "ctr": 0.032258,
+        "position": 4.8065
+      },
+      {
+        "query": "xcode device hub",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 0,
+        "impressions": 30,
+        "ctr": 0.0,
+        "position": 2.8333
+      },
+      {
+        "query": "macos simulator app",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 2,
+        "impressions": 30,
+        "ctr": 0.066667,
+        "position": 5.0
+      },
+      {
+        "query": "ios sim\u00fclat\u00f6r mobile app simulation official website",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 30,
+        "ctr": 0.0,
+        "position": 5.6
+      },
+      {
+        "query": "simulator app mac",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 1,
+        "impressions": 29,
+        "ctr": 0.034483,
+        "position": 6.0345
+      },
+      {
+        "query": "ios simulator for mac",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 29,
+        "ctr": 0.0,
+        "position": 9.069
+      },
+      {
+        "query": "ios simulator mcp",
+        "page": "https://www.rocketsim.app/blog/ios-simulator-mcp/",
+        "clicks": 0,
+        "impressions": 29,
+        "ctr": 0.0,
+        "position": 7.7931
+      },
+      {
+        "query": "ios simulator tools",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 29,
+        "ctr": 0.0,
+        "position": 2.1034
+      },
+      {
+        "query": "ios simulator utility",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 29,
+        "ctr": 0.0,
+        "position": 1.0
+      },
+      {
+        "query": "shake simulator xcode 27",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 0,
+        "impressions": 29,
+        "ctr": 0.0,
+        "position": 2.3448
+      },
+      {
+        "query": "device hub shake gesture",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 0,
+        "impressions": 28,
+        "ctr": 0.0,
+        "position": 3.25
+      },
+      {
+        "query": "device hub show keyboard",
+        "page": "https://www.rocketsim.app/docs/features/capturing/device-hub-support/",
+        "clicks": 0,
+        "impressions": 28,
+        "ctr": 0.0,
+        "position": 9.5
+      },
+      {
+        "query": "rocket si",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 28,
+        "ctr": 0.0,
+        "position": 4.5714
+      },
+      {
+        "query": "rocket vs curl",
+        "page": "https://www.rocketsim.app/docs/features/networking/network-traffic-monitoring/",
+        "clicks": 0,
+        "impressions": 28,
+        "ctr": 0.0,
+        "position": 7.3214
+      },
+      {
+        "query": "camera sim",
+        "page": "https://www.rocketsim.app/features/simulator-camera/",
+        "clicks": 0,
+        "impressions": 27,
+        "ctr": 0.0,
+        "position": 16.0741
+      },
+      {
+        "query": "device hub keyboard not working",
+        "page": "https://www.rocketsim.app/docs/features/capturing/device-hub-support/",
+        "clicks": 0,
+        "impressions": 27,
+        "ctr": 0.0,
+        "position": 7.6296
+      },
+      {
+        "query": "ios simulator network link conditioner",
+        "page": "https://www.rocketsim.app/docs/features/networking/network-speed-control/",
+        "clicks": 0,
+        "impressions": 27,
+        "ctr": 0.0,
+        "position": 4.0741
+      },
+      {
+        "query": "network link conditioner",
+        "page": "https://www.rocketsim.app/docs/features/networking/network-speed-control/",
+        "clicks": 0,
+        "impressions": 27,
+        "ctr": 0.0,
+        "position": 11.037
+      },
+      {
+        "query": "macos sim",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 2,
+        "impressions": 26,
+        "ctr": 0.076923,
+        "position": 9.2308
+      },
+      {
+        "query": "ios simulator camera not available",
+        "page": "https://www.rocketsim.app/docs/features/capturing/simulator-camera-support/",
+        "clicks": 0,
+        "impressions": 26,
+        "ctr": 0.0,
+        "position": 1.2308
+      },
+      {
+        "query": "macos simulator download",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 26,
+        "ctr": 0.0,
+        "position": 8.2308
+      },
+      {
+        "query": "apple simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 25,
+        "ctr": 0.0,
+        "position": 17.24
+      },
+      {
+        "query": "ios browser simulator",
+        "page": "https://www.rocketsim.app/blog/ios-simulator-browser-preview/",
+        "clicks": 0,
+        "impressions": 25,
+        "ctr": 0.0,
+        "position": 8.36
+      },
+      {
+        "query": "urlsession network monitor",
+        "page": "https://www.rocketsim.app/blog/monitor-urlsession-network-requests-without-the-pain-of-custom-certificates/",
+        "clicks": 0,
+        "impressions": 25,
+        "ctr": 0.0,
+        "position": 1.0
+      },
+      {
+        "query": "ios simulator location simulation",
+        "page": "https://www.rocketsim.app/docs/features/app-actions/location-simulation/",
+        "clicks": 0,
+        "impressions": 24,
+        "ctr": 0.0,
+        "position": 3.0833
+      },
+      {
+        "query": "simulate location ios simulator",
+        "page": "https://www.rocketsim.app/docs/features/app-actions/location-simulation/",
+        "clicks": 0,
+        "impressions": 24,
+        "ctr": 0.0,
+        "position": 2.4167
+      },
+      {
+        "query": "ios simulator online",
+        "page": "https://www.rocketsim.app/blog/ios-simulator-browser-preview/",
+        "clicks": 1,
+        "impressions": 23,
+        "ctr": 0.043478,
+        "position": 12.7826
+      },
+      {
+        "query": "urlsession monitor",
+        "page": "https://www.rocketsim.app/blog/monitor-urlsession-network-requests-without-the-pain-of-custom-certificates/",
+        "clicks": 0,
+        "impressions": 23,
+        "ctr": 0.0,
+        "position": 1.0435
+      },
+      {
+        "query": "xcode simulator tools",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 23,
+        "ctr": 0.0,
+        "position": 3.2174
+      },
+      {
+        "query": "simulator mac",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 22,
+        "ctr": 0.0,
+        "position": 8.5909
+      },
+      {
+        "query": "simulator vs device hub",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 22,
+        "ctr": 0.0,
+        "position": 1.4091
+      },
+      {
+        "query": "xcode simulator utility",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 22,
+        "ctr": 0.0,
+        "position": 3.1818
+      },
+      {
+        "query": "rocketsim for xcode simulator",
+        "page": "https://www.rocketsim.app/features/",
+        "clicks": 0,
+        "impressions": 21,
+        "ctr": 0.0,
+        "position": 1.0
+      },
+      {
+        "query": "ios simulator agent",
+        "page": "https://www.rocketsim.app/blog/ai-agents-ios-simulator/",
+        "clicks": 0,
+        "impressions": 21,
+        "ctr": 0.0,
+        "position": 4.0952
+      },
+      {
+        "query": "ios simulator shake",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 0,
+        "impressions": 21,
+        "ctr": 0.0,
+        "position": 7.5714
+      },
+      {
+        "query": "location simulator iphone",
+        "page": "https://www.rocketsim.app/docs/features/app-actions/location-simulation/",
+        "clicks": 0,
+        "impressions": 21,
+        "ctr": 0.0,
+        "position": 7.5714
+      },
+      {
+        "query": "rocketsim for xcode",
+        "page": "https://www.rocketsim.app/docs/",
+        "clicks": 0,
+        "impressions": 20,
+        "ctr": 0.0,
+        "position": 1.65
+      },
+      {
+        "query": "rocketsim mcp",
+        "page": "https://www.rocketsim.app/docs/features/agentic-development/rocketsim-cli/",
+        "clicks": 13,
+        "impressions": 20,
+        "ctr": 0.65,
+        "position": 1.0
+      },
+      {
+        "query": "\u0645\u062d\u0627\u0643\u064a ios",
+        "page": "https://www.rocketsim.app/docs/features/capturing/simulator-camera-support/",
+        "clicks": 2,
+        "impressions": 20,
+        "ctr": 0.1,
+        "position": 8.15
+      },
+      {
+        "query": "xcode 27 device hub shake",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 1,
+        "impressions": 20,
+        "ctr": 0.05,
+        "position": 8.55
+      },
+      {
+        "query": "axe ios simulator",
+        "page": "https://www.rocketsim.app/blog/testing-ai-agents-ios-simulator/",
+        "clicks": 0,
+        "impressions": 20,
+        "ctr": 0.0,
+        "position": 9.0
+      },
+      {
+        "query": "how do i automate sim activation with an ai agent?",
+        "page": "https://www.rocketsim.app/blog/testing-ai-agents-ios-simulator/",
+        "clicks": 0,
+        "impressions": 20,
+        "ctr": 0.0,
+        "position": 6.7
+      },
+      {
+        "query": "mac simulator app",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 20,
+        "ctr": 0.0,
+        "position": 5.7
+      },
+      {
+        "query": "roket sim",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 4,
+        "impressions": 19,
+        "ctr": 0.210526,
+        "position": 1.3684
+      },
+      {
+        "query": "ios simulator web",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 2,
+        "impressions": 19,
+        "ctr": 0.105263,
+        "position": 14.4737
+      },
+      {
+        "query": "ios simulator show touches",
+        "page": "https://www.rocketsim.app/docs/features/capturing/touch-indicators/",
+        "clicks": 1,
+        "impressions": 19,
+        "ctr": 0.052632,
+        "position": 5.2105
+      },
+      {
+        "query": "apple simulator app",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 19,
+        "ctr": 0.0,
+        "position": 7.2105
+      },
+      {
+        "query": "voice over testing",
+        "page": "https://www.rocketsim.app/blog/how-to-test-voiceover-on-the-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 19,
+        "ctr": 0.0,
+        "position": 38.1579
+      },
+      {
+        "query": "xcode device hub vs simulator",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 19,
+        "ctr": 0.0,
+        "position": 2.3684
+      },
+      {
+        "query": "xcode simulator app",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 19,
+        "ctr": 0.0,
+        "position": 5.8421
+      },
+      {
+        "query": "rocketsim for xcode app",
+        "page": "https://www.rocketsim.app/pricing/",
+        "clicks": 0,
+        "impressions": 18,
+        "ctr": 0.0,
+        "position": 2.1667
+      },
+      {
+        "query": "rock sim",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 18,
+        "ctr": 0.0,
+        "position": 9.2778
+      },
+      {
+        "query": "xcode 27 simulator not working",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 0,
+        "impressions": 18,
+        "ctr": 0.0,
+        "position": 7.7778
+      },
+      {
+        "query": "simulator macos",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 2,
+        "impressions": 17,
+        "ctr": 0.117647,
+        "position": 8.1176
+      },
+      {
+        "query": "xcode device hub shake",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 2,
+        "impressions": 17,
+        "ctr": 0.117647,
+        "position": 3.8235
+      },
+      {
+        "query": "how to test voiceover on ios simulator",
+        "page": "https://www.rocketsim.app/blog/how-to-test-voiceover-on-the-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 17,
+        "ctr": 0.0,
+        "position": 2.4706
+      },
+      {
+        "query": "device hub shake device",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 1,
+        "impressions": 16,
+        "ctr": 0.0625,
+        "position": 3.9375
+      },
+      {
+        "query": "ios in browser",
+        "page": "https://www.rocketsim.app/blog/ios-simulator-browser-preview/",
+        "clicks": 1,
+        "impressions": 16,
+        "ctr": 0.0625,
+        "position": 8.125
+      },
+      {
+        "query": "device hub mac",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 16,
+        "ctr": 0.0,
+        "position": 6.1875
+      },
+      {
+        "query": "download ios simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 16,
+        "ctr": 0.0,
+        "position": 7.9375
+      },
+      {
+        "query": "ios 27 simulator online",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 16,
+        "ctr": 0.0,
+        "position": 9.4375
+      },
+      {
+        "query": "ipad simulator for mac",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 16,
+        "ctr": 0.0,
+        "position": 9.0625
+      },
+      {
+        "query": "iphone app simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 16,
+        "ctr": 0.0,
+        "position": 12.8125
+      },
+      {
+        "query": "is there a skill to get my agent to test my ios app?",
+        "page": "https://www.rocketsim.app/blog/testing-ai-agents-ios-simulator/",
+        "clicks": 0,
+        "impressions": 16,
+        "ctr": 0.0,
+        "position": 2.75
+      },
+      {
+        "query": "mobilebuildmcp",
+        "page": "https://www.rocketsim.app/blog/xcodebuildmcp-xcode-mcp/?utm_source=avanderlee&utm_medium=referral&utm_campaign=rocketsim_blog&utm_content=home",
+        "clicks": 0,
+        "impressions": 16,
+        "ctr": 0.0,
+        "position": 8.625
+      },
+      {
+        "query": "iphone simulator camera",
+        "page": "https://www.rocketsim.app/docs/features/capturing/simulator-camera-support/",
+        "clicks": 4,
+        "impressions": 15,
+        "ctr": 0.266667,
+        "position": 1.6
+      },
+      {
+        "query": "rocket building simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 1,
+        "impressions": 15,
+        "ctr": 0.066667,
+        "position": 12.5333
+      },
+      {
+        "query": "device hub multi touch",
+        "page": "https://www.rocketsim.app/blog/rocketsim-16-physical-devices-ai-agents/",
+        "clicks": 0,
+        "impressions": 15,
+        "ctr": 0.0,
+        "position": 7.9333
+      },
+      {
+        "query": "device hub screenshot shortcut",
+        "page": "https://www.rocketsim.app/docs/features/capturing/device-hub-support/",
+        "clicks": 0,
+        "impressions": 15,
+        "ctr": 0.0,
+        "position": 7.8
+      },
+      {
+        "query": "i need developer tools to build, simulate and test connected device applications.",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 15,
+        "ctr": 0.0,
+        "position": 3.5333
+      },
+      {
+        "query": "rocket simulater",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 15,
+        "ctr": 0.0,
+        "position": 7.0
+      },
+      {
+        "query": "rocket simulators",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 15,
+        "ctr": 0.0,
+        "position": 10.4667
+      },
+      {
+        "query": "xcode27 devices and simulators",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 15,
+        "ctr": 0.0,
+        "position": 6.6
+      },
+      {
+        "query": "ios simulators",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 1,
+        "impressions": 14,
+        "ctr": 0.071429,
+        "position": 12.2143
+      },
+      {
+        "query": "xcode devices and simulators missing",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 1,
+        "impressions": 14,
+        "ctr": 0.071429,
+        "position": 4.2857
+      },
+      {
+        "query": "device hub pinch to zoom",
+        "page": "https://www.rocketsim.app/docs/features/capturing/touch-indicators/",
+        "clicks": 0,
+        "impressions": 14,
+        "ctr": 0.0,
+        "position": 8.5
+      },
+      {
+        "query": "ios device hub",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 14,
+        "ctr": 0.0,
+        "position": 7.2143
+      },
+      {
+        "query": "xcode emulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 14,
+        "ctr": 0.0,
+        "position": 14.0
+      },
+      {
+        "query": "xcode simulatorfocus",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 0,
+        "impressions": 14,
+        "ctr": 0.0,
+        "position": 6.7143
+      },
+      {
+        "query": "rocket simulation",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 2,
+        "impressions": 13,
+        "ctr": 0.153846,
+        "position": 12.2308
+      },
+      {
+        "query": "ios simulator location",
+        "page": "https://www.rocketsim.app/docs/features/app-actions/location-simulation/",
+        "clicks": 1,
+        "impressions": 13,
+        "ctr": 0.076923,
+        "position": 3.2308
+      },
+      {
+        "query": "apple device hub",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 13,
+        "ctr": 0.0,
+        "position": 9.3077
+      },
+      {
+        "query": "homebrew vs rocket",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 13,
+        "ctr": 0.0,
+        "position": 7.8462
+      },
+      {
+        "query": "ios simulatorsfocus",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 0,
+        "impressions": 13,
+        "ctr": 0.0,
+        "position": 9.3077
+      },
+      {
+        "query": "mac ios simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 13,
+        "ctr": 0.0,
+        "position": 8.0769
+      },
+      {
+        "query": "rocket vs homebrew",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 13,
+        "ctr": 0.0,
+        "position": 7.9231
+      },
+      {
+        "query": "sim software",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 13,
+        "ctr": 0.0,
+        "position": 54.1538
+      },
+      {
+        "query": "universal link vs deeplink",
+        "page": "https://www.rocketsim.app/docs/features/app-actions/deeplinks-universal-links/",
+        "clicks": 0,
+        "impressions": 13,
+        "ctr": 0.0,
+        "position": 8.0769
+      },
+      {
+        "query": "xcode simulator mac",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 13,
+        "ctr": 0.0,
+        "position": 9.5385
+      },
+      {
+        "query": "xcode simulator missing",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 0,
+        "impressions": 13,
+        "ctr": 0.0,
+        "position": 3.3077
+      },
+      {
+        "query": "xcode 27 shake simulator",
+        "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+        "clicks": 2,
+        "impressions": 12,
+        "ctr": 0.166667,
+        "position": 2.0833
+      },
+      {
+        "query": "ai ios simulator",
+        "page": "https://www.rocketsim.app/blog/ai-agents-ios-simulator/",
+        "clicks": 0,
+        "impressions": 12,
+        "ctr": 0.0,
+        "position": 6.0
+      },
+      {
+        "query": "how do ai coding agents test the ios apps they generate?",
+        "page": "https://www.rocketsim.app/blog/testing-ai-agents-ios-simulator/",
+        "clicks": 0,
+        "impressions": 12,
+        "ctr": 0.0,
+        "position": 2.1667
+      },
+      {
+        "query": "ipad app simulator",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 12,
+        "ctr": 0.0,
+        "position": 24.0
+      },
+      {
+        "query": "prospectsims",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 12,
+        "ctr": 0.0,
+        "position": 37.0833
+      },
+      {
+        "query": "rocket pricing",
+        "page": "https://www.rocketsim.app/pricing/",
+        "clicks": 0,
+        "impressions": 12,
+        "ctr": 0.0,
+        "position": 15.5833
+      },
+      {
+        "query": "userdefaults",
+        "page": "https://www.rocketsim.app/docs/features/user-defaults-editor/",
+        "clicks": 0,
+        "impressions": 12,
+        "ctr": 0.0,
+        "position": 23.0
+      },
+      {
+        "query": "xcode devices window",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 12,
+        "ctr": 0.0,
+        "position": 8.9167
+      },
+      {
+        "query": "add file to ios simulator",
+        "page": "https://www.rocketsim.app/docs/features/app-actions/device-hub-file-imports/",
+        "clicks": 0,
+        "impressions": 11,
+        "ctr": 0.0,
+        "position": 8.2727
+      },
+      {
+        "query": "apple xcode mcp",
+        "page": "https://www.rocketsim.app/blog/xcodebuildmcp-xcode-mcp/?utm_source=avanderlee&utm_medium=referral&utm_campaign=rocketsim_blog&utm_content=home",
+        "clicks": 0,
+        "impressions": 11,
+        "ctr": 0.0,
+        "position": 7.8182
+      },
+      {
+        "query": "can an ai agent run and inspect an ios app it wrote?",
+        "page": "https://www.rocketsim.app/blog/ai-agents-ios-simulator/",
+        "clicks": 0,
+        "impressions": 11,
+        "ctr": 0.0,
+        "position": 1.1818
+      },
+      {
+        "query": "ios simulator free",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 11,
+        "ctr": 0.0,
+        "position": 10.6364
+      },
+      {
+        "query": "macos device hub",
+        "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "clicks": 0,
+        "impressions": 11,
+        "ctr": 0.0,
+        "position": 8.9091
+      },
+      {
+        "query": "macos simulator apk",
+        "page": "https://www.rocketsim.app/",
+        "clicks": 0,
+        "impressions": 11,
+        "ctr": 0.0,
+        "position": 14.0909
+      },
+      {
+        "query": "network link conditioner iphone",
+        "page": "https://www.rocketsim.app/docs/features/networking/network-speed-control/",
+        "clicks": 0,
+        "impressions": 11,
+        "ctr": 0.0,
+        "position": 8.5455
+      }
+    ],
+    "queries_top20_count": 1003,
+    "burst": {
+      "status": "ok",
+      "pages": [
+        "https://www.rocketsim.app/docs/features/agentic-development/agent-skill/",
+        "https://www.rocketsim.app/blog/15-voiceover-navigator-pro-xcode-simulator-recordings/"
+      ]
+    },
+    "generative_ai": {
+      "current": {
+        "clicks": 379,
+        "impressions": 17096
+      },
+      "previous": {
+        "clicks": 591,
+        "impressions": 19522
+      },
+      "pages": [
+        {
+          "page": "https://www.rocketsim.app/",
+          "impressions": 3369,
+          "clicks": 71,
+          "prev_impressions": 3937
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/features/networking/network-speed-control/",
+          "impressions": 1511,
+          "clicks": 53,
+          "prev_impressions": 1695
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/features/capturing/simulator-camera-support/",
+          "impressions": 1281,
+          "clicks": 42,
+          "prev_impressions": 1210
+        },
+        {
+          "page": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/",
+          "impressions": 2682,
+          "clicks": 39,
+          "prev_impressions": 4943
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/features/app-actions/device-hub-file-imports/",
+          "impressions": 1463,
+          "clicks": 39,
+          "prev_impressions": 1648
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/features/app-actions/location-simulation/",
+          "impressions": 516,
+          "clicks": 16,
+          "prev_impressions": 558
+        },
+        {
+          "page": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+          "impressions": 2730,
+          "clicks": 15,
+          "prev_impressions": 2525
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/features/capturing/recordings/",
+          "impressions": 310,
+          "clicks": 15,
+          "prev_impressions": 388
+        },
+        {
+          "page": "https://www.rocketsim.app/blog/how-to-test-voiceover-on-the-xcode-simulator/",
+          "impressions": 734,
+          "clicks": 9,
+          "prev_impressions": 686
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/features/capturing/touch-indicators/",
+          "impressions": 388,
+          "clicks": 9,
+          "prev_impressions": 395
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/features/capturing/device-hub-support/",
+          "impressions": 533,
+          "clicks": 7,
+          "prev_impressions": 1131
+        },
+        {
+          "page": "https://www.rocketsim.app/pricing/",
+          "impressions": 395,
+          "clicks": 7,
+          "prev_impressions": 456
+        },
+        {
+          "page": "https://www.rocketsim.app/blog/ios-simulator-camera/",
+          "impressions": 269,
+          "clicks": 5,
+          "prev_impressions": 426
+        },
+        {
+          "page": "https://www.rocketsim.app/blog/testing-ai-agents-ios-simulator/",
+          "impressions": 194,
+          "clicks": 4,
+          "prev_impressions": 188
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/features/capturing/screenshots/",
+          "impressions": 68,
+          "clicks": 4,
+          "prev_impressions": 101
+        },
+        {
+          "page": "https://www.rocketsim.app/blog/ios-simulator-browser-preview/",
+          "impressions": 105,
+          "clicks": 3,
+          "prev_impressions": 85
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/features/agentic-development/",
+          "impressions": 115,
+          "clicks": 3,
+          "prev_impressions": 115
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/features/agentic-development/rocketsim-cli/",
+          "impressions": 200,
+          "clicks": 3,
+          "prev_impressions": 359
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/features/design-comparison/slow-animations/",
+          "impressions": 157,
+          "clicks": 3,
+          "prev_impressions": 266
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/support/faq/",
+          "impressions": 82,
+          "clicks": 3,
+          "prev_impressions": 101
+        },
+        {
+          "page": "https://www.rocketsim.app/features/accessibility/",
+          "impressions": 65,
+          "clicks": 3,
+          "prev_impressions": 115
+        },
+        {
+          "page": "https://www.rocketsim.app/features/networking/",
+          "impressions": 70,
+          "clicks": 3,
+          "prev_impressions": 55
+        },
+        {
+          "page": "https://www.rocketsim.app/blog/rocketsim-16-physical-devices-ai-agents/",
+          "impressions": 43,
+          "clicks": 2,
+          "prev_impressions": 103
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/",
+          "impressions": 123,
+          "clicks": 2,
+          "prev_impressions": 120
+        },
+        {
+          "page": "https://www.rocketsim.app/docs/features/agentic-development/agent-skill/",
+          "impressions": 103,
+          "clicks": 2,
+          "prev_impressions": 171
+        }
+      ]
+    }
+  },
+  "index": {
+    "status": "ok",
+    "urls": [
+      {
+        "url": "https://www.rocketsim.app/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-14T01:23:57Z",
+        "google_canonical": "https://www.rocketsim.app/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-09T13:20:08Z",
+        "google_canonical": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/how-to-test-voiceover-on-the-xcode-simulator/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-12T23:24:06Z",
+        "google_canonical": "https://www.rocketsim.app/blog/how-to-test-voiceover-on-the-xcode-simulator/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/introducing-ai-prompts-and-recording-metadata/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-11-15T02:41:02Z",
+        "google_canonical": "https://www.rocketsim.app/blog/introducing-ai-prompts-and-recording-metadata/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/ios-simulator-browser-preview/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-10T17:51:28Z",
+        "google_canonical": "https://www.rocketsim.app/blog/ios-simulator-browser-preview/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/ios-simulator-camera/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-05T06:51:45Z",
+        "google_canonical": "https://www.rocketsim.app/blog/ios-simulator-camera/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/ios-simulator-mcp/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-10-30T06:38:37Z",
+        "google_canonical": "https://www.rocketsim.app/blog/ios-simulator-mcp/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/monitor-urlsession-network-requests-without-the-pain-of-custom-certificates/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-10T02:50:07Z",
+        "google_canonical": "https://www.rocketsim.app/blog/monitor-urlsession-network-requests-without-the-pain-of-custom-certificates/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/rocketsim-16-physical-devices-ai-agents/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-10T12:13:54Z",
+        "google_canonical": "https://www.rocketsim.app/blog/rocketsim-16-physical-devices-ai-agents/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/rocketsim-17-flows-capture-editor-iphone-duo/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-06T19:25:13Z",
+        "google_canonical": "https://www.rocketsim.app/blog/rocketsim-17-flows-capture-editor-iphone-duo/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/testing-ai-agents-ios-simulator/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-08T01:06:08Z",
+        "google_canonical": "https://www.rocketsim.app/blog/testing-ai-agents-ios-simulator/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/changelog/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-08T23:28:10Z",
+        "google_canonical": "https://www.rocketsim.app/changelog/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-14T00:17:58Z",
+        "google_canonical": "https://www.rocketsim.app/docs/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/accessibility/accessibility-audit/",
+        "verdict": "NEUTRAL",
+        "coverage_state": "Discovered - currently not indexed",
+        "last_crawl_time": null,
+        "google_canonical": null,
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/accessibility/environment-overrides/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-11-15T15:45:53Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/accessibility/environment-overrides/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/accessibility/toggles-and-dynamic-text/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-10-14T21:20:26Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/accessibility/toggles-and-dynamic-text/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/accessibility/voiceover-navigator/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-10-07T13:22:44Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/accessibility/voiceover-navigator/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/agentic-development/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-08T23:14:50Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/agentic-development/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/agentic-development/agent-skill/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-09T21:42:33Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/agentic-development/agent-skill/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/agentic-development/browser-preview/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-01T09:57:41Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/agentic-development/browser-preview/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/agentic-development/control-simulator-from-another-mac/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-04T23:08:27Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/agentic-development/control-simulator-from-another-mac/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/agentic-development/flows/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-03T15:47:23Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/agentic-development/flows/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/agentic-development/rocketsim-cli/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-09T23:57:14Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/agentic-development/rocketsim-cli/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/agentic-development/rs1-protocol/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-03T13:13:37Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/agentic-development/rs1-protocol/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/app-actions/app-directory-access/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-06T04:48:08Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/app-actions/app-directory-access/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/app-actions/deeplinks-universal-links/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-06T13:49:59Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/app-actions/deeplinks-universal-links/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/app-actions/device-hub-file-imports/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-10T17:07:03Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/app-actions/device-hub-file-imports/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/app-actions/location-simulation/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-11T19:32:57Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/app-actions/location-simulation/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/app-actions/privacy-permissions/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-10T11:01:08Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/app-actions/privacy-permissions/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/app-actions/push-notifications/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-10T00:19:17Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/app-actions/push-notifications/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/app-actions/quick-actions/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-12T02:36:51Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/app-actions/quick-actions/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/app-actions/simulator-actions/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-03T14:45:14Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/app-actions/simulator-actions/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/build-insights/build-insights/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-11-15T02:23:31Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/build-insights/build-insights/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/build-insights/xcode-build-optimization-agent-skill/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-11-15T06:11:44Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/build-insights/xcode-build-optimization-agent-skill/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/capturing/120-fps-recordings/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-11-23T18:57:10Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/capturing/120-fps-recordings/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/capturing/app-store-connect-optimization/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-09-15T09:23:14Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/capturing/app-store-connect-optimization/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/capturing/device-hub-support/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-09T19:17:13Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/capturing/device-hub-support/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/capturing/floating-thumbnail/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-11-17T17:39:35Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/capturing/floating-thumbnail/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/capturing/post-editor/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-11-16T02:04:17Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/capturing/post-editor/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/capturing/recordings/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-06T07:03:22Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/capturing/recordings/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/capturing/screenshots/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-07T14:19:31Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/capturing/screenshots/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/capturing/simulator-camera-support/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-13T02:07:04Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/capturing/simulator-camera-support/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/capturing/statusbar-appearance/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-05T16:28:47Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/capturing/statusbar-appearance/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/capturing/touch-indicators/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-03T04:01:59Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/capturing/touch-indicators/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/design-comparison/comparing-designs/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-14T06:38:44Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/design-comparison/comparing-designs/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/design-comparison/grids-and-rulers/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-11T04:09:05Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/design-comparison/grids-and-rulers/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/design-comparison/magnifier/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-11-05T17:17:47Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/design-comparison/magnifier/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/design-comparison/slow-animations/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-05T14:47:05Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/design-comparison/slow-animations/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/networking/network-request-prompts/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-02T18:40:44Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/networking/network-request-prompts/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/networking/network-speed-control/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-13T11:42:16Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/networking/network-speed-control/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/networking/network-traffic-monitoring/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-08T19:54:07Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/networking/network-traffic-monitoring/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/networking/networking-insights/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-11-08T05:47:05Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/networking/networking-insights/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/physical-devices/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-09T12:24:18Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/physical-devices/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/physical-devices/deep-link-testing/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-10-27T00:50:26Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/physical-devices/deep-link-testing/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/physical-devices/live-preview-and-captures/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-10T15:18:37Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/physical-devices/live-preview-and-captures/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/physical-devices/location-and-time-zone-simulation/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-11-30T17:19:16Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/physical-devices/location-and-time-zone-simulation/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/physical-devices/recent-builds-and-app-actions/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-10T10:06:01Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/physical-devices/recent-builds-and-app-actions/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/features/user-defaults-editor/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-10T05:16:41Z",
+        "google_canonical": "https://www.rocketsim.app/docs/features/user-defaults-editor/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/getting-started/configuring-app-actions/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-05T19:34:52Z",
+        "google_canonical": "https://www.rocketsim.app/docs/getting-started/configuring-app-actions/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      },
+      {
+        "url": "https://www.rocketsim.app/docs/getting-started/exploring-all-rocketsim-features/",
+        "verdict": "PASS",
+        "coverage_state": "Submitted and indexed",
+        "last_crawl_time": "2026-12-01T14:04:36Z",
+        "google_canonical": "https://www.rocketsim.app/docs/getting-started/exploring-all-rocketsim-features/",
+        "canonical_matches": true,
+        "published_at": null,
+        "age_days": null
+      }
+    ],
+    "sitemap_urls": 110
+  },
+  "indexing": {
+    "status": "unavailable",
+    "reason": "ORGANIC_REQUEST_INDEXING is not set to true"
+  },
+  "http": {
+    "status": "ok",
+    "checks": [
+      {
+        "url": "https://www.rocketsim.app/robots.txt",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/llms.txt",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/sitemap-index.xml",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/15-voiceover-navigator-pro-xcode-simulator-recordings.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/accessibility-audit-ios-simulator.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/ai-agents-ios-simulator.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/claude-code-ios-simulator.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/control-ios-simulator-mac-mini-remotely.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/how-to-test-voiceover-on-the-xcode-simulator.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/introducing-ai-prompts-and-recording-metadata.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/ios-simulator-browser-preview.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/ios-simulator-camera.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/ios-simulator-mcp.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/monitor-urlsession-network-requests-without-the-pain-of-custom-certificates.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/rocketsim-16-physical-devices-ai-agents.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/rocketsim-17-flows-capture-editor-iphone-duo.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/testing-ai-agents-ios-simulator.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features.md",
+        "status_code": 200,
+        "ok": true
+      },
+      {
+        "url": "https://www.rocketsim.app/blog/xcodebuildmcp-xcode-mcp.md",
+        "status_code": 200,
+        "ok": true
+      }
+    ]
+  },
+  "plausible": {
+    "status": "ok",
+    "visitors": {
+      "current": 9574,
+      "previous": 9800
+    },
+    "sources": [
+      {
+        "source": "Direct / None",
+        "visitors": 3391,
+        "pageviews": 5062,
+        "bounce_rate": 50.0
+      },
+      {
+        "source": "swiftlee",
+        "visitors": 2317,
+        "pageviews": 2387,
+        "bounce_rate": 27.0
+      },
+      {
+        "source": "Google",
+        "visitors": 2274,
+        "pageviews": 3865,
+        "bounce_rate": 41.0
+      },
+      {
+        "source": "avanderlee",
+        "visitors": 698,
+        "pageviews": 745,
+        "bounce_rate": 27.0
+      },
+      {
+        "source": "convertkit",
+        "visitors": 199,
+        "pageviews": 313,
+        "bounce_rate": 69.0
+      },
+      {
+        "source": "X (Twitter)",
+        "visitors": 172,
+        "pageviews": 218,
+        "bounce_rate": 44.0
+      },
+      {
+        "source": "ChatGPT",
+        "visitors": 87,
+        "pageviews": 162,
+        "bounce_rate": 27.0
+      },
+      {
+        "source": "LinkedIn",
+        "visitors": 79,
+        "pageviews": 95,
+        "bounce_rate": 50.0
+      },
+      {
+        "source": "avanderlee.com",
+        "visitors": 56,
+        "pageviews": 124,
+        "bounce_rate": 28.0
+      },
+      {
+        "source": "Reddit",
+        "visitors": 47,
+        "pageviews": 75,
+        "bounce_rate": 21.0
+      },
+      {
+        "source": "DuckDuckGo",
+        "visitors": 40,
+        "pageviews": 90,
+        "bounce_rate": 55.0
+      },
+      {
+        "source": "GitHub",
+        "visitors": 37,
+        "pageviews": 75,
+        "bounce_rate": 41.0
+      },
+      {
+        "source": "teams.public.onecdn.static.microsoft",
+        "visitors": 31,
+        "pageviews": 90,
+        "bounce_rate": 41.0
+      },
+      {
+        "source": "Bing",
+        "visitors": 24,
+        "pageviews": 32,
+        "bounce_rate": 46.0
+      },
+      {
+        "source": "Youtube",
+        "visitors": 19,
+        "pageviews": 29,
+        "bounce_rate": 5.0
+      },
+      {
+        "source": "black_friday_2026_landing",
+        "visitors": 14,
+        "pageviews": 23,
+        "bounce_rate": 79.0
+      },
+      {
+        "source": "kit",
+        "visitors": 12,
+        "pageviews": 49,
+        "bounce_rate": 21.0
+      },
+      {
+        "source": "swifteer",
+        "visitors": 12,
+        "pageviews": 19,
+        "bounce_rate": 88.0
+      },
+      {
+        "source": "swiftlee/",
+        "visitors": 9,
+        "pageviews": 9,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "Bluesky",
+        "visitors": 9,
+        "pageviews": 10,
+        "bounce_rate": 89.0
+      },
+      {
+        "source": "website",
+        "visitors": 8,
+        "pageviews": 12,
+        "bounce_rate": 75.0
+      },
+      {
+        "source": "Facebook",
+        "visitors": 8,
+        "pageviews": 125,
+        "bounce_rate": 12.0
+      },
+      {
+        "source": "Mastodon",
+        "visitors": 8,
+        "pageviews": 14,
+        "bounce_rate": 22.0
+      },
+      {
+        "source": "Yandex",
+        "visitors": 7,
+        "pageviews": 58,
+        "bounce_rate": 29.0
+      },
+      {
+        "source": "swiftlee_weekly",
+        "visitors": 6,
+        "pageviews": 9,
+        "bounce_rate": 50.0
+      },
+      {
+        "source": "rocketsales",
+        "visitors": 6,
+        "pageviews": 14,
+        "bounce_rate": 83.0
+      },
+      {
+        "source": "swiftlee_article",
+        "visitors": 5,
+        "pageviews": 5,
+        "bounce_rate": 100.0
+      },
+      {
+        "source": "rockettrace",
+        "visitors": 4,
+        "pageviews": 11,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "courses.avanderlee.com",
+        "visitors": 4,
+        "pageviews": 5,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "rocketdata",
+        "visitors": 4,
+        "pageviews": 7,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "hackingwithswift.com",
+        "visitors": 3,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "rozenite.dev",
+        "visitors": 3,
+        "pageviews": 7,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "Kagi",
+        "visitors": 3,
+        "pageviews": 6,
+        "bounce_rate": 33.0
+      },
+      {
+        "source": "producthunt",
+        "visitors": 3,
+        "pageviews": 4,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "Google Gemini",
+        "visitors": 3,
+        "pageviews": 6,
+        "bounce_rate": 33.0
+      },
+      {
+        "source": "rocketsim",
+        "visitors": 2,
+        "pageviews": 2,
+        "bounce_rate": 100.0
+      },
+      {
+        "source": "black_friday_2026",
+        "visitors": 2,
+        "pageviews": 20,
+        "bounce_rate": 33.0
+      },
+      {
+        "source": "rocketsim.app",
+        "visitors": 2,
+        "pageviews": 2,
+        "bounce_rate": 100.0
+      },
+      {
+        "source": "Brave",
+        "visitors": 2,
+        "pageviews": 4,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "Microsoft Teams",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "flex.team",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "Telegram",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 100.0
+      },
+      {
+        "source": "fake_mayo",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "teachable",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "macked.app",
+        "visitors": 1,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "x",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 100.0
+      },
+      {
+        "source": "serpcraft.online",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 100.0
+      },
+      {
+        "source": "weixin110.qq.com",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "fivetaco",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "macbrowse.com",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "sponsoring",
+        "visitors": 1,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "gipkd.com",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "Yahoo!",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "zerotoaccessible.com",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 100.0
+      },
+      {
+        "source": "yandexsmartcamera",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 100.0
+      },
+      {
+        "source": "tiagohenriques.dev",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "swiftlee-weekly-site",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 100.0
+      },
+      {
+        "source": "Ecosia",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 100.0
+      },
+      {
+        "source": "vertexaisearch.cloud.google",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 100.0
+      },
+      {
+        "source": "ios-development.tistory.com",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "source": "Slack",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      }
+    ],
+    "ai_sources": [
+      {
+        "source": "ChatGPT",
+        "visitors": 87,
+        "pageviews": 162,
+        "bounce_rate": 27.0
+      },
+      {
+        "source": "Kagi",
+        "visitors": 3,
+        "pageviews": 6,
+        "bounce_rate": 33.0
+      },
+      {
+        "source": "Google Gemini",
+        "visitors": 3,
+        "pageviews": 6,
+        "bounce_rate": 33.0
+      }
+    ],
+    "ai_visitors_previous": 112,
+    "conversion_visitors_previous": 900,
+    "goals": [
+      {
+        "goal": "Stored Referer",
+        "visitors": 4891,
+        "events": 5459,
+        "conversion_rate": 51.09
+      },
+      {
+        "goal": "App Store Install",
+        "visitors": 655,
+        "events": 909,
+        "conversion_rate": 6.84
+      },
+      {
+        "goal": "Scroll 50% on /",
+        "visitors": 322,
+        "events": 0,
+        "conversion_rate": 3.36
+      },
+      {
+        "goal": "Mobile Download Banner Viewed",
+        "visitors": 65,
+        "events": 76,
+        "conversion_rate": 0.68
+      },
+      {
+        "goal": "Mobile Download Banner Opened",
+        "visitors": 65,
+        "events": 96,
+        "conversion_rate": 0.68
+      },
+      {
+        "goal": "Mobile Download App Store Clicked",
+        "visitors": 65,
+        "events": 96,
+        "conversion_rate": 0.68
+      },
+      {
+        "goal": "CTA: Homepage Hero - For Teams",
+        "visitors": 43,
+        "events": 47,
+        "conversion_rate": 0.45
+      },
+      {
+        "goal": "Mobile Download Banner Dismissed",
+        "visitors": 32,
+        "events": 32,
+        "conversion_rate": 0.33
+      },
+      {
+        "goal": "Mobile Download App Store Link Clicked",
+        "visitors": 14,
+        "events": 14,
+        "conversion_rate": 0.15
+      },
+      {
+        "goal": "Teams Trial Form Started",
+        "visitors": 13,
+        "events": 16,
+        "conversion_rate": 0.14
+      },
+      {
+        "goal": "CTA: Team Page - See Pricing",
+        "visitors": 10,
+        "events": 12,
+        "conversion_rate": 0.1
+      },
+      {
+        "goal": "Mobile Download Email Field Focused",
+        "visitors": 9,
+        "events": 11,
+        "conversion_rate": 0.09
+      },
+      {
+        "goal": "Newsletter Form Conversion",
+        "visitors": 9,
+        "events": 9,
+        "conversion_rate": 0.09
+      },
+      {
+        "goal": "Teams Trial Signup Completed",
+        "visitors": 8,
+        "events": 13,
+        "conversion_rate": 0.08
+      },
+      {
+        "goal": "Copy as Markdown",
+        "visitors": 7,
+        "events": 11,
+        "conversion_rate": 0.07
+      },
+      {
+        "goal": "CTA: Pricing Teams - Trial",
+        "visitors": 7,
+        "events": 8,
+        "conversion_rate": 0.07
+      },
+      {
+        "goal": "CTA: Pricing Teams - Buy Now",
+        "visitors": 6,
+        "events": 8,
+        "conversion_rate": 0.06
+      },
+      {
+        "goal": "Teams Trial Form Validation Failed",
+        "visitors": 6,
+        "events": 30,
+        "conversion_rate": 0.06
+      },
+      {
+        "goal": "CTA: Blog Bottom - Trial",
+        "visitors": 6,
+        "events": 7,
+        "conversion_rate": 0.06
+      },
+      {
+        "goal": "Teams Trial Signup Submitted",
+        "visitors": 5,
+        "events": 7,
+        "conversion_rate": 0.05
+      },
+      {
+        "goal": "Mobile Download Link Form Submitted",
+        "visitors": 5,
+        "events": 5,
+        "conversion_rate": 0.05
+      },
+      {
+        "goal": "Mobile Download Link Copied",
+        "visitors": 5,
+        "events": 5,
+        "conversion_rate": 0.05
+      },
+      {
+        "goal": "Teams Trial Signup Succeeded",
+        "visitors": 4,
+        "events": 4,
+        "conversion_rate": 0.04
+      },
+      {
+        "goal": "Teams Trial Signup Failed",
+        "visitors": 3,
+        "events": 3,
+        "conversion_rate": 0.03
+      },
+      {
+        "goal": "CTA: Pricing Enterprise - Contact",
+        "visitors": 2,
+        "events": 2,
+        "conversion_rate": 0.02
+      },
+      {
+        "goal": "CTA: Homepage Insights - Trial",
+        "visitors": 2,
+        "events": 2,
+        "conversion_rate": 0.02
+      },
+      {
+        "goal": "CTA: Team Page - Proof Start Trial",
+        "visitors": 1,
+        "events": 1,
+        "conversion_rate": 0.01
+      },
+      {
+        "goal": "CTA: Homepage Mid 2 - Trial",
+        "visitors": 1,
+        "events": 1,
+        "conversion_rate": 0.01
+      },
+      {
+        "goal": "Teams Trial Converted",
+        "visitors": 1,
+        "events": 1,
+        "conversion_rate": 0.01
+      },
+      {
+        "goal": "CTA: Homepage Split - Trial",
+        "visitors": 1,
+        "events": 1,
+        "conversion_rate": 0.01
+      },
+      {
+        "goal": "CTA: Homepage Insights - Learn More",
+        "visitors": 1,
+        "events": 1,
+        "conversion_rate": 0.01
+      }
+    ],
+    "pages": [
+      {
+        "page": "/",
+        "visitors": 6066,
+        "pageviews": 6304,
+        "bounce_rate": 20.0
+      },
+      {
+        "page": "/pricing/",
+        "visitors": 677,
+        "pageviews": 792,
+        "bounce_rate": 71.0
+      },
+      {
+        "page": "/docs/features/capturing/simulator-camera-support/",
+        "visitors": 277,
+        "pageviews": 323,
+        "bounce_rate": 71.0
+      },
+      {
+        "page": "/docs/",
+        "visitors": 264,
+        "pageviews": 341,
+        "bounce_rate": 63.0
+      },
+      {
+        "page": "/features/",
+        "visitors": 221,
+        "pageviews": 313,
+        "bounce_rate": 59.0
+      },
+      {
+        "page": "/docs/features/app-actions/device-hub-file-imports/",
+        "visitors": 183,
+        "pageviews": 195,
+        "bounce_rate": 77.0
+      },
+      {
+        "page": "/blog/xcode-device-hub-simulator-features/",
+        "visitors": 177,
+        "pageviews": 192,
+        "bounce_rate": 79.0
+      },
+      {
+        "page": "/claim-offer/",
+        "visitors": 165,
+        "pageviews": 207,
+        "bounce_rate": 69.0
+      },
+      {
+        "page": "/docs/getting-started/setting-up-rocketsim-connect/",
+        "visitors": 161,
+        "pageviews": 213,
+        "bounce_rate": 67.0
+      },
+      {
+        "page": "/docs/features/networking/network-speed-control/",
+        "visitors": 141,
+        "pageviews": 163,
+        "bounce_rate": 59.0
+      },
+      {
+        "page": "/for-teams/",
+        "visitors": 138,
+        "pageviews": 183,
+        "bounce_rate": 48.0
+      },
+      {
+        "page": "/blog/fixing-devicehub-xcode-simulator/",
+        "visitors": 130,
+        "pageviews": 145,
+        "bounce_rate": 81.0
+      },
+      {
+        "page": "/docs/features/agentic-development/agent-skill/",
+        "visitors": 105,
+        "pageviews": 123,
+        "bounce_rate": 69.0
+      },
+      {
+        "page": "/blog/control-ios-simulator-mac-mini-remotely/",
+        "visitors": 104,
+        "pageviews": 119,
+        "bounce_rate": 85.0
+      },
+      {
+        "page": "/blog/rocketsim-17-flows-capture-editor-iphone-duo/",
+        "visitors": 101,
+        "pageviews": 120,
+        "bounce_rate": 75.0
+      },
+      {
+        "page": "/login",
+        "visitors": 101,
+        "pageviews": 196,
+        "bounce_rate": 33.0
+      },
+      {
+        "page": "/docs/features/agentic-development/rocketsim-cli/",
+        "visitors": 96,
+        "pageviews": 108,
+        "bounce_rate": 70.0
+      },
+      {
+        "page": "/blog/ios-simulator-browser-preview/",
+        "visitors": 92,
+        "pageviews": 103,
+        "bounce_rate": 87.0
+      },
+      {
+        "page": "/docs/features/app-actions/location-simulation/",
+        "visitors": 87,
+        "pageviews": 102,
+        "bounce_rate": 70.0
+      },
+      {
+        "page": "/docs/getting-started/onboarding/",
+        "visitors": 80,
+        "pageviews": 99,
+        "bounce_rate": 79.0
+      },
+      {
+        "page": "/tutorials/",
+        "visitors": 72,
+        "pageviews": 94,
+        "bounce_rate": 46.0
+      },
+      {
+        "page": "/features/agentic-development/",
+        "visitors": 71,
+        "pageviews": 95,
+        "bounce_rate": 79.0
+      },
+      {
+        "page": "/blog/how-to-test-voiceover-on-the-xcode-simulator/",
+        "visitors": 69,
+        "pageviews": 76,
+        "bounce_rate": 85.0
+      },
+      {
+        "page": "/docs/features/capturing/device-hub-support/",
+        "visitors": 69,
+        "pageviews": 71,
+        "bounce_rate": 72.0
+      },
+      {
+        "page": "/blog/ios-simulator-camera/",
+        "visitors": 68,
+        "pageviews": 79,
+        "bounce_rate": 75.0
+      },
+      {
+        "page": "/docs/features/agentic-development/",
+        "visitors": 68,
+        "pageviews": 80,
+        "bounce_rate": 79.0
+      },
+      {
+        "page": "/blog/",
+        "visitors": 66,
+        "pageviews": 88,
+        "bounce_rate": 56.0
+      },
+      {
+        "page": "/docs/features/agentic-development/flows/",
+        "visitors": 63,
+        "pageviews": 74,
+        "bounce_rate": 83.0
+      },
+      {
+        "page": "/signup/trial",
+        "visitors": 61,
+        "pageviews": 63,
+        "bounce_rate": 95.0
+      },
+      {
+        "page": "/docs/features/capturing/recordings/",
+        "visitors": 55,
+        "pageviews": 58,
+        "bounce_rate": 62.0
+      },
+      {
+        "page": "/settings/users",
+        "visitors": 55,
+        "pageviews": 155,
+        "bounce_rate": 43.0
+      },
+      {
+        "page": "/overview",
+        "visitors": 55,
+        "pageviews": 121,
+        "bounce_rate": 31.0
+      },
+      {
+        "page": "/blog/testing-ai-agents-ios-simulator/",
+        "visitors": 51,
+        "pageviews": 57,
+        "bounce_rate": 85.0
+      },
+      {
+        "page": "/docs/getting-started/product-tour-and-quick-demos/",
+        "visitors": 50,
+        "pageviews": 60,
+        "bounce_rate": 79.0
+      },
+      {
+        "page": "/docs/features/agentic-development/browser-preview/",
+        "visitors": 47,
+        "pageviews": 49,
+        "bounce_rate": 85.0
+      },
+      {
+        "page": "/docs/features/networking/network-traffic-monitoring/",
+        "visitors": 46,
+        "pageviews": 53,
+        "bounce_rate": 81.0
+      },
+      {
+        "page": "/flows/",
+        "visitors": 45,
+        "pageviews": 56,
+        "bounce_rate": 47.0
+      },
+      {
+        "page": "/docs/support/faq/",
+        "visitors": 44,
+        "pageviews": 48,
+        "bounce_rate": 78.0
+      },
+      {
+        "page": "/docs/getting-started/configuring-app-actions/",
+        "visitors": 41,
+        "pageviews": 45,
+        "bounce_rate": 71.0
+      },
+      {
+        "page": "/docs/features/capturing/statusbar-appearance/",
+        "visitors": 40,
+        "pageviews": 42,
+        "bounce_rate": 73.0
+      },
+      {
+        "page": "/tutorials/share-a-flow-with-a-designer/",
+        "visitors": 37,
+        "pageviews": 45,
+        "bounce_rate": 77.0
+      },
+      {
+        "page": "/docs/features/capturing/touch-indicators/",
+        "visitors": 36,
+        "pageviews": 37,
+        "bounce_rate": 61.0
+      },
+      {
+        "page": "/features/accessibility/",
+        "visitors": 35,
+        "pageviews": 40,
+        "bounce_rate": 65.0
+      },
+      {
+        "page": "/docs/features/accessibility/voiceover-navigator/",
+        "visitors": 34,
+        "pageviews": 34,
+        "bounce_rate": 75.0
+      },
+      {
+        "page": "/privacy/",
+        "visitors": 34,
+        "pageviews": 38,
+        "bounce_rate": 82.0
+      },
+      {
+        "page": "/docs/features/capturing/screenshots/",
+        "visitors": 34,
+        "pageviews": 35,
+        "bounce_rate": 82.0
+      },
+      {
+        "page": "/docs/features/design-comparison/slow-animations/",
+        "visitors": 34,
+        "pageviews": 36,
+        "bounce_rate": 79.0
+      },
+      {
+        "page": "/changelog/",
+        "visitors": 33,
+        "pageviews": 35,
+        "bounce_rate": 88.0
+      },
+      {
+        "page": "/settings/subscription",
+        "visitors": 33,
+        "pageviews": 58,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/activate-seat",
+        "visitors": 32,
+        "pageviews": 66,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/docs/features/physical-devices/",
+        "visitors": 31,
+        "pageviews": 33,
+        "bounce_rate": 94.0
+      },
+      {
+        "page": "/docs/getting-started/testimonials/",
+        "visitors": 30,
+        "pageviews": 31,
+        "bounce_rate": 94.0
+      },
+      {
+        "page": "/docs/features/app-actions/push-notifications/",
+        "visitors": 29,
+        "pageviews": 34,
+        "bounce_rate": 74.0
+      },
+      {
+        "page": "/docs/features/app-actions/deeplinks-universal-links/",
+        "visitors": 26,
+        "pageviews": 27,
+        "bounce_rate": 81.0
+      },
+      {
+        "page": "/docs/features/design-comparison/comparing-designs/",
+        "visitors": 26,
+        "pageviews": 26,
+        "bounce_rate": 74.0
+      },
+      {
+        "page": "/docs/features/agentic-development/rs1-protocol/",
+        "visitors": 25,
+        "pageviews": 27,
+        "bounce_rate": 86.0
+      },
+      {
+        "page": "/docs/features/physical-devices/live-preview-and-captures/",
+        "visitors": 25,
+        "pageviews": 26,
+        "bounce_rate": 88.0
+      },
+      {
+        "page": "/docs/teams/how-large-teams-use-rocketsim/",
+        "visitors": 25,
+        "pageviews": 27,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/blog/ai-agents-ios-simulator/",
+        "visitors": 24,
+        "pageviews": 34,
+        "bounce_rate": 80.0
+      },
+      {
+        "page": "/docs/features/build-insights/build-insights/",
+        "visitors": 24,
+        "pageviews": 24,
+        "bounce_rate": 85.0
+      },
+      {
+        "page": "/invite",
+        "visitors": 24,
+        "pageviews": 31,
+        "bounce_rate": 22.0
+      },
+      {
+        "page": "/docs/features/app-actions/privacy-permissions/",
+        "visitors": 23,
+        "pageviews": 23,
+        "bounce_rate": 90.0
+      },
+      {
+        "page": "/student/",
+        "visitors": 23,
+        "pageviews": 31,
+        "bounce_rate": 78.0
+      },
+      {
+        "page": "/blog/xcodebuildmcp-xcode-mcp/",
+        "visitors": 23,
+        "pageviews": 26,
+        "bounce_rate": 85.0
+      },
+      {
+        "page": "/features/networking/",
+        "visitors": 23,
+        "pageviews": 26,
+        "bounce_rate": 62.0
+      },
+      {
+        "page": "/docs/getting-started/exploring-all-rocketsim-features/",
+        "visitors": 22,
+        "pageviews": 24,
+        "bounce_rate": 93.0
+      },
+      {
+        "page": "/docs/features/design-comparison/grids-and-rulers/",
+        "visitors": 22,
+        "pageviews": 22,
+        "bounce_rate": 78.0
+      },
+      {
+        "page": "/docs/teams/how-to-get-rocketsim-approved-at-work/",
+        "visitors": 22,
+        "pageviews": 23,
+        "bounce_rate": 91.0
+      },
+      {
+        "page": "/docs/teams/team-build-insights/",
+        "visitors": 21,
+        "pageviews": 21,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/blog/ios-simulator-mcp/",
+        "visitors": 21,
+        "pageviews": 24,
+        "bounce_rate": 75.0
+      },
+      {
+        "page": "/tutorials/set-up-rocketsim-for-your-agent/",
+        "visitors": 21,
+        "pageviews": 23,
+        "bounce_rate": 75.0
+      },
+      {
+        "page": "/docs/teams/activating-your-team-seat/",
+        "visitors": 21,
+        "pageviews": 21,
+        "bounce_rate": 92.0
+      },
+      {
+        "page": "/blog/claude-code-ios-simulator/",
+        "visitors": 20,
+        "pageviews": 21,
+        "bounce_rate": 92.0
+      },
+      {
+        "page": "/docs/features/physical-devices/location-and-time-zone-simulation/",
+        "visitors": 20,
+        "pageviews": 22,
+        "bounce_rate": 76.0
+      },
+      {
+        "page": "/docs/features/accessibility/accessibility-audit/",
+        "visitors": 20,
+        "pageviews": 21,
+        "bounce_rate": 85.0
+      },
+      {
+        "page": "/docs/features/networking/network-request-prompts/",
+        "visitors": 20,
+        "pageviews": 20,
+        "bounce_rate": 92.0
+      },
+      {
+        "page": "/terms/",
+        "visitors": 20,
+        "pageviews": 22,
+        "bounce_rate": 93.0
+      },
+      {
+        "page": "/docs/settings/cli-and-agent/",
+        "visitors": 20,
+        "pageviews": 22,
+        "bounce_rate": 88.0
+      },
+      {
+        "page": "/features/simulator-camera/",
+        "visitors": 20,
+        "pageviews": 23,
+        "bounce_rate": 67.0
+      },
+      {
+        "page": "/docs/features/user-defaults-editor/",
+        "visitors": 20,
+        "pageviews": 20,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/docs/features/capturing/120-fps-recordings/",
+        "visitors": 19,
+        "pageviews": 21,
+        "bounce_rate": 71.0
+      },
+      {
+        "page": "/docs/features/app-actions/quick-actions/",
+        "visitors": 19,
+        "pageviews": 19,
+        "bounce_rate": 94.0
+      },
+      {
+        "page": "/docs/features/accessibility/toggles-and-dynamic-text/",
+        "visitors": 19,
+        "pageviews": 19,
+        "bounce_rate": 77.0
+      },
+      {
+        "page": "/features/physical-devices/",
+        "visitors": 18,
+        "pageviews": 19,
+        "bounce_rate": 57.0
+      },
+      {
+        "page": "/docs/features/accessibility/environment-overrides/",
+        "visitors": 18,
+        "pageviews": 18,
+        "bounce_rate": 75.0
+      },
+      {
+        "page": "/docs/support/reporting-an-issue/",
+        "visitors": 18,
+        "pageviews": 18,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/docs/features/capturing/app-store-connect-optimization/",
+        "visitors": 17,
+        "pageviews": 17,
+        "bounce_rate": 55.0
+      },
+      {
+        "page": "/settings/users/new",
+        "visitors": 17,
+        "pageviews": 22,
+        "bounce_rate": 25.0
+      },
+      {
+        "page": "/features/screenshots-recordings/",
+        "visitors": 17,
+        "pageviews": 18,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/docs/features/capturing/post-editor/",
+        "visitors": 17,
+        "pageviews": 17,
+        "bounce_rate": 93.0
+      },
+      {
+        "page": "/docs/settings/shortcuts/",
+        "visitors": 16,
+        "pageviews": 16,
+        "bounce_rate": 92.0
+      },
+      {
+        "page": "/docs/features/physical-devices/recent-builds-and-app-actions/",
+        "visitors": 16,
+        "pageviews": 16,
+        "bounce_rate": 77.0
+      },
+      {
+        "page": "/sso",
+        "visitors": 16,
+        "pageviews": 21,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/docs/features/capturing/floating-thumbnail/",
+        "visitors": 16,
+        "pageviews": 16,
+        "bounce_rate": 69.0
+      },
+      {
+        "page": "/docs/teams/managing-your-team-subscription/",
+        "visitors": 16,
+        "pageviews": 16,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/docs/features/design-comparison/magnifier/",
+        "visitors": 16,
+        "pageviews": 16,
+        "bounce_rate": 62.0
+      },
+      {
+        "page": "/docs/settings/physical-devices/",
+        "visitors": 15,
+        "pageviews": 15,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/build-insights",
+        "visitors": 15,
+        "pageviews": 23,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/docs/support/requesting-a-feature/",
+        "visitors": 15,
+        "pageviews": 15,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/docs/features/build-insights/xcode-build-optimization-agent-skill/",
+        "visitors": 15,
+        "pageviews": 15,
+        "bounce_rate": 92.0
+      },
+      {
+        "page": "/docs/settings/side-window/",
+        "visitors": 15,
+        "pageviews": 15,
+        "bounce_rate": 92.0
+      },
+      {
+        "page": "/docs/features/physical-devices/deep-link-testing/",
+        "visitors": 15,
+        "pageviews": 15,
+        "bounce_rate": 79.0
+      },
+      {
+        "page": "/docs/features/app-actions/simulator-actions/",
+        "visitors": 15,
+        "pageviews": 15,
+        "bounce_rate": 75.0
+      },
+      {
+        "page": "/docs/features/app-actions/app-directory-access/",
+        "visitors": 15,
+        "pageviews": 15,
+        "bounce_rate": 67.0
+      },
+      {
+        "page": "/docs/teams/what-to-do-when-your-payment-is-due/",
+        "visitors": 15,
+        "pageviews": 15,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/reset-password",
+        "visitors": 14,
+        "pageviews": 18,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/activate-seat/success",
+        "visitors": 13,
+        "pageviews": 14,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/docs/features/networking/networking-insights/",
+        "visitors": 13,
+        "pageviews": 13,
+        "bounce_rate": 58.0
+      },
+      {
+        "page": "/features/app-actions/",
+        "visitors": 12,
+        "pageviews": 12,
+        "bounce_rate": 80.0
+      },
+      {
+        "page": "/rocketsim/build-insights",
+        "visitors": 12,
+        "pageviews": 14,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/features/design-comparison/",
+        "visitors": 12,
+        "pageviews": 13,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/book-onboarding/",
+        "visitors": 12,
+        "pageviews": 13,
+        "bounce_rate": 64.0
+      },
+      {
+        "page": "/team-settings",
+        "visitors": 11,
+        "pageviews": 15,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/onboarding/welcome",
+        "visitors": 11,
+        "pageviews": 11,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/onboarding/activate-seat",
+        "visitors": 11,
+        "pageviews": 11,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/blog/15-voiceover-navigator-pro-xcode-simulator-recordings/",
+        "visitors": 10,
+        "pageviews": 13,
+        "bounce_rate": 40.0
+      },
+      {
+        "page": "/blog/accessibility-audit-ios-simulator/",
+        "visitors": 10,
+        "pageviews": 10,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/recovery",
+        "visitors": 9,
+        "pageviews": 9,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/blog/rocketsim-16-physical-devices-ai-agents/",
+        "visitors": 8,
+        "pageviews": 8,
+        "bounce_rate": 88.0
+      },
+      {
+        "page": "/onboarding/success",
+        "visitors": 8,
+        "pageviews": 8,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/docs/features/agentic-development/control-simulator-from-another-mac/",
+        "visitors": 8,
+        "pageviews": 8,
+        "bounce_rate": 60.0
+      },
+      {
+        "page": "/signup/trial/thank-you/",
+        "visitors": 8,
+        "pageviews": 13,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/join",
+        "visitors": 8,
+        "pageviews": 12,
+        "bounce_rate": 20.0
+      },
+      {
+        "page": "/admin/licenses",
+        "visitors": 8,
+        "pageviews": 10,
+        "bounce_rate": 20.0
+      },
+      {
+        "page": "/docs/404/",
+        "visitors": 7,
+        "pageviews": 10,
+        "bounce_rate": 75.0
+      },
+      {
+        "page": "/settings/build-insights",
+        "visitors": 7,
+        "pageviews": 7,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/tutorials/save-your-first-flow/",
+        "visitors": 6,
+        "pageviews": 9,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/tutorials/let-your-agent-use-the-simulator/",
+        "visitors": 5,
+        "pageviews": 6,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/features/user-defaults-editor/",
+        "visitors": 5,
+        "pageviews": 5,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/go.php",
+        "visitors": 5,
+        "pageviews": 5,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/features/build-insights/",
+        "visitors": 4,
+        "pageviews": 4,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/rocketsim/settings",
+        "visitors": 4,
+        "pageviews": 6,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/blog/monitor-urlsession-network-requests-without-the-pain-of-custom-certificates/",
+        "visitors": 4,
+        "pageviews": 5,
+        "bounce_rate": 67.0
+      },
+      {
+        "page": "/settings/danger-zone",
+        "visitors": 4,
+        "pageviews": 4,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/1F6341C7-0D42-4102-83F2-95D16721EBE2",
+        "visitors": 3,
+        "pageviews": 5,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/tutorials/agents-md-rocketsim-skill/",
+        "visitors": 3,
+        "pageviews": 4,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/onboarding/invite-users",
+        "visitors": 2,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/tutorials/share-a-flow-for-feedback/",
+        "visitors": 2,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/download",
+        "visitors": 2,
+        "pageviews": 2,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/admin/licenses/76",
+        "visitors": 2,
+        "pageviews": 7,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/licenses/156",
+        "visitors": 2,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/licenses/76/edit",
+        "visitors": 2,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/insight-lab",
+        "visitors": 2,
+        "pageviews": 3,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/.well-known/passkey-endpoints",
+        "visitors": 2,
+        "pageviews": 3,
+        "bounce_rate": 50.0
+      },
+      {
+        "page": "/trial-upgrade",
+        "visitors": 2,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/build-insights/Empower.xcworkspace",
+        "visitors": 2,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/3E85CF8D-1FE6-4ABD-877E-6553A8C7DE69",
+        "visitors": 2,
+        "pageviews": 3,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/licenses/553",
+        "visitors": 2,
+        "pageviews": 3,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/settings/users/54E3A334-5F03-435A-9181-BE3D537DC972",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/users/E8DF0D2F-B769-4D2B-BEDC-967402CCC29F",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/93459889-72FE-414A-ADB0-5C2642EF65B5",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/8F628ABA-4A8D-4369-895E-CA6F96328106",
+        "visitors": 1,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/A67D6472-3211-4240-9D4C-AE606118C96D",
+        "visitors": 1,
+        "pageviews": 3,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/5D2B375B-EF4F-407E-A184-42B9BBDDD08A",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/36D05D20-515F-493F-ACE8-F7D29D4D0C12",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/users/BBB0B8F4-7ACC-4B8F-8815-21A03E63F05B",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/blog/introducing-ai-prompts-and-recording-metadata/",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/tutorials/flow-secrets-and-prerequisites/",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/features/agentic-coding/",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/licenses/553/users/new",
+        "visitors": 1,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/build-insights/WaarIsDeKermis.xcodeproj",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/build-insights/aetnahealth.xcworkspace",
+        "visitors": 1,
+        "pageviews": 2,
+        "bounce_rate": 100.0
+      },
+      {
+        "page": "/settings/users/F5EE704F-0CE1-4587-B9C1-BB04A95DF173",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/rocketsim/build-insights/aetnahealth.xcworkspace",
+        "visitors": 1,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/billing",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/book-onboarding/thank-you/",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/rocketsim/build-insights/WaarIsDeKermis.xcodeproj",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/C2286C50-1E2C-419A-B621-1502DA80803A",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/users/63DE4E02-7767-41AC-8627-483BDC5B90CD",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/contact",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/users/576F4DA8-B8F8-45D3-B95D-8BC660F0347F",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/7350A1CB-CDB9-4B6C-A65D-603840B281E7",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/562E45FD-5C58-4F46-8145-DC6060D04B2A",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/A891BC5C-B3BC-48C8-BA47-FF795E7AA97C",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/rocketsim/build-insights/Vipps.xcodeproj",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/users/B19DD37F-F23D-4C05-A8A6-AEEC51172645",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/BE284118-9290-4698-BE44-FA8F34B78F32",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/0E7105A2-0DB3-47D1-9460-E4BDF44B866E",
+        "visitors": 1,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/rocketsim/build-insights/YAZIO.xcodeproj",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/rocketsim/build-insights/Oviva.xcworkspace",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/51DB7021-3F67-41D6-AC1A-B4D648FE2EBE",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/45B16EE5-CF36-417E-A47F-2C40C5A14DF4",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/896DBDEE-0546-4ADB-9678-6773A7082DB0",
+        "visitors": 1,
+        "pageviews": 2,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/licenses/553/edit",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/6D10A13F-E153-4E81-9C07-FCF67FAD66B5",
+        "visitors": 1,
+        "pageviews": 3,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/licenses/161",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/buy-seats",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/licenses/173",
+        "visitors": 1,
+        "pageviews": 3,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/licenses/312",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/licenses/453",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/licenses/278",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/licenses/312/edit",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/features/)",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/for/teams",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/users/73CF0B22-EF26-4273-8AA5-DDD2AB1001D2",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/admin/licenses/588",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/6A6699A7-AF3D-497B-888F-DD928014D19E",
+        "visitors": 1,
+        "pageviews": 4,
+        "bounce_rate": 0.0
+      },
+      {
+        "page": "/settings/users/90DD7691-B5B4-4878-8E30-81040DA38A08",
+        "visitors": 1,
+        "pageviews": 1,
+        "bounce_rate": 0.0
+      }
+    ],
+    "channels": {
+      "organic_search": {
+        "channel": "Organic Search",
+        "visitors": {
+          "current": 2352,
+          "previous": 2755
+        },
+        "conversion_visitors": {
+          "current": 439,
+          "previous": 620
+        }
+      },
+      "ai_assistants": {
+        "channel": "AI Assistants",
+        "visitors": {
+          "current": 90,
+          "previous": 108
+        },
+        "conversion_visitors": {
+          "current": 21,
+          "previous": 42
+        },
+        "sources": [
+          {
+            "source": "ChatGPT",
+            "visitors": 87,
+            "visitors_previous": 104
+          },
+          {
+            "source": "Google Gemini",
+            "visitors": 3,
+            "visitors_previous": 4
+          }
+        ]
+      }
+    },
+    "conversion": {
+      "primary": {
+        "label": "App Store Install visitors",
+        "goal_visitors": 655,
+        "goal_visitors_previous": 900,
+        "visitors": 9574,
+        "visitors_previous": 9800,
+        "rate": 0.0684,
+        "rate_previous": 0.0918
+      },
+      "secondary": [],
+      "goal_names": [
+        "App Store Install"
+      ],
+      "pages": [
+        {
+          "page": "/",
+          "visitors": 6066,
+          "goal_visitors": 326,
+          "rate": 0.0537,
+          "visitors_previous": 6064,
+          "goal_visitors_previous": 462,
+          "rate_previous": 0.0762
+        },
+        {
+          "page": "/pricing/",
+          "visitors": 677,
+          "goal_visitors": 72,
+          "rate": 0.1064,
+          "visitors_previous": 629,
+          "goal_visitors_previous": 114,
+          "rate_previous": 0.1812
+        },
+        {
+          "page": "/docs/features/capturing/simulator-camera-support/",
+          "visitors": 277,
+          "goal_visitors": 26,
+          "rate": 0.0939,
+          "visitors_previous": 292,
+          "goal_visitors_previous": 35,
+          "rate_previous": 0.1199
+        },
+        {
+          "page": "/docs/",
+          "visitors": 264,
+          "goal_visitors": 32,
+          "rate": 0.1212,
+          "visitors_previous": 288,
+          "goal_visitors_previous": 32,
+          "rate_previous": 0.1111
+        },
+        {
+          "page": "/features/",
+          "visitors": 221,
+          "goal_visitors": 7,
+          "rate": 0.0317,
+          "visitors_previous": 297,
+          "goal_visitors_previous": 16,
+          "rate_previous": 0.0539
+        },
+        {
+          "page": "/docs/features/app-actions/device-hub-file-imports/",
+          "visitors": 183,
+          "goal_visitors": 25,
+          "rate": 0.1366,
+          "visitors_previous": 254,
+          "goal_visitors_previous": 37,
+          "rate_previous": 0.1457
+        },
+        {
+          "page": "/blog/xcode-device-hub-simulator-features/",
+          "visitors": 177,
+          "goal_visitors": 21,
+          "rate": 0.1186,
+          "visitors_previous": 442,
+          "goal_visitors_previous": 64,
+          "rate_previous": 0.1448
+        },
+        {
+          "page": "/claim-offer/",
+          "visitors": 165,
+          "goal_visitors": 3,
+          "rate": 0.0182,
+          "visitors_previous": 6,
+          "goal_visitors_previous": 0,
+          "rate_previous": 0.0
+        },
+        {
+          "page": "/docs/getting-started/setting-up-rocketsim-connect/",
+          "visitors": 161,
+          "goal_visitors": 7,
+          "rate": 0.0435,
+          "visitors_previous": 199,
+          "goal_visitors_previous": 3,
+          "rate_previous": 0.0151
+        },
+        {
+          "page": "/docs/features/networking/network-speed-control/",
+          "visitors": 141,
+          "goal_visitors": 28,
+          "rate": 0.1986,
+          "visitors_previous": 172,
+          "goal_visitors_previous": 38,
+          "rate_previous": 0.2209
+        },
+        {
+          "page": "/for-teams/",
+          "visitors": 138,
+          "goal_visitors": 5,
+          "rate": 0.0362,
+          "visitors_previous": 133,
+          "goal_visitors_previous": 1,
+          "rate_previous": 0.0075
+        },
+        {
+          "page": "/blog/fixing-devicehub-xcode-simulator/",
+          "visitors": 130,
+          "goal_visitors": 7,
+          "rate": 0.0538,
+          "visitors_previous": 146,
+          "goal_visitors_previous": 7,
+          "rate_previous": 0.0479
+        },
+        {
+          "page": "/docs/features/agentic-development/agent-skill/",
+          "visitors": 105,
+          "goal_visitors": 1,
+          "rate": 0.0095,
+          "visitors_previous": 126,
+          "goal_visitors_previous": 4,
+          "rate_previous": 0.0317
+        },
+        {
+          "page": "/blog/control-ios-simulator-mac-mini-remotely/",
+          "visitors": 104,
+          "goal_visitors": 2,
+          "rate": 0.0192,
+          "visitors_previous": 0,
+          "goal_visitors_previous": 0,
+          "rate_previous": null
+        },
+        {
+          "page": "/blog/rocketsim-17-flows-capture-editor-iphone-duo/",
+          "visitors": 101,
+          "goal_visitors": 6,
+          "rate": 0.0594,
+          "visitors_previous": 0,
+          "goal_visitors_previous": 0,
+          "rate_previous": null
+        },
+        {
+          "page": "/login",
+          "visitors": 101,
+          "goal_visitors": 0,
+          "rate": 0.0,
+          "visitors_previous": 84,
+          "goal_visitors_previous": 0,
+          "rate_previous": 0.0
+        }
+      ],
+      "breakdowns": [],
+      "test_feasibility": {
+        "relative_lift": 0.15,
+        "required_sample_per_arm": 10158,
+        "weekly_visitors": 2394,
+        "weeks_for_one_test": 8.5
+      }
+    }
+  },
+  "findings": [
+    {
+      "id": "ctr_opportunity",
+      "severity": "attention",
+      "title": "Rewrite title or meta description",
+      "detail": "Page ranks near position 6.5 with 7164 impressions but CTR is 1.2%.",
+      "url": "https://www.rocketsim.app/blog/fixing-devicehub-xcode-simulator/"
+    },
+    {
+      "id": "ctr_opportunity",
+      "severity": "attention",
+      "title": "Rewrite title or meta description",
+      "detail": "Page ranks near position 7.8 with 2109 impressions but CTR is 1.1%.",
+      "url": "https://www.rocketsim.app/docs/features/capturing/device-hub-support/"
+    },
+    {
+      "id": "ctr_opportunity",
+      "severity": "attention",
+      "title": "Rewrite title or meta description",
+      "detail": "Page ranks near position 4.2 with 1825 impressions but CTR is 0.7%.",
+      "url": "https://www.rocketsim.app/features/"
+    },
+    {
+      "id": "ctr_opportunity",
+      "severity": "attention",
+      "title": "Rewrite title or meta description",
+      "detail": "Page ranks near position 6.4 with 1033 impressions but CTR is 1.7%.",
+      "url": "https://www.rocketsim.app/docs/features/capturing/touch-indicators/"
+    },
+    {
+      "id": "ctr_opportunity",
+      "severity": "attention",
+      "title": "Rewrite title or meta description",
+      "detail": "Page ranks near position 7.3 with 848 impressions but CTR is 1.3%.",
+      "url": "https://www.rocketsim.app/features/agentic-development/"
+    },
+    {
+      "id": "ctr_opportunity",
+      "severity": "attention",
+      "title": "Rewrite title or meta description",
+      "detail": "Page ranks near position 6.5 with 828 impressions but CTR is 1.0%.",
+      "url": "https://www.rocketsim.app/blog/xcodebuildmcp-xcode-mcp/?utm_source=avanderlee&utm_medium=referral&utm_campaign=rocketsim_blog&utm_content=home"
+    },
+    {
+      "id": "ctr_opportunity",
+      "severity": "attention",
+      "title": "Rewrite title or meta description",
+      "detail": "Page ranks near position 13.1 with 740 impressions but CTR is 0.9%.",
+      "url": "https://www.rocketsim.app/docs/features/app-actions/deeplinks-universal-links/"
+    },
+    {
+      "id": "ctr_opportunity",
+      "severity": "attention",
+      "title": "Rewrite title or meta description",
+      "detail": "Page ranks near position 4.5 with 697 impressions but CTR is 1.6%.",
+      "url": "https://www.rocketsim.app/for-teams/"
+    },
+    {
+      "id": "ctr_opportunity",
+      "severity": "attention",
+      "title": "Rewrite title or meta description",
+      "detail": "Page ranks near position 9.1 with 549 impressions but CTR is 0.9%.",
+      "url": "https://www.rocketsim.app/blog/ios-simulator-mcp/"
+    },
+    {
+      "id": "ctr_opportunity",
+      "severity": "attention",
+      "title": "Rewrite title or meta description",
+      "detail": "Page ranks near position 10.9 with 470 impressions but CTR is 1.1%.",
+      "url": "https://www.rocketsim.app/blog/ai-agents-ios-simulator/"
+    },
+    {
+      "id": "striking_distance",
+      "severity": "info",
+      "title": "Query in striking distance",
+      "detail": "Query \"rocket simulator\" averages position 8.1 with 1134 impressions.",
+      "url": "https://www.rocketsim.app/"
+    },
+    {
+      "id": "striking_distance",
+      "severity": "info",
+      "title": "Query in striking distance",
+      "detail": "Query \"mac simulator\" averages position 8.8 with 330 impressions.",
+      "url": "https://www.rocketsim.app/"
+    },
+    {
+      "id": "striking_distance",
+      "severity": "info",
+      "title": "Query in striking distance",
+      "detail": "Query \"rocksim\" averages position 8.6 with 160 impressions.",
+      "url": "https://www.rocketsim.app/"
+    },
+    {
+      "id": "striking_distance",
+      "severity": "info",
+      "title": "Query in striking distance",
+      "detail": "Query \"macos simulator\" averages position 13.0 with 116 impressions.",
+      "url": "https://www.rocketsim.app/"
+    },
+    {
+      "id": "striking_distance",
+      "severity": "info",
+      "title": "Query in striking distance",
+      "detail": "Query \"app simulator\" averages position 9.2 with 115 impressions.",
+      "url": "https://www.rocketsim.app/"
+    },
+    {
+      "id": "striking_distance",
+      "severity": "info",
+      "title": "Query in striking distance",
+      "detail": "Query \"simulator ios\" averages position 9.4 with 92 impressions.",
+      "url": "https://www.rocketsim.app/"
+    },
+    {
+      "id": "striking_distance",
+      "severity": "info",
+      "title": "Query in striking distance",
+      "detail": "Query \"ios 10 simulator\" averages position 9.6 with 76 impressions.",
+      "url": "https://www.rocketsim.app/"
+    },
+    {
+      "id": "striking_distance",
+      "severity": "info",
+      "title": "Query in striking distance",
+      "detail": "Query \"simulator app\" averages position 8.1 with 69 impressions.",
+      "url": "https://www.rocketsim.app/"
+    },
+    {
+      "id": "striking_distance",
+      "severity": "info",
+      "title": "Query in striking distance",
+      "detail": "Query \"rocket sim online\" averages position 8.7 with 35 impressions.",
+      "url": "https://www.rocketsim.app/"
+    },
+    {
+      "id": "striking_distance",
+      "severity": "info",
+      "title": "Query in striking distance",
+      "detail": "Query \"ios simulator download\" averages position 9.6 with 33 impressions.",
+      "url": "https://www.rocketsim.app/"
+    },
+    {
+      "id": "content_gap",
+      "severity": "info",
+      "title": "Content gap opportunity",
+      "detail": "Query \"sim software\" has 13 impressions but averages position 54.2.",
+      "url": "https://www.rocketsim.app/"
+    },
+    {
+      "id": "content_gap",
+      "severity": "info",
+      "title": "Content gap opportunity",
+      "detail": "Query \"prospectsims\" has 12 impressions but averages position 37.1.",
+      "url": "https://www.rocketsim.app/"
+    },
+    {
+      "id": "content_gap",
+      "severity": "info",
+      "title": "Content gap opportunity",
+      "detail": "Query \"rocketcyber pricing\" has 35 impressions but averages position 35.5.",
+      "url": "https://www.rocketsim.app/pricing/"
+    },
+    {
+      "id": "content_gap",
+      "severity": "info",
+      "title": "Content gap opportunity",
+      "detail": "Query \"voice over testing\" has 19 impressions but averages position 38.2.",
+      "url": "https://www.rocketsim.app/blog/how-to-test-voiceover-on-the-xcode-simulator/"
+    },
+    {
+      "id": "traffic_drop",
+      "severity": "attention",
+      "title": "Page impressions dropped",
+      "detail": "Impressions fell from 12091 to 7593 on this URL.",
+      "url": "https://www.rocketsim.app/blog/xcode-device-hub-simulator-features/"
+    },
+    {
+      "id": "traffic_drop",
+      "severity": "attention",
+      "title": "Page impressions dropped",
+      "detail": "Impressions fell from 3671 to 2109 on this URL.",
+      "url": "https://www.rocketsim.app/docs/features/capturing/device-hub-support/"
+    },
+    {
+      "id": "traffic_drop",
+      "severity": "attention",
+      "title": "Page impressions dropped",
+      "detail": "Impressions fell from 708 to 450 on this URL.",
+      "url": "https://www.rocketsim.app/docs/features/design-comparison/slow-animations/"
+    },
+    {
+      "id": "conversion_gap",
+      "severity": "attention",
+      "title": "Page converts below the site average",
+      "detail": "/features/ has 221 visitors and converts at 3.2% against 6.8% for the site.",
+      "url": "/features/"
+    },
+    {
+      "id": "conversion_gap",
+      "severity": "attention",
+      "title": "Page converts below the site average",
+      "detail": "/claim-offer/ has 165 visitors and converts at 1.8% against 6.8% for the site.",
+      "url": "/claim-offer/"
+    },
+    {
+      "id": "conversion_gap",
+      "severity": "attention",
+      "title": "Page converts below the site average",
+      "detail": "/for-teams/ has 138 visitors and converts at 3.6% against 6.8% for the site.",
+      "url": "/for-teams/"
+    },
+    {
+      "id": "conversion_gap",
+      "severity": "attention",
+      "title": "Page converts below the site average",
+      "detail": "/docs/features/agentic-development/agent-skill/ has 105 visitors and converts at 0.9% against 6.8% for the site.",
+      "url": "/docs/features/agentic-development/agent-skill/"
+    },
+    {
+      "id": "conversion_gap",
+      "severity": "attention",
+      "title": "Page converts below the site average",
+      "detail": "/blog/control-ios-simulator-mac-mini-remotely/ has 104 visitors and converts at 1.9% against 6.8% for the site.",
+      "url": "/blog/control-ios-simulator-mac-mini-remotely/"
+    },
+    {
+      "id": "conversion_gap",
+      "severity": "attention",
+      "title": "Page converts below the site average",
+      "detail": "/login has 101 visitors and converts at 0.0% against 6.8% for the site.",
+      "url": "/login"
+    },
+    {
+      "id": "conversion_drop",
+      "severity": "attention",
+      "title": "Page conversion rate dropped",
+      "detail": "/pricing/ fell from 18.1% (114 of 629) to 10.6% (72 of 677), z = -3.87.",
+      "url": "/pricing/"
+    },
+    {
+      "id": "ai_referral",
+      "severity": "info",
+      "title": "AI referral traffic",
+      "detail": "Source ChatGPT sent 87 visitors this window.",
+      "url": null
+    },
+    {
+      "id": "ai_referral",
+      "severity": "info",
+      "title": "AI referral traffic",
+      "detail": "Source Kagi sent 3 visitors this window.",
+      "url": null
+    },
+    {
+      "id": "ai_referral",
+      "severity": "info",
+      "title": "AI referral traffic",
+      "detail": "Source Google Gemini sent 3 visitors this window.",
+      "url": null
+    }
+  ],
+  "headline": {
+    "gsc_impressions": 56914,
+    "gsc_impressions_prev": 51916,
+    "gsc_clicks": 2588,
+    "gsc_clicks_prev": 3199,
+    "queries_top20": 1003,
+    "avg_position": 8.6792,
+    "avg_position_prev": 5.1709,
+    "plausible_visitors": 9574,
+    "plausible_visitors_prev": 9800,
+    "ai_visitors": 90,
+    "ai_visitors_prev": 108,
+    "ai_impressions": 17096,
+    "ai_impressions_prev": 19522,
+    "ai_clicks": 379,
+    "ai_clicks_prev": 591,
+    "ai_assistant_sources": [
+      {
+        "source": "ChatGPT",
+        "visitors": 87,
+        "visitors_previous": 104
+      },
+      {
+        "source": "Google Gemini",
+        "visitors": 3,
+        "visitors_previous": 4
+      }
+    ],
+    "organic_visitors": 2352,
+    "organic_visitors_prev": 2755,
+    "organic_conversion_visitors": 439,
+    "organic_conversion_visitors_prev": 620,
+    "ai_conversion_visitors": 21,
+    "ai_conversion_visitors_prev": 42,
+    "conversion_label": "App Store Install visitors",
+    "conversion_visitors_prev": 900,
+    "conversion_visitors": 655,
+    "conversion_rate": 0.0684,
+    "conversion_rate_prev": 0.0918,
+    "indexed_urls": 59,
+    "published_urls": 60,
+    "sitemap_urls": 110,
+    "indexing": {
+      "status": "unavailable",
+      "reason": "ORGANIC_REQUEST_INDEXING is not set to true"
+    }
+  }
+}

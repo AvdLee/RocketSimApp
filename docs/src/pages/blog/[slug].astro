@@ -8,6 +8,7 @@ import Base from "@/layouts/Base.astro";
 import CallToAction from "@/partials/CallToAction.astro";
 import config from "@/config/config.json";
 import { getPublishedPosts } from "@/lib/blog";
+import { ogCardId, ogSeo } from "@/lib/og/path";
 import { dateFormat } from "@/lib/utils/dateFormat";
 
 export async function getStaticPaths() {
@@ -57,11 +58,13 @@ const wordCount = (post.body ?? "").trim().split(/\s+/).filter(Boolean).length;
 const seo = {
   title: `${title} - RocketSim`,
   description,
+  // The generated card, or the hero image until the card has been drawn.
   image: ogImage,
   imageAlt: image ? imageAlt : undefined,
   imageWidth: image?.width,
   imageHeight: image?.height,
   imageType,
+  ...ogSeo(ogCardId("blog", post.id), `${pageTitle} - RocketSim blog`),
   canonical: canonicalUrl,
   markdownHref: `/blog/${post.id}.md`,
   twitterCreator: "@twannl",

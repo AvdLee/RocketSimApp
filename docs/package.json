@@ -12,6 +12,7 @@
     "format:check": "prettier --check src",
     "lint": "eslint src",
     "knip": "knip",
+    "og:generate": "node scripts/generate-og-images.mjs",
     "wordpress:start": "wp-env start",
     "wordpress:stop": "wp-env stop"
   },
@@ -47,6 +48,8 @@
     "knip": "^5.75.1",
     "prettier": "^3.7.4",
     "prettier-plugin-astro": "^0.14.1",
+    "puppeteer-core": "^26.1.0",
+    "sharp": "^0.34.5",
     "tailwindcss": "^4.0.15",
     "typescript": "^5.9.2",
     "unified": "^11.0.5"

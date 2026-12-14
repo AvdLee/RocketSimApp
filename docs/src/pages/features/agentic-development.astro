@@ -7,6 +7,7 @@ import { getEntry } from "astro:content";
 import { Image } from "astro:assets";
 
 import Base from "@/layouts/Base.astro";
+import { ogSeo } from "@/lib/og/path";
 import config from "@/config/config.json";
 import flowsImage from "@/content/docs/docs/features/agentic-development/flows/flows-tour-annotated.webp";
 
@@ -41,6 +42,10 @@ const {
 const canonical = `${base_url}/features/agentic-development`;
 
 const seo = {
+  ...ogSeo(
+    "features/agentic-development",
+    "RocketSim agentic development: give your agent hands",
+  ),
   title: meta_title ?? `${title} - RocketSim`,
   description,
   canonical,

@@ -1,0 +1,47 @@
+---
+// Dev-only canvas for Open Graph images. `npm run og:generate` opens each card
+// here and screenshots it into `public/og/`. Production builds get no pages
+// from this route, so nothing under `/og/` ships except the committed PNGs.
+import OgCard from "../../components/og/OgCard.astro";
+import { getOgCards } from "@/lib/og/cards";
+
+export async function getStaticPaths() {
+  if (!import.meta.env.DEV) return [];
+  const cards = await getOgCards();
+  return [
+    { params: { card: undefined }, props: { cards, card: undefined } },
+    ...cards.map((card) => ({
+      params: { card: card.id },
+      props: { cards, card },
+    })),
+  ];
+}
+
+const { cards, card } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Open Graph cards</title>
+  </head>
+  <body>
+    {
+      card ? (
+        <OgCard card={card} />
+      ) : (
+        <ul>
+          {cards.map(({ id }) => (
+            <li>
+              <a href={`/og/${id}/`} data-og-id={id}>
+                {id}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </body>
+</html>

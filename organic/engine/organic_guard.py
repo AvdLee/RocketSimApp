@@ -117,16 +117,84 @@ def added_lines(root: Path, path: str, status: str) -> list[str]:
     return [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
 
 
-def forbidden_additions(root: Path, files: dict[str, str], rules: list[dict[str, str]]) -> list[str]:
-    """Content rules a path glob cannot express, such as never adding `published: true`."""
+def _rule_globs(rule: dict[str, Any]) -> list[str]:
+    glob = rule.get("globs", rule.get("glob", []))
+    return [glob] if isinstance(glob, str) else list(glob)
+
+
+def _normalise_token(token: str) -> str:
+    return " ".join(token.casefold().split())
+
+
+def token_exists_in_repo(root: Path, token: str, paths: list[str]) -> bool:
+    """Whether a token already appears in the committed files under `paths` (fixed string, case-insensitive)."""
+    result = subprocess.run(
+        ["git", "grep", "-F", "-i", "-q", "-e", token, "HEAD", "--", *paths],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.returncode == 0
+
+
+def forbidden_additions(root: Path, files: dict[str, str], rules: list[dict[str, Any]]) -> list[str]:
+    """Content rules a path glob cannot express, such as never adding `published: true`.
+
+    Rule keys: `glob` (string) or `globs` (list), `pattern` (regex), `reason`.
+    Optional `allow_existing`: a match is tolerated when the same text already exists in the
+    committed files under `existing_in` (default `["."]`), so existing numbers and phrases may be
+    kept or moved but never invented.
+    """
     problems: list[str] = []
     for rule in rules:
         matcher = re.compile(rule["pattern"])
+        allow_existing = bool(rule.get("allow_existing", False))
+        existing_in = list(rule.get("existing_in", ["."]))
         for path, status in sorted(files.items()):
-            if status == "D" or not matches_any(path, [rule["glob"]]):
+            if status == "D" or not matches_any(path, _rule_globs(rule)):
                 continue
-            if any(matcher.search(line) for line in added_lines(root, path, status)):
-                problems.append(f"Forbidden addition in {path}: {rule.get('reason', rule['pattern'])}")
+            for line in added_lines(root, path, status):
+                hits = [match.group(0) for match in matcher.finditer(line)]
+                if allow_existing:
+                    hits = [hit for hit in hits if not token_exists_in_repo(root, hit, existing_in)]
+                if hits:
+                    problems.append(f"Forbidden addition in {path}: {rule.get('reason', rule['pattern'])}")
+                    break
+    return problems
+
+
+def removed_lines(root: Path, path: str) -> list[str]:
+    diff = run_git(root, "diff", "-U0", "HEAD", "--", path)
+    return [line[1:] for line in diff.splitlines() if line.startswith("-") and not line.startswith("---")]
+
+
+def forbidden_removals(root: Path, files: dict[str, str], rules: list[dict[str, Any]]) -> list[str]:
+    """Locked wording: text matching `pattern` may not disappear from the files under `glob`.
+
+    By default a match removed from a line is tolerated when the same text is still among the
+    file's added lines (the line was edited around it or moved). With `strict: true` any removed
+    line that matches blocks the change. Weakening that keeps the matched words (adding "unless")
+    cannot be detected here, so locked pages stay owner-reviewed in `manual` merge mode.
+    """
+    problems: list[str] = []
+    for rule in rules:
+        matcher = re.compile(rule["pattern"])
+        strict = bool(rule.get("strict", False))
+        for path, status in sorted(files.items()):
+            if status == "A" and not run_git(root, "ls-files", "--", path).strip():
+                continue
+            if not matches_any(path, _rule_globs(rule)):
+                continue
+            removed = removed_lines(root, path)
+            kept = {_normalise_token(m.group(0)) for line in added_lines(root, path, "M") for m in matcher.finditer(line)}
+            lost = False
+            for line in removed:
+                for match in matcher.finditer(line):
+                    if strict or _normalise_token(match.group(0)) not in kept:
+                        lost = True
+            if lost:
+                problems.append(f"Locked wording removed in {path}: {rule.get('reason', rule['pattern'])}")
     return problems
 
 
@@ -250,6 +318,7 @@ def evaluate(root: Path, site: dict[str, Any]) -> dict[str, Any]:
     if lines > agent["max_changed_lines"]:
         problems.append(f"Too many changed lines: {lines} > {agent['max_changed_lines']}")
     problems.extend(forbidden_additions(root, files, agent.get("forbidden_additions", [])))
+    problems.extend(forbidden_removals(root, files, agent.get("forbidden_removals", [])))
     conversion = site["conversion"]
     lane = conversion["lane"]
     problems.extend(protected_tracking(root, files, lane["protected_tracking"]))

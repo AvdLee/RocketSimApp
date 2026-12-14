@@ -1,7 +1,8 @@
 ---
-title: "Touch Indicators"
-description: "Display touch indicators in your iOS Simulator recordings and screenshots. Show taps visually for App Preview videos and demo recordings."
+title: "iOS Simulator Touch Indicators"
+description: "Show touches in the iOS Simulator with RocketSim touch indicators. Record taps, pinch, and rotate gestures in screenshots and demo videos."
 sidebar:
+  label: "Touch Indicators"
   order: 5
 ---
 

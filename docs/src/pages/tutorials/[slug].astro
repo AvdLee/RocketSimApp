@@ -3,6 +3,7 @@
 // the next tutorial, and the download.
 import Base from "@/layouts/Base.astro";
 import config from "@/config/config.json";
+import { ogCardId, ogSeo } from "@/lib/og/path";
 import { downloadMicrocopy } from "@/lib/homepage";
 import { appStoreUrl } from "@/lib/utils/appStoreUrl";
 import { markdownify } from "@/lib/utils/textConverter";
@@ -45,6 +46,10 @@ const campaign = `tutorial-${tutorial.slug}`;
 const url = `${base_url}${tutorialPath(tutorial.slug)}`;
 
 const seo = {
+  ...ogSeo(
+    ogCardId("tutorials", tutorial.slug),
+    `${tutorial.title}: a RocketSim tutorial`,
+  ),
   title: `${tutorial.metaTitle ?? tutorial.title} - RocketSim`,
   description: tutorial.description,
   canonical: url,

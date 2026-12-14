@@ -268,3 +268,11 @@ Every blog post must:
 - End with a Mac App Store install CTA whose URL contains a unique `ct=<article-slug>` campaign parameter so installs remain attributable. Preserve the existing `pt` and `mt` query parameters.
 
 The shared blog layout emits the Article, WebPage, and BreadcrumbList structured-data graph from the collection data. Verify the rendered graph instead of adding page-specific structured data.
+
+## Open Graph images
+
+Every page that people share has its own 1200 × 630 PNG in `public/og/`, named after the page (`blog/<slug>.png`, `tutorials/<slug>.png`, `features/<slug>.png`, `docs/<path>.png`, and `site/*.png` for the home, index, and landing pages). The images are drawn from the same content as the pages, so a title or summary change needs a redraw.
+
+After adding or retitling a blog post, tutorial, feature page, or docs page, run `npm run og:generate` from `docs/` (macOS with Google Chrome; set `CHROME_PATH` for another browser) and commit the changed PNGs. Pass text to draw only matching cards, such as `npm run og:generate -- tutorials/`. A page without a drawn image falls back to `site/default.png`, and `tests/og-images.test.js` fails until the image exists.
+
+The cards are defined in `src/lib/og/cards.ts` and styled in `src/components/og/OgCard.astro`. Keep the safe zones in that component: nothing readable within 84px of the bottom edge (X draws the page's domain there), 64px of the top, or 72px of the sides, and the brand mark top left. The script refuses a card with a headline over three lines, a supporting sentence over two, or a file over 300 KB.
