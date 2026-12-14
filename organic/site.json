@@ -11,7 +11,47 @@
     "goal_terms": [
       "app store install",
       "app+store+install"
-    ]
+    ],
+    "secondary": [
+      {
+        "label": "Teams trial signup visitors",
+        "goal_terms": [
+          "Teams Trial Signup Succeeded"
+        ]
+      },
+      {
+        "label": "Newsletter signup visitors",
+        "goal_terms": [
+          "Newsletter Form Conversion"
+        ]
+      }
+    ],
+    "breakdown_props": [
+      "placement",
+      "surface",
+      "article"
+    ],
+    "lane": {
+      "enabled": true,
+      "merge_mode": "manual",
+      "min_page_visitors": 100,
+      "page_lock_days": 28,
+      "paths": [
+        "docs/src/collections/homepage-chapter/**",
+        "docs/src/collections/feature-page/**"
+      ],
+      "markers": [
+        "apps\\.apple\\.com",
+        "plausible-event",
+        "\\]\\(/?(pricing|for-teams)[/)#]"
+      ],
+      "protected_tracking": [
+        "plausible-event-[a-z-]+=[^\\s\"'`>]+",
+        "plausible\\(['\"][^'\"]+['\"]",
+        "apps\\.apple\\.com/[^\\s\"'`)<>]*",
+        "utm_content=[^\\s\"'`&)<>]+"
+      ]
+    }
   },
   "inspection": {
     "max_urls": 60,

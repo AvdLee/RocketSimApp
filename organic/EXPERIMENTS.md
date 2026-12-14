@@ -2,16 +2,18 @@
 
 One row per change that is meant to move a metric. Add a row in the same run as the change. Check results at least 28 days later (see `PLAYBOOK.md`). Do not change the same page's title or meta description again before the check date.
 
+`Lane` is `seo` or `conversion`. For a `conversion` row the baseline is the page's primary-goal visitors, page visitors and rate (for example `12 of 340, 3.5%`), and the page is locked for 28 days. A new row with Lane `conversion` marks the run as a conversion run, which the guard sends to the owner for review.
+
 Outcome values: `pending`, `kept`, `reverted`, `inconclusive` (fewer than 50 impressions on the page in the window).
 
-| Date | Page | Change | Hypothesis | Baseline (28 days) | Check on | Outcome |
-| --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-07 | `/blog/fixing-devicehub-xcode-simulator/` | Rewrote title and meta to lead with "Device Hub vs Simulator" / "What is Device Hub" phrasing from top queries | CTR rises above 2% while position stays near 6 | 7075 imp, 101 clicks, 1.4% CTR, pos 6.1 | 2027-01-04 | pending |
-| 2026-12-07 | `/docs/features/capturing/device-hub-support/` | Rewrote title and meta to name RocketSim + Xcode 27 Device Hub and screenshot/recording actions | CTR rises above 2% at similar position | 2367 imp, 33 clicks, 1.4% CTR, pos 7.0 | 2027-01-04 | pending |
-| 2026-12-07 | `/docs/features/app-actions/deeplinks-universal-links/` | Rewrote title and meta to "Test Deep Links in the iOS Simulator" | CTR rises from 0.6% toward 2% | 697 imp, 4 clicks, 0.6% CTR, pos 12.4 | 2027-01-04 | pending |
-| 2026-12-14 | `/docs/features/capturing/touch-indicators/` | Rewrote title and meta to "iOS Simulator Touch Indicators" and "show touches" phrasing | CTR rises above 2% while position stays near 6 | 1033 imp, 18 clicks, 1.7% CTR, pos 6.4 | 2027-01-11 | pending |
-| 2026-12-14 | `/blog/xcodebuildmcp-xcode-mcp/` | Rewrote title and meta to include XcodeBuildMCP, MobileBuildMCP, and Xcode MCP | CTR rises above 2% while position stays near 6.5 | 828 imp, 8 clicks, 1.0% CTR, pos 6.5 | 2027-01-11 | pending |
-| 2026-12-14 | `/blog/ai-agents-ios-simulator/` | Rewrote title and meta to "Xcode Simulator Agent" / "iOS Simulator agent" phrasing | CTR rises above 2% while position stays near 11 | 470 imp, 5 clicks, 1.1% CTR, pos 10.9 | 2027-01-11 | pending |
+| Date | Page | Lane | Change | Hypothesis | Baseline (28 days) | Check on | Outcome |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-07 | `/blog/fixing-devicehub-xcode-simulator/` | seo | Rewrote title and meta to lead with "Device Hub vs Simulator" / "What is Device Hub" phrasing from top queries | CTR rises above 2% while position stays near 6 | 7075 imp, 101 clicks, 1.4% CTR, pos 6.1 | 2027-01-04 | pending |
+| 2026-12-07 | `/docs/features/capturing/device-hub-support/` | seo | Rewrote title and meta to name RocketSim + Xcode 27 Device Hub and screenshot/recording actions | CTR rises above 2% at similar position | 2367 imp, 33 clicks, 1.4% CTR, pos 7.0 | 2027-01-04 | pending |
+| 2026-12-07 | `/docs/features/app-actions/deeplinks-universal-links/` | seo | Rewrote title and meta to "Test Deep Links in the iOS Simulator" | CTR rises from 0.6% toward 2% | 697 imp, 4 clicks, 0.6% CTR, pos 12.4 | 2027-01-04 | pending |
+| 2026-12-14 | `/docs/features/capturing/touch-indicators/` | seo | Rewrote title and meta to "iOS Simulator Touch Indicators" and "show touches" phrasing | CTR rises above 2% while position stays near 6 | 1033 imp, 18 clicks, 1.7% CTR, pos 6.4 | 2027-01-11 | pending |
+| 2026-12-14 | `/blog/xcodebuildmcp-xcode-mcp/` | seo | Rewrote title and meta to include XcodeBuildMCP, MobileBuildMCP, and Xcode MCP | CTR rises above 2% while position stays near 6.5 | 828 imp, 8 clicks, 1.0% CTR, pos 6.5 | 2027-01-11 | pending |
+| 2026-12-14 | `/blog/ai-agents-ios-simulator/` | seo | Rewrote title and meta to "Xcode Simulator Agent" / "iOS Simulator agent" phrasing | CTR rises above 2% while position stays near 11 | 470 imp, 5 clicks, 1.1% CTR, pos 10.9 | 2027-01-11 | pending |
 
 ## Decisions with no page change
 
