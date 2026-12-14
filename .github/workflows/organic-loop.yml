@@ -35,9 +35,10 @@ concurrency:
 
 env:
   DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-  # Some repos mark media as Git LFS in .gitattributes while the files are committed as plain
-  # binaries. A fresh checkout then shows them as modified, which breaks rebase and the guard.
-  # Neutralise the LFS filter for every git command in this workflow.
+  # The repo stores its media in Git LFS, and this workflow only edits text. Keep the LFS filter
+  # off for every git command, so a checkout leaves the pointers in place instead of downloading
+  # the media without credentials, and commits never rewrite them. The step that runs the site
+  # checks fetches the real files for itself.
   GIT_CONFIG_COUNT: "4"
   GIT_CONFIG_KEY_0: filter.lfs.clean
   GIT_CONFIG_VALUE_0: cat
