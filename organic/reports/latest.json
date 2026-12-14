@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "report_week": "2026-W51",
-  "generated_at": "2026-12-14T05:42:40Z",
+  "generated_at": "2026-12-14T07:52:53Z",
   "windows": {
     "current": [
       "2026-11-14",
@@ -2241,7 +2241,7 @@
       {
         "url": "https://www.rocketsim.app/docs/features/accessibility/accessibility-audit/",
         "verdict": "NEUTRAL",
-        "coverage_state": "URL is unknown to Google",
+        "coverage_state": "Discovered - currently not indexed",
         "last_crawl_time": null,
         "google_canonical": null,
         "canonical_matches": true,
@@ -2552,7 +2552,7 @@
         "url": "https://www.rocketsim.app/docs/features/design-comparison/comparing-designs/",
         "verdict": "PASS",
         "coverage_state": "Submitted and indexed",
-        "last_crawl_time": "2026-12-10T00:35:36Z",
+        "last_crawl_time": "2026-12-14T06:38:44Z",
         "google_canonical": "https://www.rocketsim.app/docs/features/design-comparison/comparing-designs/",
         "canonical_matches": true,
         "published_at": null,
