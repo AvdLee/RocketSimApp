@@ -46,6 +46,10 @@ After making a code change, launch the app from Xcode or ask your agent to use y
 
 Run `rocketsim accessibility-audit` to find missing labels, small tap targets, low contrast, and VoiceOver problems on the current screen. Your agent fixes the findings, rebuilds, and runs the audit again to validate the result. The report lists what it skipped or couldn't verify in `not_covered`, which means that part was not judged. The audit can't detect modals, so findings behind a visible modal are out of scope for the current UI until the modal is dismissed and the screen is audited again. See [Accessibility Audit](/docs/features/accessibility/accessibility-audit/) for the full workflow.
 
+### Profile performance with RocketTrace
+
+When the app feels slow, record a trace from RocketSim's [Performance Trace](/docs/features/performance/performance-trace) tab and let [RocketTrace](https://rockettrace.app/?utm_source=rocketsim&utm_medium=referral&utm_campaign=rockettrace&utm_content=agentic_development_docs) analyze it. RocketTrace ranks hangs, dropped frames, SwiftUI updates, and Swift Concurrency problems by measured time. It also ships its own CLI and Agent Skill, so your agent can read the ranked findings, fix the most expensive one, and record again to confirm the result.
+
 ### Reproduce bugs in context
 
 Describe a bug and ask your agent to reproduce it in the Simulator. RocketSim lets the agent read each screen state along the way, so it can report exactly what it sees at each step.
@@ -118,5 +122,6 @@ For most AI coding tools, install the [RocketSim Agent Skill](/docs/features/age
 - [Navigation Flows](/docs/features/agentic-development/flows) — save and replay multi-step navigation paths (RocketSim 17.0.0)
 - [Browser Preview](/docs/features/agentic-development/browser-preview) — stream, control, and visually review a Simulator from your browser
 - [Agent Skill](/docs/features/agentic-development/agent-skill) — how to install the recommended agent workflow
+- [Performance Trace](/docs/features/performance/performance-trace) — record a trace from RocketSim and let RocketTrace analyze it
 - [CLI & Agent settings](/docs/settings/cli-and-agent) — how to install the CLI and skill from RocketSim
 - [How we test AI agents for the iOS Simulator](/blog/testing-ai-agents-ios-simulator) — repeatable scenarios, benchmark methodology, and results

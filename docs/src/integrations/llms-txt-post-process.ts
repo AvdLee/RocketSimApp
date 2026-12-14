@@ -163,6 +163,7 @@ Support: support@rocketsim.app
 - Design comparison with pixel-perfect overlays
 - Accessibility testing (Dynamic Type, VoiceOver Navigator)
 - Xcode build insights and team analytics
+- Performance Trace tab: record Instruments traces from the side window and analyze them with RocketTrace
 - Network speed throttling and Simulator airplane mode
 
 ## Canonical Feature Docs
