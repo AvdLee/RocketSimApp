@@ -30,6 +30,7 @@ from typing import Any, Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import organic_config  # noqa: E402
+import organic_conversion  # noqa: E402
 
 SCHEMA_VERSION = 1
 USER_AGENT = "OrganicLoopReport/1.0"
@@ -939,6 +940,11 @@ def render_markdown(report: dict[str, Any]) -> str:
             prev_text = "-"
         lines.append(f"| {label} | {cur_text} | {prev_text} | {change} |")
 
+    conversion = report.get("conversion")
+    if isinstance(conversion, dict) and conversion.get("status") == "ok":
+        lines.append("")
+        lines.extend(organic_conversion.render_conversion_markdown(conversion, conversion.get("experiments")))
+
     findings = report.get("findings", [])
     if findings:
         lines.extend(["", "## Findings", ""])
@@ -1077,7 +1083,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.extend(_conversion_markdown(plausible.get("conversion")))
 
     unavailable: list[str] = []
-    for section in ("gsc", "index", "indexing", "http", "plausible"):
+    for section in ("gsc", "index", "indexing", "http", "plausible", "conversion"):
         payload = report.get(section)
         if isinstance(payload, dict) and payload.get("status") == "unavailable":
             unavailable.append(f"- {section}: {payload.get('reason', 'unavailable')}")
@@ -2159,6 +2165,9 @@ def build_report(
     indexing_client_factory: Callable[[], GSCClient | None] | None = None,
     previous_indexing_log: dict[str, Any] | None = None,
     site_config: dict[str, Any] | None = None,
+    experiments_markdown: str | None = None,
+    merge_lookup: Callable[[dt.date], dt.date | None] | None = None,
+    kpi_fetcher: Callable[[str, str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     site = site_config or organic_config.DEFAULT_SITE
     conversion = site.get("conversion", {})
@@ -2177,6 +2186,7 @@ def build_report(
         "indexing": unavailable_section("not enabled"),
         "http": unavailable_section("not configured"),
         "plausible": unavailable_section("not configured"),
+        "conversion": unavailable_section("not configured"),
         "findings": [],
         "headline": {},
     }
@@ -2304,17 +2314,55 @@ def build_report(
         except OrganicReportError as error:
             report["plausible"] = unavailable_section(str(error))
 
+    goals = site.get("conversion_goals") or []
+    experiment_results: list[dict[str, Any]] | None = None
+    if goals and plausible_client is not None:
+        window = windows["current"]
+        fetcher = kpi_fetcher or organic_conversion.default_kpi_fetcher(str(site.get("app_url") or ""))
+        try:
+            report["conversion"] = organic_conversion.build_conversion_section(
+                plausible_client,
+                site_id=plausible_site,
+                date_range=window,
+                goals=goals,
+                thresholds=thresholds,
+                kpi_fetcher=fetcher,
+            )
+            if experiments_markdown is not None:
+                experiment_results = organic_conversion.monitor_experiments(
+                    experiments_markdown,
+                    today=today,
+                    thresholds=thresholds,
+                    merge_lookup=merge_lookup or (lambda _day: None),
+                    metrics_fetcher=lambda path, start, end: organic_conversion.window_metrics(
+                        plausible_client, plausible_site, path, start, end, goals, fetcher
+                    ),
+                )
+                report["conversion"]["experiments"] = experiment_results
+        except Exception as error:  # noqa: BLE001
+            report["conversion"] = unavailable_section(short_error_message(error))
+    elif goals:
+        report["conversion"] = unavailable_section("Plausible is unavailable")
+
     if "log" not in report["indexing"] and previous_indexing_log:
         report["indexing"]["log"] = previous_indexing_log
     report["findings"] = build_findings(report, thresholds)
+    if report["conversion"].get("status") == "ok":
+        # Conversion findings come first within their severity: qualified outcomes beat traffic.
+        report["findings"] = (
+            organic_conversion.build_conversion_findings(report["conversion"], experiment_results or [])
+            + report["findings"]
+        )
     report["headline"] = build_headline(report, conversion_terms, conversion_label)
     report["headline"]["indexing"] = summarize_indexing(report["indexing"])
+    if report["conversion"].get("status") == "ok":
+        report["headline"]["conversion_funnel"] = report["conversion"]["totals"]
     return report
 
 
 def short_error_message(error: Exception) -> str:
     message = str(error).strip() or error.__class__.__name__
-    for secret_key in ("GSC_SERVICE_ACCOUNT_JSON", "PLAUSIBLE_API_KEY", "private_key"):
+    for secret_key in ("GSC_SERVICE_ACCOUNT_JSON", "PLAUSIBLE_API_KEY", "ADMIN_API_TOKEN", "private_key"):
         if secret_key in message:
             return "request failed"
     return message[:200]
@@ -2380,7 +2428,11 @@ def main() -> int:
                 previous_indexing_log = previous["log"]
         except (OSError, json.JSONDecodeError):
             pass
+    experiments_file = organic_dir / "EXPERIMENTS.md"
+    experiments_markdown = experiments_file.read_text(encoding="utf-8") if experiments_file.is_file() else None
     report = build_report(
+        experiments_markdown=experiments_markdown,
+        merge_lookup=lambda day: organic_conversion.git_merge_date(args.root, day),
         previous_indexing_log=previous_indexing_log,
         # A dry run must never send indexing requests.
         indexing_client_factory=(lambda: None) if args.dry_run else None,

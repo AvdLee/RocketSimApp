@@ -228,6 +228,8 @@ def _numbers_groups(headline: dict[str, Any]) -> list[tuple[str, list[NumbersRow
         _metric_row(headline, "Clicks", "ai_clicks", "ai_clicks_prev", optional=True),
         _share_row(headline),
     ]
+    if not (headline.get("ai_impressions") or headline.get("ai_impressions_prev")):
+        google_ai = []  # no AI impressions in either window (new site): an all-zero block says nothing
     assistants: list[NumbersRow | None] = [
         _metric_row(headline, "Visitors from AI assistants", "ai_visitors", "ai_visitors_prev", optional=True),
     ]
