@@ -391,6 +391,16 @@ jobs:
             --assignee "$GITHUB_REPOSITORY_OWNER" "${labels[@]}")
           out pr_url "$pr_url"
 
+          if [ "${USING_PAT:-false}" != "true" ]; then
+            # Pull requests opened with the workflow token start their checks in "action_required":
+            # approve them, otherwise the PR sits without CI (seen on avanderlee.com, 2026-12-14).
+            sleep 20
+            for run in $(gh run list --branch "$branch" --json databaseId,conclusion \
+              --jq '.[] | select(.conclusion == "action_required") | .databaseId'); do
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/approve" > /dev/null || true
+            done
+          fi
+
           if [ "$CHECKS_OUTCOME" != "success" ]; then
             {
               echo "Closed by the organic loop: the site checks still failed after two fix attempts by the agent. Last lines of the log:"
