@@ -51,6 +51,11 @@ DEFAULT_SITE: dict[str, Any] = {
             "protected_tracking": [],
         },
     },
+    # Multi-goal conversion tracking (read by organic_conversion.py, optional). `app_url` hosts the
+    # authenticated KPI endpoint. Each goal: {"key", "label", "goal" (exact Plausible goal name,
+    # or null), "internal" (KPI field, optional), "primary" (bool)}.
+    "app_url": "",
+    "conversion_goals": [],
     # URL Inspection takes about 8 seconds per URL, so large programmatic sections are sampled.
     # `groups`: URLs whose path matches `pattern` (regex) are sampled `sample` per run, rotating
     # by ISO week. URLs that match no group are always inspected, up to `max_urls`.
@@ -70,6 +75,9 @@ DEFAULT_SITE: dict[str, Any] = {
         "allow_delete": False,
         # Content rules for added lines: [{"glob": "...", "pattern": "regex", "reason": "..."}].
         "forbidden_additions": [],
+        # Locked wording: [{"glob": "...", "pattern": "regex", "reason": "...", "strict": false}].
+        # Text matching `pattern` may not disappear from files under `glob`.
+        "forbidden_removals": [],
     },
     "checks": {
         "working_directory": ".",

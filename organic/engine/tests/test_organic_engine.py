@@ -221,6 +221,43 @@ class GuardTests(unittest.TestCase):
         self.assertIn("src/content/old.md", problems)
         self.assertNotIn("draft.md", problems)
 
+    def commit_file(self, path, text):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "seed")
+
+    def test_allow_existing_tolerates_known_numbers_but_blocks_new_ones(self):
+        self.site["agent"]["forbidden_additions"] = [
+            {"globs": ["src/content/**"], "pattern": r"\d+(?:[.,]\d+)?\s?%", "allow_existing": True,
+             "existing_in": ["src"], "reason": "no new numbers"}
+        ]
+        self.commit_file("src/content/facts.md", "53% of members left\n")
+        (self.root / "src/content/facts.md").write_text("53% of members left\nSee 53% again\n")
+        (self.root / "src/content/new.md").write_text("Up 77% now\n")
+        self.write_pr()
+        problems = "\n".join(guard.evaluate(self.root, self.site)["problems"])
+        self.assertNotIn("facts.md", problems)
+        self.assertIn("src/content/new.md", problems)
+
+    def test_forbidden_removals_lock_wording(self):
+        self.site["agent"]["forbidden_removals"] = [
+            {"glob": "src/content/**", "pattern": r"(?i)no credit card", "reason": "trial promise"},
+            {"glob": "src/content/strings.ts", "pattern": r"^\s*trialNote:", "strict": True, "reason": "locked key"},
+        ]
+        self.commit_file("src/content/a.md", "Free. No credit card. Start now\n")
+        self.commit_file("src/content/b.md", "Free. No credit card. Start now\n")
+        self.commit_file("src/content/strings.ts", '  trialNote: "60 days free",\n  other: "x",\n')
+        (self.root / "src/content/a.md").write_text("Free. No credit card, really. Begin now\n")
+        (self.root / "src/content/b.md").write_text("Free. Start now\n")
+        (self.root / "src/content/strings.ts").write_text('  trialNote: "60 days free!",\n  other: "x",\n')
+        self.write_pr()
+        problems = "\n".join(guard.evaluate(self.root, self.site)["problems"])
+        self.assertNotIn("a.md", problems)
+        self.assertIn("src/content/b.md", problems)
+        self.assertIn("src/content/strings.ts", problems)
+
     def test_site_change_in_writable_path_passes(self):
         (self.root / "src/content/new.md").write_text("new\n")
         self.write_pr()
@@ -537,6 +574,10 @@ class NumbersTests(unittest.TestCase):
         self.assertNotIn("Visitors from organic search", [row[0] for row in groups["Search (Google)"]])
         self.assertEqual(list(groups), ["Search (Google)", "AI assistants (ChatGPT, Claude, Perplexity)"])
         self.assertEqual([row[0] for row in groups["AI assistants (ChatGPT, Claude, Perplexity)"]], ["Visitors from AI assistants"])
+
+    def test_google_ai_group_is_hidden_without_any_ai_impressions(self):
+        quiet = {**self.HEADLINE, "ai_impressions": 0, "ai_impressions_prev": 0}
+        self.assertNotIn("AI in Google Search (AI Overviews and AI Mode)", dict(notify._numbers_groups(quiet)))
 
     def test_email_tables_put_before_left_of_now(self):
         html_text, text = notify._numbers_section(self.HEADLINE)
