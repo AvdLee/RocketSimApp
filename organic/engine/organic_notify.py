@@ -256,8 +256,55 @@ def _numbers_groups(headline: dict[str, Any]) -> list[tuple[str, list[NumbersRow
         ("Search (Google)", [row for row in search if row]),
         ("AI in Google Search (AI Overviews and AI Mode)", [row for row in google_ai if row]),
         ("AI assistants (ChatGPT, Claude, Perplexity)", [row for row in assistants if row]),
+        ("Inline banners (visitors who clicked, of those who saw it)", _banner_rows(headline)),
     ]
     return [(title, rows) for title, rows in groups if rows]
+
+
+def _banner_rows(headline: dict[str, Any]) -> list[NumbersRow]:
+    """Click-through per inline banner: secondary goals labelled "<name> banner views" and "<name> banner clicks"."""
+    rows = headline.get("conversion_secondary")
+    if not isinstance(rows, list):
+        return []
+    pairs: dict[str, dict[str, dict[str, Any]]] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        label = str(row.get("label") or "")
+        for kind in ("views", "clicks"):
+            suffix = f" banner {kind}"
+            if label.lower().endswith(suffix):
+                pairs.setdefault(label[: -len(suffix)], {})[kind] = row
+    result: list[NumbersRow] = []
+    for name, pair in pairs.items():
+        if "views" not in pair or "clicks" not in pair:
+            continue
+        views, clicks = pair["views"], pair["clicks"]
+        now_views = int(views.get("goal_visitors") or 0)
+        before_views = int(views.get("goal_visitors_previous") or 0)
+        if now_views < 1 and before_views < 1:
+            continue
+        now_clicks = int(clicks.get("goal_visitors") or 0)
+        before_clicks = int(clicks.get("goal_visitors_previous") or 0)
+        now = now_clicks / now_views * 100 if now_views else None
+        before = before_clicks / before_views * 100 if before_views else None
+        if now is None:
+            change = "-"
+        elif before is None:
+            change = "new"
+        elif round(now - before, 1) == 0:
+            change = "no change"
+        else:
+            change = f"{now - before:+.1f} pts"
+        result.append(
+            (
+                f"{name} ({now_clicks:,} of {now_views:,})",
+                "-" if before is None else f"{before:.1f}%",
+                "-" if now is None else f"{now:.1f}%",
+                change,
+            )
+        )
+    return result
 
 
 def _share_row(headline: dict[str, Any]) -> NumbersRow | None:
@@ -594,6 +641,10 @@ def load_headline(path: Path) -> tuple[str, dict[str, Any]]:
     headline = payload.get("headline") if isinstance(payload.get("headline"), dict) else {}
     if isinstance(payload.get("windows"), dict):
         headline = {**headline, "windows": payload["windows"]}
+    plausible = payload.get("plausible") if isinstance(payload.get("plausible"), dict) else {}
+    conversion = plausible.get("conversion") if isinstance(plausible.get("conversion"), dict) else {}
+    if isinstance(conversion.get("secondary"), list):
+        headline = {**headline, "conversion_secondary": conversion["secondary"]}
     return str(payload.get("report_week") or "unknown"), headline
 
 

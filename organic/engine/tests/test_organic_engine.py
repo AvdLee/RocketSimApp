@@ -539,6 +539,27 @@ class NumbersTests(unittest.TestCase):
         ],
     }
 
+    def test_banner_group_shows_click_through_per_box_and_skips_unpaired_goals(self):
+        headline = {
+            **self.HEADLINE,
+            "conversion_secondary": [
+                {"label": "RocketTrace banner views", "goal_visitors": 2000, "goal_visitors_previous": 1000},
+                {"label": "RocketTrace banner clicks", "goal_visitors": 40, "goal_visitors_previous": 8},
+                {"label": "RocketSim banner views", "goal_visitors": 0, "goal_visitors_previous": 0},
+                {"label": "RocketSim banner clicks", "goal_visitors": 0, "goal_visitors_previous": 0},
+                {"label": "Newsletter inline form views", "goal_visitors": 500, "goal_visitors_previous": 400},
+            ],
+        }
+        groups = dict(notify._numbers_groups(headline))
+        rows = groups["Inline banners (visitors who clicked, of those who saw it)"]
+        self.assertEqual(rows, [("RocketTrace (40 of 2,000)", "0.8%", "2.0%", "+1.2 pts")])
+
+    def test_banner_group_is_absent_without_conversion_rows(self):
+        self.assertNotIn(
+            "Inline banners (visitors who clicked, of those who saw it)",
+            dict(notify._numbers_groups(self.HEADLINE)),
+        )
+
     def test_two_groups_read_before_now_change_without_position_or_total_visitors(self):
         groups = dict(notify._numbers_groups(self.HEADLINE))
         self.assertEqual(
