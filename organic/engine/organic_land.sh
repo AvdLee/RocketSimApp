@@ -33,12 +33,22 @@ land() {
     gh workflow run "$workflow" --ref "$branch" || true
   fi
   gh pr merge "$pr" --auto "--$method" --delete-branch
-  for _ in $(seq 1 240); do
-    state=$(gh pr view "$pr" --json state --jq .state)
-    case "$state" in
+  for attempt in $(seq 1 240); do
+    state=$(gh pr view "$pr" --json state,mergeStateStatus --jq '.state + " " + .mergeStateStatus')
+    case "${state%% *}" in
       MERGED) echo "$pr"; return 0 ;;
       CLOSED) echo "Pull request $pr was closed before it merged" >&2; return 1 ;;
     esac
+    # Auto-merge occasionally never fires although everything is green (seen on rocketsim.app,
+    # 2026-12-14). Every 2 minutes help it along without bypassing any rule: merge directly once
+    # GitHub itself reports the pull request as clean, or bring a stale branch up to date so the
+    # required check runs again (strict status checks).
+    if [ $((attempt % 8)) -eq 0 ]; then
+      case "${state#* }" in
+        CLEAN) gh pr merge "$pr" "--$method" --delete-branch || true ;;
+        BEHIND) gh pr update-branch "$pr" || true ;;
+      esac
+    fi
     sleep 15
   done
   echo "Pull request $pr did not merge within 60 minutes" >&2
