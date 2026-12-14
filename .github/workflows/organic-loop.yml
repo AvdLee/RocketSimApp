@@ -222,6 +222,16 @@ jobs:
               "${{ steps.cfg.outputs.wd }}"
             python3 organic/engine/organic_config.py get checks.commands | sed 's/^/- `/; s/$/`/'
             printf '\nIf a check fails, fix the cause inside the writable paths. Never skip, weaken or delete a check. If your own edit triggers the failure, change or revert that edit.\n'
+            cat <<'FINDINGS'
+
+          ## Findings you own
+
+          The owner's dashboard treats `not_indexed`, `canonical_mismatch` and `http_error` findings as the loop's own work and shows them as a failure when they stay open for three weekly reports. Resolve every one in this run, or record under `Decisions with no page change` in `EXPERIMENTS.md` what you did and why it is not solved yet. The owner is not the first resort.
+
+          - `not_indexed`, above all a URL under "Gave up after repeated requests": more indexing requests do not help, the page does. Check its sitemap entry, canonical, robots and noindex. Add contextual links to it from at least three related pages that Google has indexed (inside the writable paths). If the page is thin or close to an indexed page, strengthen it with an answer-first intro, a section the other page lacks and an FAQ. Deleting or redirecting a live URL is the only step that goes to Needs you.
+          - `canonical_mismatch`, `http_error`: fix the cause in this run.
+          - `traffic_drop`, `conversion_drop`: observations. Look at whether the position moved or only demand did. Demand alone needs no change; write one line in the decisions saying which it was.
+          FINDINGS
           } > "$RUNNER_TEMP/agent-prompt.md"
 
       - name: Monthly pre-agent command (optional)
