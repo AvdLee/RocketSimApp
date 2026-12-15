@@ -1,3 +1,10 @@
+# 17.0.1
+
+**Fixed:**
+
+- Browser preview: clicks no longer stop working while the simulator image keeps updating. If a click is not delivered, RocketSim now recovers the input by itself, and the diagnostics report shows the state of your browser previews.
+- Deeplinks: "Run from Clipboard" and the other menu bar actions now open in the Simulator window that is in front, even when Xcode or another app is active, and pick the right device when two simulators share a name but run different iOS versions. Thanks to A. Zilbershtein for reporting this.
+
 # 17.0.0 (346)
 
 **New:**
