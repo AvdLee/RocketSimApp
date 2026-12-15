@@ -80,4 +80,4 @@ Owner data (Plausible, last 28 days): App Store click 7.2% of visitors (down 13%
 
 **teams_interest** (`CTA: Homepage Hero - For Teams`): the secondary button in `Hero.astro`. Levers: label and one line of context beside it; keep it secondary to the download button.
 
-**Closed on purpose:** `layouts/partials/CallToAction.astro` and `content/sections/call-to-action.md` (blog-bottom, pricing and features banner): the event name is derived from the button label with `ctaLabel.includes("Download")` / `includes("Trial")`, so a label edit changes or drops the event. Also pricing, compare plans, FAQ, legal, `Base.astro`, `config.json`.
+**Shared CTA banner:** `content/sections/call-to-action.md` is open (title, description and the two button labels of the blog-bottom, pricing and features banner). Each button has a `kind` (`download` or `trial`) that decides its analytics event, so labels can be reworded freely. Never change `kind`, `class`, `link` or add or remove a button; `layouts/partials/CallToAction.astro` stays closed. **Closed on purpose:** pricing, compare plans, FAQ, legal, `Base.astro`, `config.json`.
