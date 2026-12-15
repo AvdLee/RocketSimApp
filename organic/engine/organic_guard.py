@@ -4,6 +4,10 @@
 The agent only edits files. This script decides whether those edits may be committed, and
 whether they are site changes (pull request) or notes only (commit straight to main).
 It runs outside the agent, so the limits cannot be argued away in a prompt.
+
+Conversion runs (lane enabled and a new `conversion` experiment row, a `lane.paths` file or a
+`lane.markers` line) may merge automatically when `conversion.lane.merge_mode` is `auto`, but
+only with a complete `## Conversion changes` section in the pull request body.
 """
 
 from __future__ import annotations
@@ -231,20 +235,136 @@ def protected_tracking(root: Path, files: dict[str, str], patterns: list[str]) -
 DECLARED_CONVERSION_ROW = re.compile(r"^\|[^|]*\|[^|]*\|\s*conversion\s*\|", re.IGNORECASE)
 
 
-def declared_conversion(root: Path, files: dict[str, str]) -> bool:
-    """The agent logs every conversion experiment in organic/EXPERIMENTS.md with Lane `conversion`.
+def _row_key(line: str) -> tuple[str, str]:
+    cells = [cell.strip().casefold() for cell in line.strip().strip("|").split("|")]
+    return (cells[0] if cells else "", cells[1] if len(cells) > 1 else "")
+
+
+def new_conversion_rows(root: Path, files: dict[str, str]) -> list[str]:
+    """New `conversion` rows in organic/EXPERIMENTS.md (an edited row, such as a filled-in outcome, is not new).
 
     Content edits (copy near a call to action) carry no marker a regex can see, so the experiment
     row is the signal. A new row with that lane makes the run a conversion run.
     """
     path = f"{organic_config.ORGANIC_DIR}/EXPERIMENTS.md"
     if path not in files or files[path] == "D":
-        return False
+        return []
     try:
         lines = added_lines(root, path, files[path])
-    except UnicodeDecodeError:
-        return False
-    return any(DECLARED_CONVERSION_ROW.match(line) for line in lines)
+        removed = removed_lines(root, path) if files[path] == "M" else []
+    except (UnicodeDecodeError, GuardError):
+        return []
+    existing = {_row_key(line) for line in removed if DECLARED_CONVERSION_ROW.match(line)}
+    return [line for line in lines if DECLARED_CONVERSION_ROW.match(line) and _row_key(line) not in existing]
+
+
+def declared_conversion(root: Path, files: dict[str, str]) -> bool:
+    return bool(new_conversion_rows(root, files))
+
+
+# `## Conversion changes`: one block per change, each starting with `Page:`.
+CONVERSION_SECTION = "Conversion changes"
+CHANGE_FIELDS: dict[str, tuple[str, ...]] = {
+    "page": ("page or component", "page/component", "component", "page"),
+    "kpi": ("kpi id", "kpi"),
+    "change": ("what changed", "change"),
+    "hypothesis": ("hypothesis",),
+    "read": ("read on", "read after", "check on", "read"),
+    "revert": ("how to revert", "revert"),
+}
+FIELD_TITLES = {"page": "Page", "kpi": "KPI", "change": "Change", "hypothesis": "Hypothesis", "read": "Read on", "revert": "Revert"}
+_FIELD_LINE = re.compile(
+    r"^(?P<label>" + "|".join(re.escape(alias) for aliases in CHANGE_FIELDS.values() for alias in aliases) + r")\s*:\s*(?P<value>.*)$",
+    re.IGNORECASE,
+)
+_PLACEHOLDER_WORDS = re.compile(r"^(?:todo|tbd|n/?a)$", re.IGNORECASE)
+NOTHING = re.compile(r"^(?:none|nothing|no conversion change)", re.IGNORECASE)
+
+
+def is_placeholder(value: str) -> bool:
+    """Empty, a template slot such as `<before> -> <after>`, or TODO/TBD/n/a."""
+    text = re.sub(r"<[^<>]*>", "", value).strip()
+    return not re.search(r"[A-Za-z0-9]", text) or bool(_PLACEHOLDER_WORDS.match(text))
+
+
+def section_lines(body: str, heading: str) -> list[str] | None:
+    match = re.search(rf"^## {re.escape(heading)}\s*$", body, re.MULTILINE)
+    if not match:
+        return None
+    rest = body[match.end() :]
+    following = re.search(r"\n## ", rest)
+    return [line.rstrip() for line in (rest[: following.start()] if following else rest).splitlines()]
+
+
+def _field_of(label: str) -> str:
+    label = label.casefold()
+    return next(field for field, aliases in CHANGE_FIELDS.items() if label in aliases)
+
+
+def parse_conversion_changes(body: str) -> list[dict[str, str]] | None:
+    """Changes listed under `## Conversion changes` as {field: text}, None when the section is missing.
+
+    Lines may be bullets, numbered or bold (`- **Page:** /x`). A line without a label continues the
+    previous field. A field before the first `Page:` starts an unnamed change (reported as incomplete).
+    """
+    lines = section_lines(body, CONVERSION_SECTION)
+    if lines is None:
+        return None
+    changes: list[dict[str, str]] = []
+    current: dict[str, str] | None = None
+    last = ""
+    for raw in lines:
+        text = re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", raw).replace("**", "").replace("__", "").strip()
+        if not text or text.startswith("#"):
+            continue
+        match = _FIELD_LINE.match(text)
+        if match:
+            field = _field_of(match.group("label"))
+            if current is None or field == "page" or field in current:
+                current = {}
+                changes.append(current)
+            current[field] = match.group("value").strip()
+            last = field
+        elif current is not None and last:
+            current[last] = f"{current[last]} {text}".strip()
+        else:
+            changes.append({"_text": text})
+            current, last = None, ""
+    return changes
+
+
+def validate_conversion_changes(body: str, kpi_ids: list[str]) -> list[str]:
+    """The owner must see exactly what a conversion run changed, for which KPI and how to undo it."""
+    changes = parse_conversion_changes(body)
+    where = f"PR body section '## {CONVERSION_SECTION}'"
+    if changes is None:
+        return [f"{where} is missing: a conversion run must list every conversion change"]
+    real = [change for change in changes if "_text" not in change]
+    loose = [change["_text"] for change in changes if "_text" in change]
+    if not real:
+        if not loose or all(NOTHING.match(text) or is_placeholder(text) for text in loose):
+            return [f"{where} is empty or a placeholder: list every conversion change (Page, KPI, Change, Hypothesis, Read on, Revert)"]
+        return [f"{where} has no change in the expected format: start each change with 'Page:'"]
+    problems: list[str] = []
+    id_pattern = re.compile(r"(?<![\w-])(" + "|".join(re.escape(kpi_id) for kpi_id in kpi_ids) + r")(?![\w-])") if kpi_ids else None
+    for number, change in enumerate(real, 1):
+        name = f"Conversion change {number}" + (f" ({change['page'][:60]})" if change.get("page") else "")
+        missing = [FIELD_TITLES[field] for field in CHANGE_FIELDS if is_placeholder(change.get(field, ""))]
+        if missing:
+            problems.append(f"{name}: missing or placeholder {', '.join(missing)}")
+            continue
+        kpi = change["kpi"]
+        if id_pattern is None or not id_pattern.search(kpi):
+            problems.append(f"{name}: KPI must name a configured KPI id ({', '.join(kpi_ids) or 'none configured'})")
+        if not re.search(r"\d+(?:[.,]\d+)?\s?%", kpi):
+            problems.append(f"{name}: KPI needs the baseline rate, for example 1.4%")
+        if not re.search(r"\d{4}-\d{2}-\d{2}|\d+\s*days?\b", kpi, re.IGNORECASE):
+            problems.append(f"{name}: KPI needs the baseline window, for example 2026-11-16 to 2026-12-13")
+        if "->" not in change["change"] and "\u2192" not in change["change"]:
+            problems.append(f"{name}: Change must read before -> after")
+        if not re.search(r"\d{4}-\d{2}-\d{2}", change["read"]):
+            problems.append(f"{name}: Read on needs the date the result is read (YYYY-MM-DD)")
+    return problems
 
 
 def conversion_touched(root: Path, files: dict[str, str], lane: dict[str, Any]) -> bool:
@@ -326,9 +446,13 @@ def evaluate(root: Path, site: dict[str, Any]) -> dict[str, Any]:
     touched = conversion_touched(root, files, lane)
     locked = locked_files(root, files, int(lane["page_lock_days"])) if touched else []
     review_reasons: list[str] = []
+    kpi_ids = [kpi["id"] for kpi in organic_config.conversion_kpis(conversion)]
     if lane["enabled"] and touched:
+        body_path = root / PR_DIR / "body.md"
+        if body_path.is_file():
+            problems.extend(validate_conversion_changes(body_path.read_text(encoding="utf-8"), kpi_ids))
         if lane["merge_mode"] != "auto":
-            review_reasons.append("it changes conversion elements, which the owner reviews before merging")
+            review_reasons.append("it changes conversion elements and this site's conversion lane is set to manual review")
         if locked:
             review_reasons.append(
                 f"it changes files that an earlier organic pull request changed within {lane['page_lock_days']} days: "
@@ -346,9 +470,12 @@ def evaluate(root: Path, site: dict[str, Any]) -> dict[str, Any]:
         "site_changes": site_changes,
         "quiet": not site_changes,
         "conversion_touched": touched,
+        "conversion_kpis": kpi_ids,
         "locked_files": locked,
         "needs_review": bool(review_reasons),
         "review_reasons": review_reasons,
+        # Whether the workflow will merge on its own once the site checks pass.
+        "auto_merge": not problems and not review_reasons and site["merge"]["mode"] == "auto",
     }
 
 
@@ -371,6 +498,7 @@ def main(argv: list[str] | None = None) -> int:
             handle.write(f"files={result['files']}\n")
             handle.write(f"conversion={'true' if result['conversion_touched'] else 'false'}\n")
             handle.write(f"needs_review={'true' if result['needs_review'] else 'false'}\n")
+            handle.write(f"auto_merge={'true' if result['auto_merge'] else 'false'}\n")
     return 0 if result["ok"] else 1
 
 

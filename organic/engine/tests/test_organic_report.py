@@ -670,6 +670,176 @@ class ConversionReportTests(unittest.TestCase):
         self.assertNotIn("## Conversion", organic.render_markdown({**data, "plausible": {**data["plausible"], "conversion": None}, "headline": headline}))
 
 
+PURCHASED = ["is", "event:page", ["/purchased-ai-fundamentals", "/purchased-ai-fundamentals/"]]
+NEWSLETTER = ["is", "event:goal", ["Newsletter Form Conversion"]]
+WAITLIST = ["is", "event:goal", ["Waitlist Signup"]]
+ROCKETSIM = ["is", "event:goal", ["Go To RocketSim"]]
+# filter -> (current, previous) unique goal visitors
+KPI_TOTALS = {
+    json.dumps(NEWSLETTER): (77, 70),
+    json.dumps(ROCKETSIM): (50, 40),
+    json.dumps(PURCHASED): (12, 6),
+    json.dumps(["or", [WAITLIST, PURCHASED]]): (40, 30),
+}
+SWIFTLEE_GOALS = [
+    {"goal": "Inline Newsletter Form Impression", "visitors": 11789},
+    {"goal": "Newsletter Form Conversion", "visitors": 77},
+    {"goal": "Inline RocketSim Banner Impression", "visitors": 225},
+    {"goal": "Go To RocketSim", "visitors": 50},
+    {"goal": "Waitlist Signup", "visitors": 30},
+]
+SWIFTLEE_GOALS_PREVIOUS = [{"goal": "Newsletter Form Conversion", "visitors": 70}, {"goal": "Go To RocketSim", "visitors": 40}]
+SWIFTLEE_KPIS = [
+    {"id": "newsletter", "label": "Newsletter signups", "goal_terms": ["Newsletter Form Conversion"], "page_paths": [], "primary": True, "match": "exact"},
+    {"id": "rocketsim_banner", "label": "RocketSim banner clicks", "goal_terms": ["go to rocketsim", "Go To RocketSim Sticky"], "page_paths": [], "primary": False, "match": "exact"},
+    {"id": "purchase", "label": "AI Fundamentals purchases", "goal_terms": [], "page_paths": ["/purchased-ai-fundamentals"], "primary": False, "match": "exact"},
+    {"id": "ai_fundamentals", "label": "Waitlist or purchase", "goal_terms": ["Waitlist Signup"], "page_paths": ["/purchased-ai-fundamentals/"], "primary": False, "match": "exact"},
+]
+
+
+class FakeKpiClient:
+    def __init__(self):
+        self.queries: list[dict] = []
+
+    def query(self, body):
+        self.queries.append(body)
+        now = body["date_range"] == CURRENT
+        dimensions = body.get("dimensions") or []
+        if dimensions in (["event:page"], ["visit:entry_page"]):
+            visitors = {"/blog/a/": 2000, "/blog/b/": 900, "/tiny/": 10}
+            if not body.get("filters"):
+                return {"results": [{"dimensions": [page], "metrics": [count]} for page, count in visitors.items()]}
+            goal = {"/blog/a/": 60 if now else 20, "/blog/b/": 2}
+            return {"results": [{"dimensions": [page], "metrics": [count]} for page, count in goal.items()]}
+        if not dimensions and body.get("filters"):
+            current, previous = KPI_TOTALS[json.dumps(body["filters"][-1])]
+            return {"results": [{"metrics": [current if now else previous]}]}
+        return {"results": []}
+
+
+class KpiReportTests(unittest.TestCase):
+    def section(self, client=None, kpis=SWIFTLEE_KPIS, **overrides):
+        args = dict(
+            site_id="swiftlee.com", current=CURRENT, previous=PREVIOUS, goals=SWIFTLEE_GOALS,
+            goals_previous=SWIFTLEE_GOALS_PREVIOUS, visitors_current=29074, visitors_previous=29207,
+            primary_terms=(), secondary=[], breakdown_props=[], primary_label="unused", min_page_visitors=100, kpis=kpis,
+        )
+        args.update(overrides)
+        return organic.build_conversion_section(client or FakeKpiClient(), **args)
+
+    def test_every_kpi_gets_its_own_block_with_exact_goal_and_page_filters(self):
+        client = FakeKpiClient()
+        section = self.section(client)
+        blocks = {block["id"]: block for block in section["kpis"]}
+        self.assertEqual(list(blocks), ["newsletter", "rocketsim_banner", "purchase", "ai_fundamentals"])
+        newsletter = blocks["newsletter"]
+        self.assertEqual((newsletter["goal_visitors"], newsletter["goal_visitors_previous"]), (77, 70))
+        self.assertEqual(newsletter["rate"], round(77 / 29074, 4))
+        self.assertEqual(newsletter["goal_names"], ["Newsletter Form Conversion"])  # impressions never count
+        rocketsim = blocks["rocketsim_banner"]
+        self.assertEqual(rocketsim["goal_names"], ["Go To RocketSim"])
+        self.assertEqual(rocketsim["missing_goal_terms"], ["Go To RocketSim Sticky"])
+        self.assertTrue(any("Go To RocketSim Sticky" in warning for warning in section["warnings"]))
+        self.assertEqual((blocks["purchase"]["goal_visitors"], blocks["purchase"]["rate_previous"]), (12, round(6 / 29207, 4)))
+        self.assertEqual(blocks["ai_fundamentals"]["goal_visitors"], 40)
+        totals = [q["filters"] for q in client.queries if not q.get("dimensions")]
+        self.assertIn([NEWSLETTER], totals)
+        self.assertIn([PURCHASED], totals)
+        self.assertIn([["or", [WAITLIST, PURCHASED]]], totals)
+        # Goal events are attributed to the page they fire on, page visits to the entry page.
+        self.assertEqual(newsletter["page_dimension"], "event:page")
+        self.assertEqual(blocks["purchase"]["page_dimension"], "visit:entry_page")
+        pages = {row["page"]: row for row in newsletter["pages"]}
+        self.assertEqual(list(pages), ["/blog/a/", "/blog/b/"])
+        self.assertEqual((pages["/blog/a/"]["rate"], pages["/blog/a/"]["rate_previous"]), (0.03, 0.01))
+        self.assertTrue(newsletter["test_feasibility"]["required_sample_per_arm"])
+        # Headline-compatible fields describe the primary KPI.
+        self.assertEqual(section["primary"]["id"], "newsletter")
+        self.assertEqual(section["primary"]["goal_visitors"], 77)
+        self.assertEqual(section["pages"], newsletter["pages"])
+        self.assertEqual(section["goal_names"], ["Newsletter Form Conversion"])
+
+    def test_legacy_terms_prefer_exact_names_over_substrings(self):
+        section = self.section(kpis=None, primary_terms=("Newsletter Form Conversion", "newsletter"), primary_label="Newsletter signups")
+        self.assertEqual(section["primary"]["goal_visitors"], 77)
+        self.assertEqual(section["kpis"][0]["id"], "primary")
+        self.assertEqual(section["kpis"][0]["missing_goal_terms"], ["newsletter"])
+        self.assertEqual(organic.legacy_goal_names(SWIFTLEE_GOALS, ("newsletter",)), [])
+        self.assertEqual(organic.legacy_goal_names(SWIFTLEE_GOALS, ("waitlist",)), ["Waitlist Signup"])
+
+    def test_failed_kpi_total_is_none_not_zero(self):
+        class Failing(FakeKpiClient):
+            def query(self, body):
+                if not body.get("dimensions") and body.get("filters") == [PURCHASED]:
+                    raise organic.OrganicReportError("boom")
+                return super().query(body)
+
+        section = self.section(Failing())
+        purchase = next(block for block in section["kpis"] if block["id"] == "purchase")
+        self.assertIsNone(purchase["goal_visitors"])
+        self.assertIsNone(purchase["rate"])
+        self.assertTrue(any("purchase" in warning for warning in section["warnings"]))
+
+    def test_findings_markdown_and_headline_cover_every_kpi(self):
+        section = self.section()
+        page = {"page": "/pricing/", "visitors": 400, "goal_visitors": 1, "rate": 0.0025, "visitors_previous": 0, "goal_visitors_previous": 0, "rate_previous": None}
+        findings = organic._conversion_findings({"kpis": [
+            {"id": "newsletter", "primary": True, "label": "Newsletter signups", "rate": 0.004, "pages": [page]},
+            {"id": "purchase", "primary": False, "label": "AI Fundamentals purchases", "rate": 0.01, "pages": [page]},
+        ]}, organic.DEFAULT_THRESHOLDS)
+        self.assertEqual([(item["id"], item["kpi"]) for item in findings], [("conversion_gap", "purchase")])
+        self.assertEqual(findings[0]["title"], "Page converts below the site average (AI Fundamentals purchases)")
+        self.assertIn("KPI `purchase`", findings[0]["detail"])
+        data = {
+            "report_week": "2026-W51", "windows": {"current": CURRENT, "previous": PREVIOUS},
+            "gsc": {"status": "unavailable"}, "index": {"status": "unavailable"},
+            "plausible": {"status": "ok", "visitors": {"current": 29074, "previous": 29207}, "ai_sources": [], "sources": [],
+                          "goals": [{**row, "events": row["visitors"]} for row in SWIFTLEE_GOALS],
+                          "conversion_visitors_previous": 70, "conversion": section},
+            "findings": [],
+        }
+        headline = organic.build_headline(data, (), "Newsletter signups")
+        self.assertEqual((headline["conversion_visitors"], headline["conversion_visitors_prev"]), (77, 70))
+        self.assertEqual(headline["plausible_visitors"], 29074)
+        self.assertEqual(headline["conversion_kpi_id"], "newsletter")
+        self.assertEqual([row["id"] for row in headline["conversion_kpis"]], ["newsletter", "rocketsim_banner", "purchase", "ai_fundamentals"])
+        markdown = organic.render_markdown({**data, "headline": headline})
+        self.assertIn("| Newsletter signups | 77 | 29074 | 0.3% | 0.2% | `newsletter` (primary) |", markdown)
+        self.assertIn("| AI Fundamentals purchases | 12 | 29074 |", markdown)
+        self.assertIn("- `purchase` counts visits to /purchased-ai-fundamentals", markdown)
+        self.assertIn("not found in Plausible: 'Go To RocketSim Sticky'", markdown)
+        self.assertIn("### Conversion per page by entry page: AI Fundamentals purchases (`purchase`)", markdown)
+        self.assertIn("### Conversion per page: RocketSim banner clicks (`rocketsim_banner`)", markdown)
+        self.assertIn("- `rocketsim_banner`: about", markdown)
+
+    def test_plausible_section_with_kpis_counts_channel_conversions_with_the_kpi_filter(self):
+        class Client(FakeKpiClient):
+            def query(self, body):
+                filters = body.get("filters") or []
+                if body.get("dimensions") == ["event:goal"] and not filters:
+                    rows = SWIFTLEE_GOALS if body["date_range"] == CURRENT else SWIFTLEE_GOALS_PREVIOUS
+                    return {"results": [{"dimensions": [r["goal"]], "metrics": [r["visitors"], 0, 0]} for r in rows]}
+                if filters and filters[0][1] == "visit:channel":
+                    if len(filters) == 2:
+                        self.queries.append(body)
+                        return {"results": [{"metrics": [7 if body["date_range"] == CURRENT else 5]}]}
+                    return {"results": [{"metrics": [100]}]}
+                if not body.get("dimensions") and not filters:
+                    return {"results": [{"metrics": [29074 if body["date_range"] == CURRENT else 29207]}]}
+                return super().query(body)
+
+        client = Client()
+        conversion = {"label": "x", "goal_terms": [], "kpis": [
+            {"id": "newsletter", "label": "Newsletter signups", "goal_terms": ["Newsletter Form Conversion"], "primary": True}],
+            "secondary": [], "breakdown_props": [], "lane": {"min_page_visitors": 100}}
+        section = organic.build_plausible_section(client, site_id="d", current=CURRENT, previous=PREVIOUS, conversion=conversion)
+        self.assertEqual(section["channels"]["organic_search"]["conversion_visitors"], {"current": 7, "previous": 5})
+        channel_query = next(q for q in client.queries if (q.get("filters") or [[None, None]])[0][1] == "visit:channel")
+        self.assertEqual(channel_query["filters"][1], NEWSLETTER)
+        self.assertEqual(section["conversion"]["primary"]["goal_visitors"], 77)
+        self.assertEqual(section["conversion_visitors_previous"], 70)
+
+
 class ChannelReportTests(unittest.TestCase):
     def test_channel_section_filters_by_channel_and_counts_conversion(self):
         class Client:

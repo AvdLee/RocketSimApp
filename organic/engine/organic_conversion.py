@@ -145,6 +145,68 @@ def normalise_key(dimension: str, value: Any) -> str:
 
 
 # --------------------------------------------------------------------------------------
+# Visit-to-goal KPIs from `conversion.kpis` in site.json (normalised by organic_config)
+# --------------------------------------------------------------------------------------
+
+
+def resolve_goal_names(terms: list[str], available: list[str], *, legacy: bool) -> tuple[list[str], list[str]]:
+    """Map KPI goal terms to Plausible goal names: (found names, terms with no goal).
+
+    A term matches a goal name exactly (ignoring case). Only for the legacy single-term form a term
+    with no exact match may also match a goal name that contains it, and only when exactly one
+    does: "newsletter" also matches the impression events, and counting those read 50% for SwiftLee.
+    Terms with no goal are left out of the Plausible filter (it rejects unknown goals).
+    """
+    folded = {name.casefold(): name for name in available}
+    found: list[str] = []
+    missing: list[str] = []
+    for term in terms:
+        key = term.strip().casefold()
+        name = folded.get(key)
+        if name is None and legacy and key:
+            partial = [candidate for candidate in available if key in candidate.casefold()]
+            name = partial[0] if len(partial) == 1 else None
+        if name is None:
+            missing.append(term)
+        elif name not in found:
+            found.append(name)
+    return found, missing
+
+
+def page_path_variants(paths: list[str]) -> list[str]:
+    """`/purchased` -> `/purchased`, `/purchased/`: Plausible matches `event:page` exactly."""
+    variants: list[str] = []
+    for path in paths:
+        bare = path.rstrip("/") or "/"
+        for candidate in (bare, bare + "/" if bare != "/" else bare):
+            if candidate not in variants:
+                variants.append(candidate)
+    return variants
+
+
+def kpi_filter(goal_names: list[str], page_paths: list[str]) -> list[Any] | None:
+    """Plausible filter for "visitor reached the goal": any of the goals, or a visit to any of the pages."""
+    goal = ["is", "event:goal", list(goal_names)] if goal_names else None
+    page = ["is", "event:page", page_path_variants(page_paths)] if page_paths else None
+    if goal and page:
+        return ["or", [goal, page]]
+    return goal or page
+
+
+def kpi_visitors(client: Any, site_id: str, date_range: list[str], kpi_filter_value: list[Any], extra_filters: list[Any] | None = None) -> int:
+    """Unique visitors in the window who reached the goal. Raises on a failed request."""
+    body = {
+        "site_id": site_id,
+        "metrics": ["visitors"],
+        "date_range": date_range,
+        "filters": [*(extra_filters or []), kpi_filter_value],
+    }
+    results = client.query(body).get("results") or []
+    metrics = (results[0].get("metrics") or [0]) if results else [0]
+    return int(metrics[0] or 0)
+
+
+# --------------------------------------------------------------------------------------
 # Rows
 # --------------------------------------------------------------------------------------
 

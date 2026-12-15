@@ -28,17 +28,21 @@ DEFAULT_SITE: dict[str, Any] = {
     # Directory with markdown articles whose front matter has `publishedAt`/`published` (optional).
     "content_dir": None,
     "sitemap_index": "/sitemap-index.xml",
-    # Plausible goal that counts as the site's main conversion. Matched case-insensitively as a
-    # substring of the goal name.
+    # `kpis`: visit-to-goal KPIs, each {"id", "label", "goal_terms" (exact Plausible goal names),
+    # "page_paths" (visitors of these paths count as the goal), "primary"}. See `conversion_kpis`.
+    # Legacy form without `kpis`: `label` and `goal_terms` are one primary KPI with id "primary";
+    # a term matches a goal name exactly, or as a substring of exactly one goal name.
     # `secondary`: more goals reported next to the primary one ([{"label", "goal_terms"}]).
     # `breakdown_props`: Plausible custom properties the primary goal is broken down by.
-    # `lane`: the conversion lane. Pull requests that touch conversion elements (`paths` globs, or an
-    # added line matching a `markers` regex) are never merged automatically unless `merge_mode` is
-    # `auto`. `protected_tracking`: regexes for the measuring instrument (event names, store links,
+    # `lane`: the conversion lane. A conversion run (a new `conversion` row in EXPERIMENTS.md, a
+    # changed file matching `paths`, or an added line matching a `markers` regex) merges
+    # automatically only when `merge_mode` is `auto` (and `merge.mode` is `auto`).
+    # `protected_tracking`: regexes for the measuring instrument (event names, store links,
     # analytics calls) that the agent may add to but never remove or alter.
     "conversion": {
         "label": "Conversion visitors",
         "goal_terms": [],
+        "kpis": [],
         "secondary": [],
         "breakdown_props": [],
         "lane": {
@@ -132,10 +136,118 @@ def _merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+KPI_KEYS = {"id", "label", "goal_terms", "page_paths", "primary"}
+KPI_ID = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+LEGACY_KPI_ID = "primary"
+
+
+def _string_list(value: Any, where: str) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or not all(isinstance(item, str) and item.strip() for item in value):
+        raise ConfigError(f"{where} must be a list of non-empty strings")
+    return [item.strip() for item in value]
+
+
+def validate_kpis(kpis: Any) -> None:
+    if not isinstance(kpis, list):
+        raise ConfigError("conversion.kpis must be a list of objects")
+    seen: set[str] = set()
+    primaries = 0
+    for index, item in enumerate(kpis):
+        where = f"conversion.kpis[{index}]"
+        if not isinstance(item, dict):
+            raise ConfigError(f"{where} must be an object with id, label, goal_terms and/or page_paths, primary")
+        unknown = sorted(set(item) - KPI_KEYS)
+        if unknown:
+            raise ConfigError(f"{where} has unknown keys {unknown}; allowed: {sorted(KPI_KEYS)}")
+        kpi_id = item.get("id")
+        if not isinstance(kpi_id, str) or not KPI_ID.match(kpi_id):
+            raise ConfigError(f"{where}.id must be lowercase letters, digits, '_' or '-' (got {kpi_id!r})")
+        if kpi_id in seen:
+            raise ConfigError(f"conversion.kpis has a duplicate id {kpi_id!r}")
+        seen.add(kpi_id)
+        if not isinstance(item.get("label"), str) or not item["label"].strip():
+            raise ConfigError(f"{where}.label must be a non-empty string")
+        terms = _string_list(item.get("goal_terms"), f"{where}.goal_terms")
+        paths = _string_list(item.get("page_paths"), f"{where}.page_paths")
+        if not terms and not paths:
+            raise ConfigError(f"{where} needs goal_terms or page_paths")
+        if any(not path.startswith("/") for path in paths):
+            raise ConfigError(f"{where}.page_paths must be paths starting with '/'")
+        if "primary" in item and not isinstance(item["primary"], bool):
+            raise ConfigError(f"{where}.primary must be true or false")
+        primaries += 1 if item.get("primary") else 0
+    if primaries > 1:
+        raise ConfigError("conversion.kpis may mark only one KPI as primary")
+
+
+def conversion_kpis(conversion: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Normalised KPIs. Exactly one is primary (the flagged one, else the first).
+
+    `match` is `exact` for `kpis` entries. Without `kpis` the legacy `label` and `goal_terms` are one
+    primary KPI with id "primary" and `match` `legacy` (substring fallback, see organic_conversion).
+    """
+    conversion = conversion or {}
+    raw = conversion.get("kpis") or []
+    items: list[dict[str, Any]] = []
+    if raw:
+        for entry in raw:
+            items.append(
+                {
+                    "id": str(entry["id"]),
+                    "label": str(entry["label"]).strip(),
+                    "goal_terms": [str(term).strip() for term in entry.get("goal_terms") or []],
+                    "page_paths": [str(path).strip() for path in entry.get("page_paths") or []],
+                    "primary": bool(entry.get("primary")),
+                    "match": "exact",
+                }
+            )
+    else:
+        terms = [str(term) for term in conversion.get("goal_terms") or [] if str(term).strip()]
+        if terms:
+            items.append(
+                {
+                    "id": LEGACY_KPI_ID,
+                    "label": str(conversion.get("label") or DEFAULT_SITE["conversion"]["label"]),
+                    "goal_terms": terms,
+                    "page_paths": [],
+                    "primary": True,
+                    "match": "legacy",
+                }
+            )
+    if items and not any(item["primary"] for item in items):
+        items[0]["primary"] = True
+    return items
+
+
+def primary_kpi(conversion: dict[str, Any] | None) -> dict[str, Any] | None:
+    return next((item for item in conversion_kpis(conversion) if item["primary"]), None)
+
+
+def kpi_line(kpi: dict[str, Any]) -> str:
+    """`rocketsim_click`: RocketSim App Store clicks (primary); goals "Go To App Store"; pages /x"""
+    parts = [f"`{kpi['id']}`: {kpi['label']}" + (" (primary)" if kpi["primary"] else "")]
+    if kpi["goal_terms"]:
+        parts.append("goals " + ", ".join(f'"{term}"' for term in kpi["goal_terms"]))
+    if kpi["page_paths"]:
+        parts.append("visits to " + ", ".join(kpi["page_paths"]))
+    return "; ".join(parts)
+
+
 def validate_conversion(conversion: dict[str, Any]) -> None:
+    validate_kpis(conversion.get("kpis", []))
     lane = conversion["lane"]
     if lane["merge_mode"] not in ("auto", "manual"):
         raise ConfigError("conversion.lane.merge_mode must be 'auto' or 'manual'")
+    if not isinstance(lane["enabled"], bool):
+        raise ConfigError("conversion.lane.enabled must be true or false")
+    for key in ("min_page_visitors", "page_lock_days"):
+        if isinstance(lane[key], bool) or not isinstance(lane[key], int) or lane[key] < 0:
+            raise ConfigError(f"conversion.lane.{key} must be a whole number of 0 or more")
+    for key in ("paths", "markers", "protected_tracking"):
+        if not isinstance(lane[key], list) or not all(isinstance(item, str) for item in lane[key]):
+            raise ConfigError(f"conversion.lane.{key} must be a list of strings")
     for key in ("markers", "protected_tracking"):
         for pattern in lane[key]:
             try:
@@ -190,9 +302,10 @@ def main(argv: list[str]) -> int:
 
     `organic_config.py get <dotted.key>` prints a value (lists one per line).
     `organic_config.py cli-permissions` prints the Cursor CLI permissions JSON.
+    `organic_config.py kpis` prints one line per conversion KPI for the agent prompt.
     """
-    if len(argv) < 2 or argv[1] not in ("get", "cli-permissions"):
-        print("usage: organic_config.py get <dotted.key> | cli-permissions", file=sys.stderr)
+    if len(argv) < 2 or argv[1] not in ("get", "cli-permissions", "kpis"):
+        print("usage: organic_config.py get <dotted.key> | cli-permissions | kpis", file=sys.stderr)
         return 2
     try:
         config = load_site_config(default_config_path())
@@ -201,6 +314,10 @@ def main(argv: list[str]) -> int:
         return 1
     if argv[1] == "cli-permissions":
         print(json.dumps(cli_permissions(config), indent=2))
+        return 0
+    if argv[1] == "kpis":
+        for kpi in conversion_kpis(config["conversion"]):
+            print(kpi_line(kpi))
         return 0
     if len(argv) != 3:
         print("usage: organic_config.py get <dotted.key>", file=sys.stderr)

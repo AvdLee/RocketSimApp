@@ -102,6 +102,44 @@ class ConversionConfigTests(unittest.TestCase):
         site = self.load(template["conversion"])
         self.assertFalse(site["conversion"]["lane"]["enabled"])
         self.assertEqual(len(site["conversion"]["lane"]["protected_tracking"]), 3)
+        kpis = config.conversion_kpis(site["conversion"])
+        self.assertTrue(kpis)
+        self.assertEqual(sum(kpi["primary"] for kpi in kpis), 1)
+
+    def test_kpis_validation_rejects_unknown_shapes(self):
+        good = {"id": "store_click", "label": "App Store clicks", "goal_terms": ["Go To App Store"]}
+        cases = [
+            ({"kpis": {"id": "x"}}, "must be a list"),
+            ({"kpis": ["store_click"]}, r"kpis\[0\] must be an object"),
+            ({"kpis": [{**good, "weight": 2}]}, "unknown keys"),
+            ({"kpis": [{**good, "id": "Store Click"}]}, r"kpis\[0\]\.id"),
+            ({"kpis": [good, good]}, "duplicate id"),
+            ({"kpis": [{**good, "label": ""}]}, "label"),
+            ({"kpis": [{"id": "x", "label": "X"}]}, "needs goal_terms or page_paths"),
+            ({"kpis": [{**good, "goal_terms": "Go To App Store"}]}, "goal_terms must be a list"),
+            ({"kpis": [{"id": "x", "label": "X", "page_paths": ["purchased"]}]}, "starting with '/'"),
+            ({"kpis": [{**good, "primary": "yes"}]}, "primary must be true or false"),
+            ({"kpis": [{**good, "primary": True}, {**good, "id": "b", "primary": True}]}, "only one KPI as primary"),
+            ({"lane": {"enabled": "yes"}}, "lane.enabled"),
+            ({"lane": {"page_lock_days": "28"}}, "page_lock_days"),
+        ]
+        for conversion, message in cases:
+            with self.subTest(message=message), self.assertRaisesRegex(config.ConfigError, message):
+                self.load(conversion)
+
+    def test_kpis_normalise_and_legacy_form_is_one_primary_kpi(self):
+        site = self.load({"kpis": [
+            {"id": "waitlist", "label": "Waitlist signups", "goal_terms": ["Waitlist Signup"]},
+            {"id": "purchase", "label": "Purchases", "page_paths": ["/purchased-ai-fundamentals"]},
+        ]})
+        kpis = config.conversion_kpis(site["conversion"])
+        self.assertEqual([(k["id"], k["primary"], k["match"]) for k in kpis], [("waitlist", True, "exact"), ("purchase", False, "exact")])
+        self.assertEqual(kpis[1]["page_paths"], ["/purchased-ai-fundamentals"])
+        self.assertEqual(config.primary_kpi(site["conversion"])["id"], "waitlist")
+        self.assertIn("visits to /purchased-ai-fundamentals", config.kpi_line(kpis[1]))
+        legacy = config.conversion_kpis(self.load({"label": "Taps", "goal_terms": ["app store"]})["conversion"])
+        self.assertEqual(legacy, [{"id": "primary", "label": "Taps", "goal_terms": ["app store"], "page_paths": [], "primary": True, "match": "legacy"}])
+        self.assertEqual(config.conversion_kpis(self.load({})["conversion"]), [])
 
 
 class InspectionTests(unittest.TestCase):
@@ -298,8 +336,29 @@ class GuardTests(unittest.TestCase):
         self.assertTrue(any("Needs you" in p for p in result["problems"]))
 
 
+PR_BASE = "## Email summary\n- Changed the hero call to action.\n\n## Needs you\n- Nothing this week.\n"
+CONVERSION_CHANGES = """
+## Conversion changes
+- **Page:** /home/ (hero call to action)
+  - **KPI:** `store_click`, baseline 3.5% (12 of 340 visitors, 2026-11-16 to 2026-12-13)
+  - **Change:** "Get" -> "Get the app"
+  - **Hypothesis:** naming the action gets more taps than a bare verb.
+  - **Read on:** 2027-01-11 (28 days after the merge)
+  - **Revert:** put "Get" back in src/content/home.md
+
+## Evidence
+- conversion_gap on /home/
+"""
+
+
 class ConversionGuardTests(unittest.TestCase):
     CTA = '<a href="https://apps.apple.com/app/id1?ct=hero" plausible-event-name=App+Store+Click>Get</a>\n'
+
+    def body(self, text: str) -> None:
+        (self.root / ".organic-pr/body.md").write_text(text)
+
+    def valid_body(self) -> None:
+        self.body(PR_BASE + CONVERSION_CHANGES)
 
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
@@ -314,6 +373,7 @@ class ConversionGuardTests(unittest.TestCase):
         git(self.root, "add", "-A")
         git(self.root, "commit", "-qm", "init")
         self.site = config.load_site_config(self.root / "organic" / "site.json")
+        self.site["conversion"]["kpis"] = [{"id": "store_click", "label": "App Store clicks", "goal_terms": ["App Store Click"]}]
         (self.root / ".organic-pr").mkdir()
         (self.root / ".organic-pr/title.txt").write_text("Organic 2026-W47: test")
         (self.root / ".organic-pr/body.md").write_text("## Email summary\n- x\n\n## Needs you\n- Nothing.")
@@ -394,12 +454,14 @@ class ConversionGuardTests(unittest.TestCase):
         self.assertTrue(result["needs_review"])
 
     def test_needs_review_logic(self):
+        self.valid_body()
         self.lane(enabled=True, paths=["src/content/home.md"])
         self.home(self.CTA + "Changed\n")
         result = guard.evaluate(self.root, self.site)
         self.assertTrue(result["ok"], result["problems"])
         self.assertTrue(result["needs_review"])
         self.assertEqual(len(result["review_reasons"]), 1)
+        self.assertIn("manual review", result["review_reasons"][0])
         self.lane(merge_mode="auto")
         result = guard.evaluate(self.root, self.site)
         self.assertFalse(result["needs_review"])
@@ -414,6 +476,7 @@ class ConversionGuardTests(unittest.TestCase):
         self.assertFalse(guard.evaluate(self.root, self.site)["needs_review"])
 
     def test_page_lock_forces_review_even_in_auto_mode(self):
+        self.valid_body()
         self.lane(enabled=True, merge_mode="auto", paths=["src/content/*.md"])
         self.home(self.CTA + "Week 46\n")
         git(self.root, "commit", "-qam", "Organic 2026-W46: hero copy")
@@ -432,8 +495,10 @@ class ConversionGuardTests(unittest.TestCase):
         self.assertFalse(result["needs_review"])
 
     def test_github_output_has_conversion_and_needs_review(self):
-        write_site(self.root, {"conversion": {"lane": {"enabled": True, "paths": ["src/content/home.md"]}}})
+        write_site(self.root, {"conversion": {
+            "kpis": self.site["conversion"]["kpis"], "lane": {"enabled": True, "paths": ["src/content/home.md"]}}})
         git(self.root, "commit", "-qam", "lane on")
+        self.valid_body()
         self.home(self.CTA + "Changed\n")
         out = self.root / "gh-output.txt"
         with contextlib.redirect_stdout(io.StringIO()):
@@ -442,6 +507,100 @@ class ConversionGuardTests(unittest.TestCase):
         text = out.read_text()
         self.assertIn("conversion=true", text)
         self.assertIn("needs_review=true", text)
+        self.assertIn("auto_merge=false", text)
+
+    def test_conversion_run_with_lane_auto_merges_when_the_site_merges_automatically(self):
+        self.valid_body()
+        self.lane(enabled=True, merge_mode="auto", paths=["src/content/home.md"])
+        self.home(self.CTA + "Changed\n")
+        result = guard.evaluate(self.root, self.site)
+        self.assertTrue(result["ok"], result["problems"])
+        self.assertTrue(result["conversion_touched"])
+        self.assertEqual(result["conversion_kpis"], ["store_click"])
+        self.assertFalse(result["needs_review"])
+        self.assertFalse(result["auto_merge"])  # merge.mode is still manual
+        self.site["merge"]["mode"] = "auto"
+        self.assertTrue(guard.evaluate(self.root, self.site)["auto_merge"])
+        self.lane(merge_mode="manual")
+        result = guard.evaluate(self.root, self.site)
+        self.assertTrue(result["needs_review"])
+        self.assertFalse(result["auto_merge"])
+
+    def test_conversion_changes_section_is_mandatory_for_a_conversion_run(self):
+        self.lane(enabled=True, merge_mode="auto", paths=["src/content/home.md"])
+        self.home(self.CTA + "Changed\n")
+        problems = "\n".join(guard.evaluate(self.root, self.site)["problems"])
+        self.assertIn("'## Conversion changes' is missing", problems)
+        for empty in ("\n## Conversion changes\n", "\n## Conversion changes\n- None this week.\n", "\n## Conversion changes\n- <page or component>\n"):
+            self.body(PR_BASE + empty + "\n## Evidence\n- x\n")
+            with self.subTest(section=empty):
+                self.assertIn("empty or a placeholder", "\n".join(guard.evaluate(self.root, self.site)["problems"]))
+        self.body(PR_BASE + "\n## Conversion changes\nI changed the hero button.\n")
+        self.assertIn("start each change with 'Page:'", "\n".join(guard.evaluate(self.root, self.site)["problems"]))
+        # Lane off or no conversion change: the section is not required.
+        self.body(PR_BASE)
+        self.lane(enabled=False)
+        self.assertTrue(guard.evaluate(self.root, self.site)["ok"])
+        self.lane(enabled=True)
+        self.home(self.CTA + "Hero copy\n")
+        (self.root / "src/content/other.md").write_text("Other\nmore\n")
+        self.assertTrue(guard.evaluate(self.root, self.site)["ok"])
+
+    def test_each_conversion_change_needs_every_field(self):
+        self.lane(enabled=True, merge_mode="auto", paths=["src/content/home.md"])
+        self.home(self.CTA + "Changed\n")
+        hypothesis = "  - **Hypothesis:** naming the action gets more taps than a bare verb.\n"
+        revert = '  - **Revert:** put "Get" back in src/content/home.md\n'
+        cases = [
+            ("missing or placeholder Hypothesis, Revert", [(hypothesis, ""), (revert, "")]),
+            ("missing or placeholder Change", [('"Get" -> "Get the app"', "<before> -> <after>")]),
+            ("configured KPI id (store_click)", [("`store_click`", "`newsletter`")]),
+            ("baseline rate", [("3.5%", "3.5 percent")]),
+            ("baseline window", [("(12 of 340 visitors, 2026-11-16 to 2026-12-13)", "(12 of 340 visitors)")]),
+            ("before -> after", [('"Get" -> "Get the app"', '"Get the app"')]),
+            ("Read on needs the date", [("2027-01-11 (28 days after the merge)", "in four weeks")]),
+        ]
+        for message, replacements in cases:
+            text = CONVERSION_CHANGES
+            for old, new in replacements:
+                text = text.replace(old, new)
+            self.body(PR_BASE + text)
+            with self.subTest(message=message):
+                result = guard.evaluate(self.root, self.site)
+                self.assertFalse(result["ok"])
+                self.assertIn(message, "\n".join(result["problems"]))
+        second = "- Page: /pricing/\n  KPI: store_click 1.0% (2026-11-16 to 2026-12-13)\n  Change: a -> b\n"
+        self.body(PR_BASE + CONVERSION_CHANGES.replace("\n## Evidence", second + "\n## Evidence"))
+        problems = "\n".join(guard.evaluate(self.root, self.site)["problems"])
+        self.assertIn("Conversion change 2 (/pricing/): missing or placeholder Hypothesis, Read on, Revert", problems)
+        self.assertNotIn("Conversion change 1", problems)
+
+    def test_filling_in_an_old_conversion_outcome_is_not_a_conversion_run(self):
+        self.lane(enabled=True)
+        header = "| Date | Page | Lane | Change | Outcome |\n| --- | --- | --- | --- | --- |\n"
+        (self.root / "organic/EXPERIMENTS.md").write_text(header + "| 2026-11-02 | `/blog/a/` | conversion | CTA copy | pending |\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "Organic 2026-W45: log")
+        (self.root / "organic/EXPERIMENTS.md").write_text(header + "| 2026-11-02 | `/blog/a/` | conversion | CTA copy | inconclusive |\n")
+        result = guard.evaluate(self.root, self.site)
+        self.assertFalse(result["conversion_touched"])
+        self.assertTrue(result["ok"], result["problems"])
+        (self.root / "organic/EXPERIMENTS.md").write_text(
+            header + "| 2026-11-02 | `/blog/a/` | conversion | CTA copy | inconclusive |\n"
+            "| 2026-12-14 | `/blog/b/` | conversion | Banner title | pending |\n"
+        )
+        self.assertTrue(guard.evaluate(self.root, self.site)["conversion_touched"])
+
+    def test_parse_conversion_changes_accepts_plain_and_numbered_lines(self):
+        body = PR_BASE + (
+            "\n## Conversion changes\nTwo changes:\n\n1. Page: /a/\n   KPI: x 1% (28 days)\n   Change: a ->\n   b\n"
+            "2. Component: Header signup form\n   KPI id: y 2% (28 days)\n"
+        )
+        changes = guard.parse_conversion_changes(body)
+        self.assertEqual(changes[0], {"_text": "Two changes:"})
+        self.assertEqual(changes[1], {"page": "/a/", "kpi": "x 1% (28 days)", "change": "a -> b"})
+        self.assertEqual(changes[2], {"page": "Header signup form", "kpi": "y 2% (28 days)"})
+        self.assertIsNone(guard.parse_conversion_changes(PR_BASE))
 
 
 class NotifyTests(unittest.TestCase):
@@ -511,6 +670,65 @@ class NotifyTests(unittest.TestCase):
                 notify.send_email = original
         self.assertEqual(code, 0)
         self.assertEqual(sent, [])
+
+    def test_conversion_changes_block_follows_the_summary_and_says_whether_it_shipped(self):
+        changes = notify.extract_conversion_changes(PR_BASE + CONVERSION_CHANGES)
+        self.assertEqual(len(changes), 1)
+        self.assertEqual([label for label, _ in changes[0]], ["Page", "KPI", "Change", "Hypothesis", "Read on", "Revert"])
+        args = dict(site_name="Demo", report_week="2026-W51", email_summary="- Changed the hero call to action.",
+                    needs_you=["Check the new banner"], headline={}, link="https://github.com/o/r/pull/1")
+        titles = {"merged": "Conversion changes (auto-merged)", "ready": "Conversion changes (awaiting your review)",
+                  "blocked": "Conversion changes (not merged)"}
+        for status, title in titles.items():
+            subject, html_body, text_body = notify.build_summary_email(**args, status=status, conversion_changes=changes)
+            with self.subTest(status=status):
+                self.assertIn(", 1 conversion change", subject)
+                self.assertIn(title, html_body)
+                self.assertLess(html_body.index("What changed"), html_body.index(title))
+                self.assertLess(html_body.index(title), html_body.index("Needs you"))
+                self.assertIn("<strong>Change:</strong> &quot;Get&quot; -&gt; &quot;Get the app&quot;", html_body)
+                self.assertIn(title.upper() + "\n- Page: /home/ (hero call to action)\n  KPI: `store_click`, baseline 3.5%", text_body)
+                self.assertLess(text_body.index("WHAT CHANGED"), text_body.index(title.upper()))
+        subject, html_body, _text = notify.build_summary_email(**args, status="merged")
+        self.assertNotIn("Conversion changes", html_body)
+        self.assertNotIn("conversion change", subject)
+
+    def test_conversion_changes_absent_or_none_add_nothing(self):
+        self.assertEqual(notify.extract_conversion_changes(PR_BASE), [])
+        self.assertEqual(notify.extract_conversion_changes(PR_BASE + "\n## Conversion changes\n- None this week.\n"), [])
+        loose = notify.extract_conversion_changes(PR_BASE + "\n## Conversion changes\n- Moved the banner up on /a/.\n")
+        self.assertEqual(loose, [[("", "Moved the banner up on /a/.")]])
+
+    def test_run_summary_passes_conversion_changes_to_email_and_slack(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_site(root)
+            body = root / "body.md"
+            body.write_text(PR_BASE + CONVERSION_CHANGES)
+            site = config.load_site_config(root / "organic" / "site.json")
+            posted: list[dict] = []
+            sent: list[str] = []
+            original = notify.send_email
+            notify.send_email = lambda subject, html_body, text_body, **k: sent.append(text_body)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    notify.run_summary(
+                        status="merged", body_file=body, link="https://github.com/o/r/pull/1", run_url=None, reason=None,
+                        dry_run=False, api_key="k", to="a@b.c", site=site, latest_path=root / "missing.json",
+                        slack_webhook="https://hooks.slack.com/services/T/B/x",
+                        post=lambda url, data, headers: (posted.append(json.loads(data)), (200, "ok"))[1],
+                    )
+            finally:
+                notify.send_email = original
+        self.assertIn("CONVERSION CHANGES (AUTO-MERGED)", sent[0])
+        slack = json.dumps(posted[0]["blocks"])
+        self.assertIn("*Conversion changes (auto-merged)*", slack)
+        self.assertIn("*KPI:* `store_click`", slack)
+        texts = [block.get("text", {}).get("text", "") for block in posted[0]["blocks"]]
+        self.assertLess(
+            next(i for i, t in enumerate(texts) if t.startswith("*What changed*")),
+            next(i for i, t in enumerate(texts) if t.startswith("*Conversion changes")),
+        )
 
     def test_key_expiry_schedule(self):
         created = dt.date(2026, 1, 1)

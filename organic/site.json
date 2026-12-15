@@ -7,22 +7,35 @@
   "content_dir": "docs/src/content/blog",
   "sitemap_index": "/sitemap-index.xml",
   "conversion": {
-    "label": "App Store Install visitors",
-    "goal_terms": [
-      "app store install",
-      "app+store+install"
-    ],
-    "secondary": [
+    "kpis": [
       {
-        "label": "Teams trial signup visitors",
+        "id": "app_store_click",
+        "label": "App Store clicks (visit to App Store button click)",
         "goal_terms": [
-          "Teams Trial Signup Succeeded"
+          "App Store Install"
+        ],
+        "primary": true
+      },
+      {
+        "id": "newsletter",
+        "label": "Newsletter signups",
+        "goal_terms": [
+          "Newsletter Form Conversion"
         ]
       },
       {
-        "label": "Newsletter signup visitors",
+        "id": "teams_trial",
+        "label": "RocketSim for Teams trial signups",
         "goal_terms": [
-          "Newsletter Form Conversion"
+          "Teams Trial Signup Succeeded",
+          "Teams Trial Signup Completed"
+        ]
+      },
+      {
+        "id": "teams_interest",
+        "label": "Teams interest (homepage hero For Teams click)",
+        "goal_terms": [
+          "CTA: Homepage Hero - For Teams"
         ]
       }
     ],
@@ -33,23 +46,40 @@
     ],
     "lane": {
       "enabled": true,
-      "merge_mode": "manual",
-      "min_page_visitors": 100,
-      "page_lock_days": 28,
+      "merge_mode": "auto",
+      "min_page_visitors": 50,
+      "page_lock_days": 14,
       "paths": [
         "docs/src/collections/homepage-chapter/**",
-        "docs/src/collections/feature-page/**"
+        "docs/src/collections/feature-page/**",
+        "docs/src/components/home/Hero.astro",
+        "docs/src/components/home/SplitCta.astro",
+        "docs/src/components/home/FinalCta.astro",
+        "docs/src/components/home/Newsletter.astro",
+        "docs/src/components/home/extras/TeamCta.astro",
+        "docs/src/pages/index.astro",
+        "docs/src/pages/for-teams.astro",
+        "docs/src/components/starlight/Footer.astro",
+        "docs/src/components/starlight/PageSidebar.astro"
       ],
       "markers": [
         "apps\\.apple\\.com",
         "plausible-event",
-        "\\]\\(/?(pricing|for-teams)[/)#]"
+        "\\]\\(/?(pricing|for-teams)[/)#]",
+        "teams\\.rocketsim\\.app|/signup/trial",
+        "kit\\.com"
       ],
       "protected_tracking": [
         "plausible-event-[a-z-]+=[^\\s\"'`>]+",
         "plausible\\(['\"][^'\"]+['\"]",
         "apps\\.apple\\.com/[^\\s\"'`)<>]*",
-        "utm_content=[^\\s\"'`&)<>]+"
+        "utm_content=[^\\s\"'`&)<>]+",
+        "utm_(?:source|medium|campaign)=[^\\s\"'`&)<>]+",
+        "\\bct=[A-Za-z0-9_.%+-]+",
+        "(?:appStoreUrl|teamsTrialUrl|teamsUrl)\\([^)]*\\)",
+        "/signup/trial[^\\s\"'`)<>]*",
+        "teams\\.rocketsim\\.app[^\\s\"'`)<>]*",
+        "data-(?:sv-form|kit-form|uid)=?[^\\s\"'`>]*"
       ]
     }
   },
@@ -83,13 +113,41 @@
       "docs/src/content/docs/**",
       "docs/src/collections/feature-page/**",
       "docs/src/collections/homepage-chapter/**",
-      "docs/src/integrations/llms-txt-post-process.ts"
+      "docs/src/integrations/llms-txt-post-process.ts",
+      "docs/src/components/home/Hero.astro",
+      "docs/src/components/home/SplitCta.astro",
+      "docs/src/components/home/FinalCta.astro",
+      "docs/src/components/home/Newsletter.astro",
+      "docs/src/components/home/extras/TeamCta.astro",
+      "docs/src/pages/index.astro",
+      "docs/src/pages/for-teams.astro",
+      "docs/src/components/starlight/Footer.astro",
+      "docs/src/components/starlight/PageSidebar.astro"
     ],
     "protected": [
       "docs/src/content/sections/pricing.md",
       "docs/src/content/sections/compare-plans.md",
       "docs/src/content/sections/faq.md",
-      "docs/src/content/docs/docs/teams/how-to-get-rocketsim-approved-at-work.md"
+      "docs/src/content/docs/docs/teams/how-to-get-rocketsim-approved-at-work.md",
+      "docs/src/pages/pricing.astro",
+      "docs/src/lib/pricing.ts",
+      "docs/src/layouts/partials/PricingSection.astro",
+      "docs/src/layouts/partials/ComparePlans.astro",
+      "docs/src/layouts/partials/CallToAction.astro",
+      "docs/src/content/sections/call-to-action.md",
+      "docs/src/layouts/Base.astro",
+      "docs/src/config/config.json",
+      "docs/src/lib/utils/**",
+      "docs/src/components/TeamsTrialForm.astro",
+      "docs/src/components/OnboardingRequestForm.astro",
+      "docs/src/pages/signup/**",
+      "docs/src/pages/claim-offer.astro",
+      "docs/src/pages/privacy.astro",
+      "docs/src/pages/terms.astro",
+      "docs/src/pages/student.astro",
+      "docs/src/content/privacy/**",
+      "docs/src/content/terms/**",
+      "docs/src/old/**"
     ],
     "max_files": 25,
     "max_new_files": 4,

@@ -70,8 +70,8 @@ Applies only when `organic/site.json` has `conversion.lane.enabled: true`. Other
 - One change per page per 28 days (page lock). Check `EXPERIMENTS.md`: never change the CTA or copy of a page that was changed within the lock window, and never combine an SEO title or meta change with a conversion edit on the same page in the same run.
 - Only copy, CTA text, CTA placement and proof elements. No dark patterns, fake urgency or unverifiable claims.
 - Never remove or rename tracking attributes, event names or store link parameters. The guard blocks it and rejects the whole run.
-- At this traffic a weekly before/after is mostly noise. Log each change in `EXPERIMENTS.md` with `Lane` = `conversion` as a hypothesis (the guard reads that new row as the declaration that this is a conversion run, which forces owner review; never log a conversion change as `seo`), check it after 28 days and default the outcome to `inconclusive` unless the numbers clear the `test_feasibility` sample size from the report.
-- The owner reviews conversion pull requests even in merge mode `auto`: the guard forces manual review and the workflow adds the `organic-conversion` label.
+- At this traffic a weekly before/after is mostly noise. Log each change in `EXPERIMENTS.md` with `Lane` = `conversion` as a hypothesis (the guard reads that new row as the declaration that this is a conversion run; never log a conversion change as `seo`), check it after 28 days and default the outcome to `inconclusive` unless the numbers clear the `test_feasibility` sample size from the report.
+- Conversion pull requests merge automatically here (`conversion.lane.merge_mode: auto`) and carry the `organic-conversion` label. The body must have a `## Conversion changes` section (see the run context): the guard rejects the run without it. A change to a page locked by a recent organic commit goes to owner review instead.
 
 ## Monthly procedure (first Monday of the month)
 
@@ -106,7 +106,7 @@ The guard enforces paths in `site.json`. Within them:
 - Pricing: `docs/src/lib/pricing.ts`, `docs/src/pages/pricing.astro`, `docs/src/content/sections/pricing.md`, `compare-plans.md`, and any US or country price in JSON-LD. Quote $9.99/month and $69.99/year only when they still match App Store Connect.
 - Legal: privacy, terms, student offer pages.
 - Changelog and release scheduling: `docs/src/lib/changelog.ts`, changelog routes, and release blog timing.
-- Marketing page templates: `docs/src/pages/`, `docs/src/components/`, `docs/src/layouts/`, `astro.config.ts`, redirects, `robots.txt`.
+- Marketing page templates: `docs/src/pages/`, `docs/src/components/`, `docs/src/layouts/`, `astro.config.ts`, redirects, `robots.txt`. Exception: the conversion lane files listed below.
 - macOS app, RocketSim-Agent-Skill repo, `.github/` workflows and scripts, `docs/tests/`, and package manifests.
 - Deleting, renaming, or redirecting a live URL.
 
@@ -118,3 +118,11 @@ The guard enforces paths in `site.json`. Within them:
 - US pricing may appear in FAQs and articles for chatbots; other regions stay on the pricing page.
 - Follow the SEO lengths in `docs/CONTENT-AUTHORING.md` (titles ~60 chars where possible, meta descriptions ~155).
 - At most one new blog folder per run, with complete front matter and sourced body; no placeholders.
+
+### Conversion lane (this site)
+
+KPIs (`conversion.kpis`, visit-to-goal over 28 days): `app_store_click` (primary, Plausible goal `App Store Install`: an outbound App Store click from any App Store button, not an install), `newsletter` (`Newsletter Form Conversion`), `teams_trial` (RocketSim for Teams trial signups) and `teams_interest` (homepage hero "For Teams" click). The newsletter and Teams KPIs are rare events, so judge them over several windows.
+
+The loop may change copy, labels, order and one extra CTA in: the homepage (`docs/src/pages/index.astro`, `docs/src/components/home/` Hero, SplitCta, FinalCta, Newsletter, `extras/TeamCta.astro`, `docs/src/collections/homepage-chapter/`), feature pages (`docs/src/collections/feature-page/`), `docs/src/pages/for-teams.astro` (CTA copy only) and the docs footer and sidebar App Store promo. Inline App Store CTAs in blog and docs articles also count (the `apps.apple.com` marker). Links to the owner's other products (RocketTrace, Teams) are fine.
+
+Off limits: the App Store links and their `ct=`/`pt=` parameters, every `plausible-event-*` class and `plausible(...)` call, `appStoreUrl()`/`teamsTrialUrl()` usage, pricing amounts and the pricing page, checkout and Teams trial/billing flows (`TeamsTrialForm`, `/signup/`), legal pages, `Base.astro` and `config.json`. `docs/src/layouts/partials/CallToAction.astro` and `docs/src/content/sections/call-to-action.md` are protected: the blog, pricing and Teams CTA events are chosen from the button label text there, so changing a label silently drops the event. Ask the owner to decouple the event from the label before opening them.

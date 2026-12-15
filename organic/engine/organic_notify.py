@@ -22,6 +22,7 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import organic_config  # noqa: E402
+import organic_guard  # noqa: E402
 
 RESEND_ENDPOINT = "https://api.resend.com/emails"
 DEFAULT_EMAIL_FROM = organic_config.DEFAULT_SITE["email"]["from"]
@@ -57,6 +58,53 @@ def extract_needs_you(body: str) -> list[str]:
             items.append(stripped.lstrip("-*").strip())
     return items
 
+
+
+ConversionChange = list[tuple[str, str]]  # (field title, text); an empty title is a plain line
+
+
+def extract_conversion_changes(body: str) -> list[ConversionChange]:
+    """The `## Conversion changes` section, one entry per change. Empty when missing or "None"."""
+    changes = organic_guard.parse_conversion_changes(body)
+    if not changes:
+        return []
+    result: list[ConversionChange] = []
+    loose: ConversionChange = []
+    for change in changes:
+        if "_text" in change:
+            if not organic_guard.NOTHING.match(change["_text"]):
+                loose.append(("", change["_text"]))
+            continue
+        result.append(
+            [(organic_guard.FIELD_TITLES[field], change[field]) for field in organic_guard.CHANGE_FIELDS if change.get(field)]
+        )
+    return result or ([loose] if loose else [])
+
+
+CONVERSION_TITLES = {
+    "merged": "Conversion changes (auto-merged)",
+    "ready": "Conversion changes (awaiting your review)",
+    "blocked": "Conversion changes (not merged)",
+    "quiet": "Conversion changes (logged, no site change)",
+}
+
+
+def _conversion_section(status: str, changes: Sequence[ConversionChange]) -> tuple[str, str]:
+    if not changes:
+        return "", ""
+    title = CONVERSION_TITLES[status]
+    boxes = []
+    for change in changes:
+        rows = "".join(
+            f"<div style='margin:0 0 4px 0;'>{f'<strong>{html.escape(label)}:</strong> ' if label else ''}{_linkify(text)}</div>"
+            for label, text in change
+        )
+        boxes.append(f"<div style='border-left:3px solid #D93F0B;padding:6px 0 6px 12px;margin:0 0 12px 0;'>{rows}</div>")
+    text_lines = []
+    for change in changes:
+        for index, (label, text) in enumerate(change):
+            text_lines.append(("- " if index == 0 else "  ") + (f"{label}: " if label else "") + text)
+    return f"{_heading(title)}{''.join(boxes)}", f"{title.upper()}\n" + "\n".join(text_lines) + "\n\n"
 
 
 def format_delta(
@@ -473,8 +521,13 @@ def build_summary_email(
     link: str,
     run_url: str | None = None,
     reason: str | None = None,
+    conversion_changes: Sequence[ConversionChange] = (),
 ) -> tuple[str, str, str]:
-    """One email per weekly run. `status` is merged, ready, blocked or quiet."""
+    """One email per weekly run. `status` is merged, ready, blocked or quiet.
+
+    `conversion_changes` (from the `## Conversion changes` section) get their own block right after
+    the summary, titled by whether they shipped, so the owner sees every page, KPI and edit.
+    """
     color, title, prefix = STATUS_STYLE[status]
     period = report_week or "unknown"
     subject_detail = {
@@ -483,6 +536,9 @@ def build_summary_email(
         "blocked": "pull request needs you",
         "quiet": "no site changes",
     }[status]
+    if conversion_changes:
+        count = len(conversion_changes)
+        subject_detail += f", {count} conversion change{'s' if count != 1 else ''}"
     subject = f"{prefix} {site_name} organic {period}: {subject_detail}"
     status_line = {
         "merged": "The guard and the checks passed, so the pull request was merged and the site is deploying.",
@@ -503,6 +559,7 @@ def build_summary_email(
     needs = [item for item in needs_you if not item.lower().startswith("nothing")]
     numbers_html, numbers_text = _numbers_section(headline)
     indexing_html, indexing_text = _indexing_section(headline)
+    conversion_html, conversion_text = _conversion_section(status, conversion_changes)
 
     summary_html = ""
     if summary_lines:
@@ -532,11 +589,11 @@ def build_summary_email(
     )
     html_body = (
         "<div style='max-width:640px;font-size:15px;line-height:1.5;'>"
-        f"{banner}{run_html}{summary_html}{needs_html}{indexing_html}{numbers_html}{button}</div>"
+        f"{banner}{run_html}{summary_html}{conversion_html}{needs_html}{indexing_html}{numbers_html}{button}</div>"
     )
     summary_text = ("WHAT CHANGED\n" + "\n".join(f"- {line}" for line in summary_lines) + "\n\n") if summary_lines else ""
     text_body = (
-        f"{title.upper()}: {status_line}\n\n{run_text}{summary_text}{needs_text}"
+        f"{title.upper()}: {status_line}\n\n{run_text}{summary_text}{conversion_text}{needs_text}"
         f"{indexing_text}{numbers_text}{button_label}:\n{link}\n"
     )
     return subject, html_body, text_body
@@ -571,6 +628,7 @@ def build_slack_summary(
     run_url: str | None = None,
     reason: str | None = None,
     report_url: str | None = None,
+    conversion_changes: Sequence[ConversionChange] = (),
 ) -> dict[str, Any]:
     """Slack Block Kit message with the same content as the summary email."""
     _color, title, _prefix = STATUS_STYLE[status]
@@ -597,6 +655,12 @@ def build_slack_summary(
     ]
     if summary_lines:
         blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": "*What changed*\n" + _slack_bullets(summary_lines)}})
+    for index, change in enumerate(conversion_changes):
+        heading = f"*{CONVERSION_TITLES[status]}*\n" if index == 0 else ""
+        text = heading + "\n".join((f"*{label}:* " if label else "") + _mrkdwn(value) for label, value in change)
+        if len(text) > SLACK_TEXT_LIMIT:
+            text = text[: SLACK_TEXT_LIMIT - 1].rstrip() + "\u2026"
+        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": text}})
     if needs:
         blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": "*Needs you*\n" + _slack_bullets(needs)}})
     indexing = _indexing_lines(headline)
@@ -667,6 +731,7 @@ def run_summary(
     body = body_file.read_text(encoding="utf-8") if body_file.is_file() else ""
     week, headline = load_headline(latest_path)
     needs = extract_needs_you(body)
+    conversion_changes = extract_conversion_changes(body)
     slack_payload = build_slack_summary(
         site_name=str(site["name"]),
         status=status,
@@ -678,6 +743,7 @@ def run_summary(
         run_url=run_url,
         reason=reason,
         report_url=report_url,
+        conversion_changes=conversion_changes,
     )
     # Slack first and never fatal: a Slack problem must not stop the email.
     if slack_webhook and not dry_run:
@@ -701,6 +767,7 @@ def run_summary(
         link=link,
         run_url=run_url,
         reason=reason,
+        conversion_changes=conversion_changes,
     )
     if dry_run:
         print(subject)
