@@ -1,6 +1,6 @@
 name: Organic loop
 
-# Weekly SEO and GEO loop. Everything site specific lives in organic/site.json, so this file is
+# Weekly SEO, GEO and conversion loop. Everything site specific lives in organic/site.json, so this file is
 # identical in every repository. Canonical copy: Mission Control tools/organic-loop/workflows/.
 #
 # Monday: report (Search Console, Plausible, index status) -> agent edits files -> guard ->
@@ -230,8 +230,64 @@ jobs:
 
           - `not_indexed`, above all a URL under "Gave up after repeated requests": more indexing requests do not help, the page does. Check its sitemap entry, canonical, robots and noindex. Add contextual links to it from at least three related pages that Google has indexed (inside the writable paths). If the page is thin or close to an indexed page, strengthen it with an answer-first intro, a section the other page lacks and an FAQ. Deleting or redirecting a live URL is the only step that goes to Needs you.
           - `canonical_mismatch`, `http_error`: fix the cause in this run.
-          - `traffic_drop`, `conversion_drop`: observations. Look at whether the position moved or only demand did. Demand alone needs no change; write one line in the decisions saying which it was.
+          - `traffic_drop`: an observation. Look at whether the position moved or only demand did. Demand alone needs no change; write one line in the decisions saying which it was.
+          - `conversion_gap`, `conversion_drop`: input for the conversion lane below when it is enabled, otherwise observations.
           FINDINGS
+            if [ "$(python3 organic/engine/organic_config.py get conversion.lane.enabled)" = "true" ]; then
+              lane_mode=$(python3 organic/engine/organic_config.py get conversion.lane.merge_mode)
+              if [ "${{ steps.cfg.outputs.mode }}" = "auto" ] && [ "$lane_mode" = "auto" ]; then
+                shipping="merge automatically, without review, once the guard and the site checks pass"
+              else
+                shipping="wait for the owner's review before they merge"
+              fi
+              printf '\n## Conversion lane (enabled)\n\nConversion changes this week %s. Page lock: %s days. Minimum page visitors: %s. KPIs (use these ids):\n\n' \
+                "$shipping" "$(python3 organic/engine/organic_config.py get conversion.lane.page_lock_days)" \
+                "$(python3 organic/engine/organic_config.py get conversion.lane.min_page_visitors)"
+              python3 organic/engine/organic_config.py kpis | sed 's/^/- /'
+              cat <<'CONVERSION'
+
+          These rules replace any older conversion lane text in `organic/PLAYBOOK.md` and `organic/AGENT_PROMPT.md` (for example "the owner reviews conversion pull requests even in auto mode").
+
+          The goal is the site's conversion KPIs, not traffic. Every KPI is a visit-to-goal rate: unique visitors who reached the goal (a Plausible goal such as an App Store click, a banner click or a newsletter signup, or a visit to a confirmation page) divided by all unique visitors. The report's "Conversion" section has each KPI's site rate, the rate per top page and what each KPI counts.
+
+          Pick at most 1 to 3 pages or components per run, from `conversion_gap` (enough visitors, rate below the site rate for a KPI) and `conversion_drop` (a significant drop), or a high-traffic page with a weak rate for a KPI that matters. Skip pages under the minimum visitors and anything changed within the page lock (check `organic/EXPERIMENTS.md`). A shared component (header, inline banner, signup form) counts as one page.
+
+          Levers, one per page per run:
+          - CTA wording: say what happens after the click instead of "Learn more".
+          - One extra CTA at a logical point (after the section that solves the reader's problem, or at the end of a long article). Never more than one new CTA per page.
+          - Copy around the CTA: the benefit in the reader's words, a use case from the page itself.
+          - Inline banners: placement next to the most relevant section, title and copy, the product that fits the article topic.
+          - The header and inline newsletter signup forms: headline, button text, the one-line promise of what subscribers get.
+          - Links to the owner's own products (apps, courses, newsletter) where they genuinely help the reader.
+          - Offers that already exist on the site (a free trial, a free lesson, the newsletter). Never invent an offer.
+
+          Guardrails. The guard enforces the first three and rejects the whole run:
+          - Never change tracking: event names, `plausible-event-*` attributes, goal wiring, store link parameters, UTM and referral parameters, ids the analytics rely on. A new CTA copies a working tracked element exactly.
+          - One change per page or component per page lock. Never combine an SEO title or meta change with a conversion edit on the same page in one run.
+          - Only edit the writable paths.
+          - No dark patterns: no fake urgency or scarcity, no countdowns, no confirmshaming, no pre-ticked boxes, no hidden costs.
+          - No misleading claims. No pricing, discount, legal, refund or guarantee claims. No invented numbers, ratings, user counts or testimonials: a number must already be on the site.
+          - Never touch checkout, payment, pricing or purchase flows. A confirmation page is a measuring point, not a lever.
+          - Write in the owner's voice (Antoine van der Lee): first person, plain words, no hype, no em dashes.
+          - Keep accessibility and layout intact: real links and buttons with descriptive text, alt text, contrast, no layout shift, mobile still works.
+
+          Measure. The baseline is the KPI's rate on that page (the site rate for a site-wide component) from this week's report: goal visitors of visitors, the rate and the 28 day window. Read it 28 days after the merge, or after the page lock when that is longer. Compare the page's change in rate with the site-wide change for the same KPI over the same windows: the site is the control, like for SEO. The default outcome is `inconclusive`. Use `kept` or `reverted` only when the page reached the report's `test_feasibility` sample per arm and the difference is clearly larger than the site's own movement. Revert a change that clearly hurt.
+
+          Log one row per change in `organic/EXPERIMENTS.md` with Lane `conversion`. The Baseline cell starts with the KPI id: `<kpi id>: <rate> (<goal visitors> of <visitors>, <start> to <end>)`. Check on is the read date.
+
+          Report. The pull request body gets a `## Conversion changes` section right after `## Needs you`, and the email and Slack update show it as is. The guard rejects the run when it is missing, empty or incomplete. One block per change, every field on its own line:
+
+          ## Conversion changes
+          - Page: <page path or component, for example /blog/some-article/ (inline RocketSim banner)>
+            KPI: <kpi id>, baseline <rate>% (<goal visitors> of <visitors> visitors, <start date> to <end date>)
+            Change: "<text before>" -> "<text after>"
+            Hypothesis: <why this should move the KPI, one sentence>
+            Read on: <YYYY-MM-DD> (<days> days after the merge)
+            Revert: <how to undo it, for example restore the old banner title in src/data/promos.yaml>
+
+          Mention the conversion changes in the email summary too. Put `[conversion]` after the week in the title, for example `Organic 2026-W51: [conversion] Clearer RocketSim banner`.
+          CONVERSION
+            fi
           } > "$RUNNER_TEMP/agent-prompt.md"
 
       - name: Monthly pre-agent command (optional)
@@ -375,6 +431,15 @@ jobs:
             exit 0
           fi
 
+          # The guard JSON is rewritten after every repair attempt, so it has the final verdict.
+          guard_value() { python3 -c "import json,sys;d=json.load(open('$RUNNER_TEMP/guard.json'));v=d.get(sys.argv[1]);print(str(v).lower() if isinstance(v,bool) else v)" "$1" 2>/dev/null || true; }
+          final=$(guard_value needs_review); if [ -n "$final" ]; then NEEDS_REVIEW="$final"; fi
+          final=$(guard_value conversion_touched); if [ -n "$final" ]; then CONVERSION="$final"; fi
+          if [ "$CONVERSION" = "true" ] && ! grep -qi '\[conversion\]' .organic-pr/title.txt; then
+            # Recognisable in the pull request list and in git log; the `Organic <week>:` prefix stays for the engine.
+            sed -E -i '1s/^(Organic [0-9]{4}-W[0-9]{2}:)[[:space:]]*/\1 [conversion] /' .organic-pr/title.txt
+          fi
+
           branch="organic/$WEEK"
           git checkout -B "$branch"
           # .organic-pr/ is gitignored, so a plain add leaves it out.
@@ -385,13 +450,10 @@ jobs:
           gh label create organic-monthly --color 1D76DB --description "Weekly organic loop with the monthly AI visibility check" --force > /dev/null
           labels=(--label organic-weekly)
           if [ "$MONTHLY" = "yes" ]; then labels+=(--label organic-monthly); fi
-          # The guard JSON is rewritten after every repair attempt, so it has the final verdict.
-          guard_value() { python3 -c "import json,sys;d=json.load(open('$RUNNER_TEMP/guard.json'));v=d.get(sys.argv[1]);print(str(v).lower() if isinstance(v,bool) else v)" "$1" 2>/dev/null || true; }
-          final=$(guard_value needs_review); if [ -n "$final" ]; then NEEDS_REVIEW="$final"; fi
-          final=$(guard_value conversion_touched); if [ -n "$final" ]; then CONVERSION="$final"; fi
           review_reason=""
           if [ "$CONVERSION" = "true" ]; then
-            gh label create organic-conversion --color D93F0B --description "Organic loop change that touches conversion elements" --force > /dev/null
+            # Visibility only: whether it merges follows conversion.lane.merge_mode (needs_review below).
+            gh label create organic-conversion --color D93F0B --description "Organic loop change aimed at a conversion KPI (see Conversion changes)" --force > /dev/null
             labels+=(--label organic-conversion)
           fi
           if [ "$NEEDS_REVIEW" = "true" ]; then
@@ -430,7 +492,8 @@ jobs:
             exit 0
           fi
 
-          # Conversion changes have a higher variance than SEO edits: the owner merges them.
+          # The guard asks for review when the site's conversion lane is manual or a page lock is hit.
+          # A conversion run on a site with lane merge_mode "auto" merges like any other run.
           if [ "$MODE" = "auto" ] && [ "$NEEDS_REVIEW" = "true" ]; then MODE=manual; fi
           if [ "$MODE" != "auto" ]; then
             out status ready
