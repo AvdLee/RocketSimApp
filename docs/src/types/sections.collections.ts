@@ -73,6 +73,9 @@ export const ctaSectionCollection = defineCollection({
         ]),
         link: z.string(),
         class: z.string().optional(),
+        // What the button is for. The analytics event follows this, never the visible label,
+        // so the label can be reworded freely.
+        kind: z.enum(["download", "trial"]),
       }),
     ),
   }),

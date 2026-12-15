@@ -19,24 +19,24 @@ const callToActions = isTeamPage
   ? [...call_to_actions].reverse()
   : call_to_actions;
 
-// Get page-specific event names
-function getEventName(ctaLabel: string): string {
+// Get page-specific event names. They follow the button's kind (content/sections/call-to-action.md), not its label.
+function getEventName(kind: "download" | "trial"): string {
   if (isTeamPage) {
-    if (ctaLabel.includes("Trial")) {
+    if (kind === "trial") {
       return "plausible-event-name=CTA:+Team+Page+-+Start+Trial";
     }
     // For Download button on team page - keep as is from content
     return "";
   } else if (isPricingPage) {
-    if (ctaLabel.includes("Download")) {
+    if (kind === "download") {
       return "plausible-event-name=CTA:+Pricing+Bottom+-+Download";
-    } else if (ctaLabel.includes("Trial")) {
+    } else if (kind === "trial") {
       return "plausible-event-name=CTA:+Pricing+Bottom+-+Trial";
     }
   } else if (isBlogPage) {
-    if (ctaLabel.includes("Download")) {
+    if (kind === "download") {
       return "plausible-event-name=App+Store+Install plausible-event-surface=blog plausible-event-placement=blog-bottom plausible-event-format=button";
-    } else if (ctaLabel.includes("Trial")) {
+    } else if (kind === "trial") {
       return "plausible-event-name=CTA:+Blog+Bottom+-+Trial";
     }
   }
@@ -68,7 +68,7 @@ function getEventName(ctaLabel: string): string {
                 class="mt-10 flex flex-col sm:flex-row items-stretch gap-3 w-full"
               >
                 {callToActions.map((cta, index) => {
-                  const eventName = getEventName(cta.label);
+                  const eventName = getEventName(cta.kind);
                   return (
                     <a
                       href={
