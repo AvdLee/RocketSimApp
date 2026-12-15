@@ -60,7 +60,19 @@
         "docs/src/pages/index.astro",
         "docs/src/pages/for-teams.astro",
         "docs/src/components/starlight/Footer.astro",
-        "docs/src/components/starlight/PageSidebar.astro"
+        "docs/src/components/starlight/PageSidebar.astro",
+        "docs/src/components/starlight/SiteTitle.astro",
+        "docs/src/components/agents/AgentsHero.astro",
+        "docs/src/components/agents/TraceSequence.astro",
+        "docs/src/pages/blog/[slug].astro",
+        "docs/src/pages/blog/index.astro",
+        "docs/src/pages/features/[featurePageSlug].astro",
+        "docs/src/pages/features/index.astro",
+        "docs/src/pages/features/agentic-development.astro",
+        "docs/src/pages/flows.astro",
+        "docs/src/pages/tutorials/index.astro",
+        "docs/src/pages/tutorials/[slug].astro",
+        "docs/src/lib/homepage.ts"
       ],
       "markers": [
         "apps\\.apple\\.com",
@@ -79,7 +91,11 @@
         "(?:appStoreUrl|teamsTrialUrl|teamsUrl)\\([^)]*\\)",
         "/signup/trial[^\\s\"'`)<>]*",
         "teams\\.rocketsim\\.app[^\\s\"'`)<>]*",
-        "data-(?:sv-form|kit-form|uid)=?[^\\s\"'`>]*"
+        "data-(?:sv-form|kit-form|uid)=?[^\\s\"'`>]*",
+        "plausible-event-[a-z-]+=\\$\\{[^}]+\\}",
+        "(?:placement|campaign)=[\"'{][^\\s>]*",
+        "data-blog-app-store-badge",
+        "(?:event|eventName)\\s*[:=]\\s*[\"'`][^\"'`]*plausible-event[^\"'`]*[\"'`]"
       ]
     }
   },
@@ -122,7 +138,19 @@
       "docs/src/pages/index.astro",
       "docs/src/pages/for-teams.astro",
       "docs/src/components/starlight/Footer.astro",
-      "docs/src/components/starlight/PageSidebar.astro"
+      "docs/src/components/starlight/PageSidebar.astro",
+      "docs/src/components/starlight/SiteTitle.astro",
+      "docs/src/components/agents/AgentsHero.astro",
+      "docs/src/components/agents/TraceSequence.astro",
+      "docs/src/pages/blog/[slug].astro",
+      "docs/src/pages/blog/index.astro",
+      "docs/src/pages/features/[featurePageSlug].astro",
+      "docs/src/pages/features/index.astro",
+      "docs/src/pages/features/agentic-development.astro",
+      "docs/src/pages/flows.astro",
+      "docs/src/pages/tutorials/index.astro",
+      "docs/src/pages/tutorials/[slug].astro",
+      "docs/src/lib/homepage.ts"
     ],
     "protected": [
       "docs/src/content/sections/pricing.md",

@@ -67,3 +67,17 @@ From the 2026-10-28 blog audit and follow-up experiments (merged PRs #1247, #124
 - Title and meta length on legacy posts; internal links between topical siblings.
 - AI discoverability: homepage and agentic-development FAQs should stay **in RocketSim’s favor**, use panel-style questions, link to benchmark and MCP articles.
 - Continue striking-distance work on docs pages that already rank but under-click.
+
+## Conversion levers
+
+Owner data (Plausible, last 28 days): App Store click 7.2% of visitors (down 13%); SwiftLee-family comparison: RocketTrace 21.7%, Video Compressor 15.7%. Guard: any `plausible-event-*` class, `appStoreUrl(...)`, `teamsTrialUrl(...)`, `ct=`/`utm_*`, Kit form markers must stay byte-identical; the agent may reword, move, add or remove surrounding copy, not the instrument.
+
+**app_store_click** (`App Store Install`, split by `placement`/`surface`): carried by `components/home/Hero.astro`, `SplitCta.astro`, `FinalCta.astro` (also on flows, tutorials, agentic-development), `starlight/SiteTitle.astro` and `Footer.astro` (docs), the blog sticky badge in `pages/blog/[slug].astro`, `tutorials/*`, `agents/AgentsHero.astro`. Header "Download" label lives in `config/config.json` (closed). Levers: sharpen the hero/FinalCta button text and `downloadMicrocopy` (`lib/homepage.ts`); add one inline download link near the top of blog posts (reuse the existing `placement` pattern with a new placement value); make the blog sticky badge more visible; shorten heroes so the button sits higher. Data point: check `placement` breakdown first, the header/topbar button is expected to dominate (StockAnalyzer saw 10 of 13 clicks there).
+
+**newsletter** (`Newsletter Form Conversion`, fired in `layouts/Base.astro`, closed): only `components/home/Newsletter.astro` renders the form (homepage bottom); blog posts have none. Levers: retitle/reword the homepage block and move it higher; add a Newsletter block to `pages/blog/[slug].astro` via `KitNewsletterForm` (the Kit embed itself stays untouched). Data point: SwiftLee Weekly signup converts 3.7% on its own site, the form position matters more than copy.
+
+**teams_trial** (`Teams Trial Signup Succeeded/Completed`, fires from the closed `TeamsTrialForm.astro` / `pages/signup/**`): upstream clicks come from `SplitCta.astro`, `extras/TeamCta.astro`, `pages/for-teams.astro`. Levers: clearer trial promise and what happens next in the copy around those buttons; link the trial from the agentic-development page. Off limits: forms, signup pages, price, checkout.
+
+**teams_interest** (`CTA: Homepage Hero - For Teams`): the secondary button in `Hero.astro`. Levers: label and one line of context beside it; keep it secondary to the download button.
+
+**Closed on purpose:** `layouts/partials/CallToAction.astro` and `content/sections/call-to-action.md` (blog-bottom, pricing and features banner): the event name is derived from the button label with `ctaLabel.includes("Download")` / `includes("Trial")`, so a label edit changes or drops the event. Also pricing, compare plans, FAQ, legal, `Base.astro`, `config.json`.

@@ -252,6 +252,8 @@ jobs:
 
           Pick at most 1 to 3 pages or components per run, from `conversion_gap` (enough visitors, rate below the site rate for a KPI) and `conversion_drop` (a significant drop), or a high-traffic page with a weak rate for a KPI that matters. Skip pages under the minimum visitors and anything changed within the page lock (check `organic/EXPERIMENTS.md`). A shared component (header, inline banner, signup form) counts as one page.
 
+          Before choosing levers read `organic/engine/CONVERSION_CRAFT.md` once (about 700 words: diagnosis order, a lever per KPI type, copy rules). It condenses the owner's CRO, copywriting and signup form knowledge, so do not load or search for other marketing guidance. Also read the "Conversion levers" part of `organic/STRATEGY.md` when it exists: it names this site's components and what the owner wants tried.
+
           Levers, one per page per run:
           - CTA wording: say what happens after the click instead of "Learn more".
           - One extra CTA at a logical point (after the section that solves the reader's problem, or at the end of a long article). Never more than one new CTA per page.
@@ -260,6 +262,9 @@ jobs:
           - The header and inline newsletter signup forms: headline, button text, the one-line promise of what subscribers get.
           - Links to the owner's own products (apps, courses, newsletter) where they genuinely help the reader.
           - Offers that already exist on the site (a free trial, a free lesson, the newsletter). Never invent an offer.
+          - Position and prominence: move an existing CTA or banner to where the reader has just had the problem explained, show the primary button earlier on mobile, make a buried CTA look like a button. Shorten a hero or a block that hides the action.
+          - Banner and product choice: swap the product a banner promotes for the one that fits the page's topic, using promos and products that already exist on the site.
+          - A change that clearly does not help the KPI is not worth making: say so under Decisions instead of editing for the sake of it.
 
           Guardrails. The guard enforces the first three and rejects the whole run:
           - Never change tracking: event names, `plausible-event-*` attributes, goal wiring, store link parameters, UTM and referral parameters, ids the analytics rely on. A new CTA copies a working tracked element exactly.
