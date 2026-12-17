@@ -107,9 +107,10 @@ jobs:
             echo "No report changes to commit."
             exit 0
           fi
-          git -c user.name="github-actions[bot]" \
-              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -m "Add organic report"
+          # Set the identity for the whole step: the rebase below also writes commits.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add organic report"
           if [ -n "$(python3 organic/engine/organic_config.py get merge.required_check_workflow)" ]; then
             # Protected default branch: land the report through a pull request and its required check.
             bash organic/engine/organic_land.sh new "organic-report/${GITHUB_RUN_ID}" "Add organic report" \

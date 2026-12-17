@@ -74,6 +74,18 @@ class OrganicReportTests(unittest.TestCase):
         self.assertEqual(urls, ["https://videocompression.app/blog/example/"])
         self.assertIn("https://videocompression.app/blog/example/", lastmods)
 
+    def test_collect_published_urls_from_a_single_sitemap(self):
+        fetched: list[str] = []
+
+        def fetch_text(url: str) -> str:
+            fetched.append(url)
+            return SAMPLE_SITEMAP_0
+
+        urls, lastmods = organic.collect_published_urls(fetch_text, "https://rocketq.app", "/sitemap.xml")
+        self.assertEqual(urls, ["https://videocompression.app/blog/example/"])
+        self.assertIn("https://videocompression.app/blog/example/", lastmods)
+        self.assertEqual(fetched, ["https://rocketq.app/sitemap.xml"])
+
     def test_front_matter_published_parsing(self):
         quoted = '---\npublishedAt: "2026-08-01T12:00:00Z"\n---\n'
         unquoted = "---\npublishedAt: 2026-08-02T12:00:00+00:00\n---\n"
@@ -202,6 +214,82 @@ class OrganicReportTests(unittest.TestCase):
         }
         findings = organic.build_findings(report, organic.DEFAULT_THRESHOLDS)
         self.assertEqual([f["id"] for f in findings if f["id"] == "not_indexed"], ["not_indexed"])
+
+    def _write_articles(self, directory, articles):
+        for slug, front_matter in articles.items():
+            (Path(directory) / f"{slug}.md").write_text(f"---\n{front_matter}\n---\nBody\n", encoding="utf-8")
+
+    def test_drafts_section_flags_overdue_and_close_drafts(self):
+        now = dt.datetime(2026, 12, 14, 5, 30, tzinfo=dt.timezone.utc)
+        with tempfile.TemporaryDirectory() as directory:
+            self._write_articles(
+                directory,
+                {
+                    "live": "published: true\nscheduledFor: 2026-11-16T08:15:00Z\npublishedAt: '2026-11-20T08:00:00.000Z'",
+                    "overdue": "published: false\nscheduledFor: 2026-11-23T08:15:00Z",
+                    "next": "published: false\nscheduledFor: 2026-11-30T08:15:00Z",
+                    "close": "published: false\nscheduledFor: 2026-12-01T08:15:00Z",
+                    "future": "published: false\nscheduledFor: 2026-12-21T08:15:00Z",
+                },
+            )
+            section = organic.build_drafts_section(Path(directory), now, organic.DEFAULT_THRESHOLDS)
+        self.assertEqual(section["status"], "ok")
+        self.assertEqual(section["draft_count"], 4)
+        self.assertEqual([item["slug"] for item in section["overdue"]], ["overdue", "next", "close"])
+        self.assertEqual(
+            section["gap_violations"], [{"slug": "close", "previous": "next", "gap_days": 1.0}]
+        )
+        findings = organic.build_findings({"drafts": section}, organic.DEFAULT_THRESHOLDS)
+        self.assertEqual(
+            sorted(f["id"] for f in findings), ["draft_cadence", "overdue_draft", "overdue_draft", "overdue_draft"]
+        )
+        self.assertTrue(all(f["severity"] == "problem" for f in findings))
+
+    def test_drafts_section_quiet_for_healthy_queue(self):
+        now = dt.datetime(2026, 12, 14, 5, 30, tzinfo=dt.timezone.utc)
+        with tempfile.TemporaryDirectory() as directory:
+            self._write_articles(
+                directory,
+                {
+                    "live": "published: true\nscheduledFor: 2026-12-07T08:15:00Z\npublishedAt: 2026-12-07T08:30:00Z",
+                    "monday": "published: false\nscheduledFor: 2026-12-14T08:15:00Z",
+                    "thursday": "published: false\nscheduledFor: 2026-12-17T12:00:00Z",
+                    "no-front-matter-flag": "title: Not an article",
+                },
+            )
+            section = organic.build_drafts_section(Path(directory), now, organic.DEFAULT_THRESHOLDS)
+        self.assertEqual(section["draft_count"], 2)
+        self.assertEqual(section["overdue"], [])
+        self.assertEqual(section["gap_violations"], [])
+        self.assertEqual(organic.build_findings({"drafts": section}, organic.DEFAULT_THRESHOLDS), [])
+
+    def test_mdx_articles_with_draft_flag_and_date(self):
+        now = dt.datetime(2026, 12, 14, 5, 30, tzinfo=dt.timezone.utc)
+        with tempfile.TemporaryDirectory() as directory:
+            for name, front_matter in {
+                "live.mdx": "title: Live\ndate: 2026-12-01\ndraft: false",
+                "undated-flag.mdx": "title: Live too\ndate: 2026-12-10",
+                "sample.mdx": "title: Sample\ndate: 2026-11-01\ndraft: true",
+                "scheduled.mdx": "title: Later\ndate: 2026-12-20\ndraft: false",
+                "plain.md": "title: Markdown\ndate: 2026-12-12",
+                "ignored.txt": "title: no\ndate: 2026-12-12",
+            }.items():
+                (Path(directory) / name).write_text(f"---\n{front_matter}\n---\nBody\n", encoding="utf-8")
+            section = organic.build_drafts_section(Path(directory), now, organic.DEFAULT_THRESHOLDS)
+            published = organic.load_blog_published_map(Path(directory))
+        # A draft and a future dated article are counted, but they are the owner's decision or publish by themselves.
+        self.assertEqual(section["draft_count"], 2)
+        self.assertEqual(section["overdue"], [])
+        self.assertEqual(section["gap_violations"], [])
+        self.assertEqual(organic.build_findings({"drafts": section}, organic.DEFAULT_THRESHOLDS), [])
+        self.assertEqual(sorted(published), ["live", "plain", "scheduled", "undated-flag"])
+        self.assertNotIn("sample", published)
+
+    def test_drafts_section_unavailable_without_content_dir(self):
+        section = organic.build_drafts_section(
+            Path("/nonexistent-content"), dt.datetime.now(dt.timezone.utc), organic.DEFAULT_THRESHOLDS
+        )
+        self.assertNotEqual(section["status"], "ok")
 
     def test_traffic_drop_positive_and_negative(self):
         report = {

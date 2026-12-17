@@ -79,6 +79,10 @@ DEFAULT_THRESHOLDS: dict[str, Any] = {
     },
     "content_gap": {"min_impressions": 10, "min_position": 30},
     "not_indexed_after_days": 14,
+    # Draft queue: a draft is overdue when its scheduledFor passed more than this many days ago and it is still
+    # unpublished. The publisher validates a minimum gap between articles, counted on the actual publish time.
+    "draft_overdue_after_days": 1,
+    "draft_min_gap_days": 3,
     "traffic_drop": {"min_previous_impressions": 50, "drop_ratio": 0.30},
     "retitle_cooldown_days": 28,
     "index_request": {"after_days": 1, "cooldown_days": 7, "max_attempts": 3, "max_per_run": 10},
@@ -186,18 +190,130 @@ def parse_front_matter_published(content: str) -> dt.datetime | None:
     return None
 
 
+CONTENT_SUFFIXES = (".md", ".mdx")
+
+
+def content_files(content_dir: Path) -> list[Path]:
+    """Articles in `content_dir`: Markdown and MDX (Astro content collections use `.mdx`)."""
+    return sorted(path for path in content_dir.iterdir() if path.is_file() and path.suffix in CONTENT_SUFFIXES)
+
+
+def _is_draft(content: str) -> bool:
+    """`draft: true` in the front matter (Astro style). Such an article is not part of the live site."""
+    if not content.startswith("---"):
+        return False
+    end = content.find("\n---", 3)
+    if end < 0:
+        return False
+    return (_front_matter_scalar(content[3:end], "draft") or "").lower() == "true"
+
+
 def load_blog_published_map(content_dir: Path) -> dict[str, dt.datetime]:
     result: dict[str, dt.datetime] = {}
     if not content_dir.is_dir():
         return result
-    for path in sorted(content_dir.glob("*.md")):
+    for path in content_files(content_dir):
         try:
-            published = parse_front_matter_published(path.read_text(encoding="utf-8"))
+            content = path.read_text(encoding="utf-8")
         except OSError:
             continue
+        if _is_draft(content):
+            continue
+        published = parse_front_matter_published(content)
         if published is not None:
             result[path.stem] = published
     return result
+
+
+def _front_matter_scalar(front_matter: str, key: str) -> str | None:
+    match = re.search(rf"^{re.escape(key)}:\s*(.+?)\s*$", front_matter, re.MULTILINE)
+    if not match:
+        return None
+    raw = match.group(1).strip()
+    if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in "\"'":
+        raw = raw[1:-1]
+    return raw
+
+
+def _parse_utc(raw: str | None) -> dt.datetime | None:
+    if not raw:
+        return None
+    try:
+        parsed = dt.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    return parsed.astimezone(dt.timezone.utc)
+
+
+def build_drafts_section(content_dir: Path, now: dt.datetime, thresholds: dict[str, Any]) -> dict[str, Any]:
+    """Unpublished drafts that are overdue or too close to the previous article.
+
+    Counts a published article at `publishedAt` and a draft at `scheduledFor`, like the site's own cadence
+    validation does, so the report flags a queue the publisher cannot ship before the publisher fails.
+
+    Two front matter models are understood. `published: true|false` with `publishedAt` / `scheduledFor` is a
+    publisher queue: overdue and cadence checks apply. `draft: true|false` with `date` (Astro content collections)
+    has no queue: an article is live when it is not a draft and its date has arrived, a future date publishes by
+    itself on the next daily build and `draft: true` is the owner's decision. Those only count towards
+    `draft_count`, they are never overdue and never a cadence violation.
+    """
+    if not content_dir.is_dir():
+        return unavailable_section("no content directory")
+    entries: list[dict[str, Any]] = []
+    for path in content_files(content_dir):
+        try:
+            content = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if not content.startswith("---"):
+            continue
+        end = content.find("\n---", 3)
+        if end < 0:
+            continue
+        front_matter = content[3:end]
+        flag = (_front_matter_scalar(front_matter, "published") or "").lower()
+        if flag not in ("true", "false"):
+            draft_flag = (_front_matter_scalar(front_matter, "draft") or "").lower()
+            date = _parse_utc(_front_matter_scalar(front_matter, "date"))
+            if date is not None and draft_flag in ("true", "false", ""):
+                entries.append(
+                    {"slug": path.stem, "published": draft_flag != "true" and date <= now, "at": date, "queue": False}
+                )
+            continue
+        published = flag == "true"
+        at = _parse_utc(_front_matter_scalar(front_matter, "publishedAt" if published else "scheduledFor"))
+        if at is None:
+            at = _parse_utc(_front_matter_scalar(front_matter, "scheduledFor")) if published else None
+        if at is None:
+            continue
+        entries.append({"slug": path.stem, "published": published, "at": at, "queue": True})
+    entries.sort(key=lambda item: item["at"])
+    overdue_after = float(thresholds.get("draft_overdue_after_days", 1))
+    min_gap = float(thresholds.get("draft_min_gap_days", 3))
+    drafts = [item for item in entries if not item["published"]]
+    overdue = [
+        {"slug": item["slug"], "scheduled_for": item["at"].isoformat().replace("+00:00", "Z"),
+         "days_overdue": round((now - item["at"]).total_seconds() / 86400, 1)}
+        for item in drafts
+        if item["queue"] and (now - item["at"]).total_seconds() / 86400 > overdue_after
+    ]
+    gap_violations: list[dict[str, Any]] = []
+    queue = [item for item in entries if item["queue"]]
+    for previous, current in zip(queue, queue[1:]):
+        gap = (current["at"] - previous["at"]).total_seconds() / 86400
+        if not current["published"] and gap < min_gap:
+            gap_violations.append(
+                {"slug": current["slug"], "previous": previous["slug"], "gap_days": round(gap, 1)}
+            )
+    return {
+        "status": "ok",
+        "draft_count": len(drafts),
+        "min_gap_days": min_gap,
+        "overdue": overdue,
+        "gap_violations": gap_violations,
+    }
 
 
 def parse_url_locs(xml_text: str) -> list[str]:
@@ -243,6 +359,9 @@ def collect_published_urls(
 ) -> tuple[list[str], dict[str, dt.datetime]]:
     index_url = f"{base_url.rstrip('/')}{sitemap_index}"
     index_xml = fetch_text(index_url)
+    # A site with one sitemap (a `urlset`, not a `sitemapindex`) lists its pages right there.
+    if ET.fromstring(index_xml).tag.split("}")[-1] == "urlset":
+        return sorted(set(parse_url_locs(index_xml))), parse_sitemap_lastmods(index_xml)
     child_sitemaps = parse_url_locs(index_xml)
     page_urls: list[str] = []
     lastmods: dict[str, dt.datetime] = {}
@@ -662,6 +781,36 @@ def build_findings(report: dict[str, Any], thresholds: dict[str, Any]) -> list[d
                     )
                 )
 
+    drafts = report.get("drafts")
+    if isinstance(drafts, dict) and drafts.get("status") == "ok":
+        for item in drafts.get("overdue", []):
+            findings.append(
+                _finding(
+                    "overdue_draft",
+                    "problem",
+                    "Draft is overdue and unpublished",
+                    (
+                        f"{item['slug']} was scheduled for {item['scheduled_for']} ({item['days_overdue']} days ago) "
+                        "and is still unpublished. Check the publisher workflow log and reschedule the draft queue "
+                        "so the next publish passes the cadence validation."
+                    ),
+                    None,
+                )
+            )
+        for item in drafts.get("gap_violations", []):
+            findings.append(
+                _finding(
+                    "draft_cadence",
+                    "problem",
+                    "Draft too close to the previous article",
+                    (
+                        f"{item['slug']} is scheduled {item['gap_days']} days after {item['previous']} "
+                        f"(minimum {drafts.get('min_gap_days')}). The publisher or site validation will fail on it."
+                    ),
+                    None,
+                )
+            )
+
     http = report.get("http")
     if isinstance(http, dict) and http.get("status") == "ok":
         for check in http.get("checks", []):
@@ -704,6 +853,8 @@ def build_findings(report: dict[str, Any], thresholds: dict[str, Any]) -> list[d
         "striking_distance",
         "content_gap",
         "not_indexed",
+        "overdue_draft",
+        "draft_cadence",
         "canonical_mismatch",
         "traffic_drop",
         "conversion_gap",
@@ -2357,11 +2508,16 @@ def build_report(
         "http": unavailable_section("not configured"),
         "plausible": unavailable_section("not configured"),
         "conversion": unavailable_section("not configured"),
+        "drafts": unavailable_section("not configured"),
         "findings": [],
         "headline": {},
     }
 
     published_map = load_blog_published_map(content_dir)
+    try:
+        report["drafts"] = build_drafts_section(content_dir, generated_at, thresholds)
+    except Exception as error:  # noqa: BLE001 - section isolation
+        report["drafts"] = unavailable_section(short_error_message(error))
     published_urls: list[str] = []
     lastmods: dict[str, dt.datetime] = {}
 
