@@ -217,6 +217,8 @@ jobs:
           python3 organic/engine/organic_config.py cli-permissions > .cursor/cli.json
           {
             cat organic/AGENT_PROMPT.md
+            printf '\n## Engine playbook and experiments rules\n\nThese rules ship with the engine and are current on every run. `organic/PLAYBOOK.md` and `organic/EXPERIMENTS.md` in this repository add the site rules and the experiments table; wherever they still repeat older generic text (weekly procedure, decision rules, conversion lane, pull request format), the rules below win.\n\n'
+            python3 organic/engine/organic_config.py render-docs
             printf '\n## Run context\n\n- Today: %s (UTC)\n- ISO week: %s\n- Monthly procedure applies: %s\n- Merge mode: %s\n' \
               "$(date -u +%F)" "$week" "$monthly" "${{ steps.cfg.outputs.mode }}"
             printf '\n## Site checks (must pass)\n\nThe pull request is only merged when these commands pass from `%s`. Dependencies are installed. Run them yourself after your last edit and fix every failure before you finish:\n\n' \

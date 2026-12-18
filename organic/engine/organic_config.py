@@ -297,15 +297,36 @@ def cli_permissions(config: dict[str, Any]) -> dict[str, Any]:
     return {"permissions": {"allow": allow, "deny": deny}}
 
 
+CORE_DOCS = ("PLAYBOOK.core.md", "EXPERIMENTS.core.md")
+
+
+def render_core_docs(config: dict[str, Any], engine_dir: Path | None = None) -> str:
+    """The generic playbook and experiments rules shipped with the engine, filled in from `site.json`.
+
+    The workflow hands this to the agent on every run, so these rules reach every site on the next
+    run instead of depending on each site's own copy of the docs.
+    """
+    engine_dir = engine_dir or Path(__file__).resolve().parent
+    values = {"name": config["name"], "base_url": config["base_url"], "merge_mode": config["merge"]["mode"]}
+    parts = []
+    for name in CORE_DOCS:
+        text = (engine_dir / name).read_text(encoding="utf-8")
+        for key, value in values.items():
+            text = text.replace("{{" + key + "}}", str(value))
+        parts.append(text.rstrip("\n"))
+    return "\n\n".join(parts) + "\n"
+
+
 def main(argv: list[str]) -> int:
     """Helpers for the workflows.
 
     `organic_config.py get <dotted.key>` prints a value (lists one per line).
     `organic_config.py cli-permissions` prints the Cursor CLI permissions JSON.
     `organic_config.py kpis` prints one line per conversion KPI for the agent prompt.
+    `organic_config.py render-docs` prints the engine's playbook and experiments rules for the agent prompt.
     """
-    if len(argv) < 2 or argv[1] not in ("get", "cli-permissions", "kpis"):
-        print("usage: organic_config.py get <dotted.key> | cli-permissions | kpis", file=sys.stderr)
+    if len(argv) < 2 or argv[1] not in ("get", "cli-permissions", "kpis", "render-docs"):
+        print("usage: organic_config.py get <dotted.key> | cli-permissions | kpis | render-docs", file=sys.stderr)
         return 2
     try:
         config = load_site_config(default_config_path())
@@ -314,6 +335,9 @@ def main(argv: list[str]) -> int:
         return 1
     if argv[1] == "cli-permissions":
         print(json.dumps(cli_permissions(config), indent=2))
+        return 0
+    if argv[1] == "render-docs":
+        print(render_core_docs(config), end="")
         return 0
     if argv[1] == "kpis":
         for kpi in conversion_kpis(config["conversion"]):
