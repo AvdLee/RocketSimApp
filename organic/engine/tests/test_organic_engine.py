@@ -875,3 +875,15 @@ class SlackTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CoreDocsTests(unittest.TestCase):
+    def config(self):
+        return config._merge(config.DEFAULT_SITE, {"name": "Acme", "base_url": "https://acme.test", "merge": {"mode": "auto"}})
+
+    def test_render_docs_fills_in_the_site_and_leaves_no_placeholders(self):
+        text = config.render_core_docs(self.config())
+        self.assertIn("## Merge mode: auto", text)
+        self.assertIn("Acme or https://acme.test", text)
+        self.assertIn("# Experiments log rules", text)
+        self.assertNotIn("{{", text)
