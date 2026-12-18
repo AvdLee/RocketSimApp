@@ -95,8 +95,23 @@ DEFAULT_THRESHOLDS: dict[str, Any] = {
         "min_other_impressions": 200,
         "min_other_share": 0.5,
         "min_position_gap": 8.0,
+        # Whole days: non-desktop impressions at least `day_min_ratio` times the median day (and `day_min_extra_impressions`
+        # above it) that rank `day_min_position_gap` worse than the same day's desktop impressions. Headline trends and
+        # experiments are judged without these days.
+        "day_min_ratio": 2.0,
+        "day_min_extra_impressions": 1000,
+        "day_min_position_gap": 6.0,
     },
     "conversion_drop": {"min_previous_visitors": 100, "drop_ratio": 0.3},
+    # Bot spike days: visitors at least `min_ratio` times the median of the days around and `min_extra_visitors` above it, with
+    # a visit duration under `max_duration_ratio` of theirs. Plausible numbers skip these days.
+    "bot_days": {
+        "enabled": True,
+        "min_ratio": 2.5,
+        "min_extra_visitors": 500,
+        "max_duration_ratio": 0.5,
+        "baseline_days": 14,
+    },
 }
 
 
@@ -586,6 +601,138 @@ def filter_burst_queries(
     return cleaned
 
 
+def split_daily_device_rows(rows: list[dict[str, Any]]) -> dict[str, dict[str, list[float]]]:
+    """Search Console rows keyed [date, device] -> {date: {"desktop": [clicks, impressions, position weight], "other": [...]}}.
+
+    "other" is every non-desktop device (mobile and tablet). Position is stored as an impression weight so days add up.
+    """
+    days: dict[str, dict[str, list[float]]] = {}
+    for row in rows:
+        keys = row.get("keys") or []
+        if len(keys) < 2:
+            continue
+        day, device = str(keys[0]), str(keys[1]).upper()
+        entry = days.setdefault(day, {"desktop": [0.0, 0.0, 0.0], "other": [0.0, 0.0, 0.0]})
+        bucket = entry["desktop" if device == "DESKTOP" else "other"]
+        impressions = float(row.get("impressions", 0))
+        bucket[0] += float(row.get("clicks", 0))
+        bucket[1] += impressions
+        bucket[2] += float(row.get("position", 0)) * impressions
+    return days
+
+
+def _median(values: list[float]) -> float:
+    ordered = sorted(values)
+    if not ordered:
+        return 0.0
+    middle = len(ordered) // 2
+    return ordered[middle] if len(ordered) % 2 else (ordered[middle - 1] + ordered[middle]) / 2
+
+
+def detect_burst_days(days: dict[str, dict[str, list[float]]], cfg: dict[str, Any]) -> list[str]:
+    """Days on which non-desktop impressions explode far down the results (SERP scrapers), without more clicks.
+
+    A day is a burst day when its non-desktop impressions are at least `day_min_ratio` times the median non-desktop
+    day of the series and at least `day_min_extra_impressions` above it, and those impressions rank at least
+    `day_min_position_gap` positions worse than the day's desktop impressions. Desktop numbers are left alone.
+    """
+    if not cfg.get("enabled", True) or not days:
+        return []
+    ratio = float(cfg.get("day_min_ratio", 2.0))
+    extra = float(cfg.get("day_min_extra_impressions", 1000))
+    gap = float(cfg.get("day_min_position_gap", 6.0))
+    baseline = _median([entry["other"][1] for entry in days.values() if entry["other"][1] > 0])
+    flagged: list[str] = []
+    for day, entry in sorted(days.items()):
+        other_impressions = entry["other"][1]
+        if other_impressions < ratio * baseline or other_impressions - baseline < extra:
+            continue
+        other_position = entry["other"][2] / other_impressions
+        desktop_impressions = entry["desktop"][1]
+        desktop_position = entry["desktop"][2] / desktop_impressions if desktop_impressions else 0.0
+        if other_position - desktop_position >= gap:
+            flagged.append(day)
+    return flagged
+
+
+def _window_days(start: str, end: str) -> list[str]:
+    first, last = dt.date.fromisoformat(start), dt.date.fromisoformat(end)
+    return [(first + dt.timedelta(days=offset)).isoformat() for offset in range((last - first).days + 1)]
+
+
+def _device_totals(buckets: list[list[float]]) -> dict[str, Any]:
+    clicks = sum(item[0] for item in buckets)
+    impressions = sum(item[1] for item in buckets)
+    weight = sum(item[2] for item in buckets)
+    return {
+        "clicks": int(clicks),
+        "impressions": int(impressions),
+        "ctr": round(clicks / impressions, 6) if impressions else 0.0,
+        "position": round(weight / impressions, 4) if impressions else 0.0,
+    }
+
+
+def _weekday_balanced_per_day(clean_days: list[str], days: dict[str, dict[str, list[float]]]) -> tuple[float, float]:
+    """(impressions, clicks) per day over the given days, weighted 5 weekdays to 2 weekend days.
+
+    Burst days are not spread evenly over the week; without this a window that lost its weekend days would read higher.
+    Falls back to the plain mean when the days contain only weekdays or only weekend days.
+    """
+    groups: dict[bool, list[tuple[float, float]]] = {False: [], True: []}
+    for day in clean_days:
+        entry = days[day]
+        groups[dt.date.fromisoformat(day).weekday() >= 5].append(
+            (entry["desktop"][1] + entry["other"][1], entry["desktop"][0] + entry["other"][0])
+        )
+    if not clean_days:
+        return 0.0, 0.0
+
+    def mean(items: list[tuple[float, float]], index: int) -> float:
+        return sum(item[index] for item in items) / len(items)
+
+    if groups[False] and groups[True]:
+        return tuple(  # type: ignore[return-value]
+            round((5 * mean(groups[False], index) + 2 * mean(groups[True], index)) / 7, 1) for index in (0, 1)
+        )
+    everything = groups[False] + groups[True]
+    return round(mean(everything, 0), 1), round(mean(everything, 1), 1)
+
+
+def build_device_section(
+    days: dict[str, dict[str, list[float]]], windows: dict[str, list[str]], burst_cfg: dict[str, Any]
+) -> dict[str, Any]:
+    """Desktop and non-desktop totals per window, plus the totals over burst-free days (and per such day).
+
+    The burst-free numbers are the ones to judge performance and experiments on: a scraper burst adds impressions
+    far down the results and no clicks, so it moves impressions, CTR and position without any change in demand.
+    """
+    burst_days = detect_burst_days(days, burst_cfg)
+    section: dict[str, Any] = {"status": "ok", "burst_days": []}
+    for name in ("current", "previous"):
+        start, end = windows[name]
+        in_window = [day for day in _window_days(start, end) if day in days]
+        burst_in_window = [day for day in in_window if day in burst_days]
+        clean_days = [day for day in in_window if day not in burst_days]
+        section["burst_days"].extend(burst_in_window)
+        clean = _device_totals([days[day][side] for day in clean_days for side in ("desktop", "other")])
+        count = len(clean_days)
+        per_day = _weekday_balanced_per_day(clean_days, days)
+        section[name] = {
+            "days": len(in_window),
+            "burst_days": burst_in_window,
+            "desktop": _device_totals([days[day]["desktop"] for day in in_window]),
+            "other": _device_totals([days[day]["other"] for day in in_window]),
+            "clean": {
+                **clean,
+                "days": count,
+                "impressions_per_day": per_day[0],
+                "clicks_per_day": per_day[1],
+            },
+        }
+    section["burst_days"] = sorted(section["burst_days"])
+    return section
+
+
 def is_ai_source(source: str) -> bool:
     lowered = source.casefold()
     return any(term in lowered for term in AI_SOURCE_TERMS)
@@ -632,8 +779,36 @@ def _finding(
 def build_findings(report: dict[str, Any], thresholds: dict[str, Any]) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
 
+    if report.get("bot_days"):
+        findings.append(
+            _finding(
+                "bot_days",
+                "info",
+                "Bot spike days left out of the Plausible numbers",
+                (
+                    f"{', '.join(report['bot_days'])}: visitors jumped far above the days around them while the visit "
+                    "duration collapsed (a headless-browser bot, not readers). Visitors, conversion rates and page tables "
+                    "skip these days; do not read the days as a traffic or conversion change."
+                ),
+            )
+        )
+
     gsc = report.get("gsc")
     if isinstance(gsc, dict) and gsc.get("status") == "ok":
+        burst_current = ((gsc.get("devices") or {}).get("current") or {}).get("burst_days") or []
+        if burst_current:
+            findings.append(
+                _finding(
+                    "burst_days",
+                    "info",
+                    "Burst days in the current window",
+                    (
+                        f"{len(burst_current)} day(s) ({', '.join(burst_current)}) had a scraper-like jump in non-desktop "
+                        "impressions far down the results. Read impressions, CTR and position, and every experiment, "
+                        "on the desktop or burst-days-excluded numbers."
+                    ),
+                )
+            )
         ctr_cfg = thresholds["ctr_opportunity"]
         for page in gsc.get("pages", []):
             impressions, position, ctr = clean_metrics(page)
@@ -1078,6 +1253,45 @@ def _conversion_markdown(conversion: Any) -> list[str]:
     return lines
 
 
+def _seo_experiment_markdown(experiments: list[dict[str, Any]]) -> list[str]:
+    table: list[str] = []
+    unread = 0
+    for item in experiments:
+        status = str(item.get("status", ""))
+        path = item.get("path") or item.get("page") or "-"
+        if "page_numbers" not in item:
+            unread += 1
+            continue
+        page = item["page_numbers"]
+        change = item.get("clean_ctr_change_vs_site")
+        table.append(
+            f"| {path} | {item.get('merged_on', '-')} | {status} ({item.get('days_after', '-')} days after) "
+            f"| {page['before']['desktop']['impressions']} / {page['after']['desktop']['impressions']} "
+            f"| {page['before']['clean']['impressions']} / {page['after']['clean']['impressions']} "
+            f"| {page['before']['clean']['ctr'] * 100:.2f}% / {page['after']['clean']['ctr'] * 100:.2f}% "
+            f"| {'-' if change is None else f'{change * 100:+.0f}%'} |"
+        )
+    lines = ["## SEO experiment read-outs", ""]
+    if table:
+        lines.extend(
+            [
+                "Search Console, 28 days before and after the merge. Desktop = desktop only. Clean = all devices with the site's "
+                "burst days left out. Judge an experiment on the clean CTR change relative to the site, not on blended "
+                "impressions or position.",
+                "",
+                "| Page | Merged | Status | Desktop imp before / after | Clean imp before / after | Clean CTR before / after | CTR change vs site |",
+                "| --- | --- | --- | --- | --- | --- | --- |",
+                *table,
+            ]
+        )
+    if unread:
+        if table:
+            lines.append("")
+        lines.append(f"{unread} pending experiment(s) are not read yet: not merged, or fewer than 7 days after the merge.")
+    lines.append("")
+    return lines
+
+
 def render_markdown(report: dict[str, Any]) -> str:
     week = report.get("report_week", "")
     windows = report.get("windows", {})
@@ -1101,6 +1315,13 @@ def render_markdown(report: dict[str, Any]) -> str:
         ("GSC clicks", "gsc_clicks", "gsc_clicks_prev"),
         ("Queries in top 20", "queries_top20", None),
         ("Average position", "avg_position", "avg_position_prev"),
+        ("Desktop impressions", "desktop_impressions", "desktop_impressions_prev"),
+        ("Desktop clicks", "desktop_clicks", "desktop_clicks_prev"),
+        ("Desktop position", "desktop_position", "desktop_position_prev"),
+        ("Impressions per day, burst days excluded", "clean_impressions_per_day", "clean_impressions_per_day_prev"),
+        ("Clicks per day, burst days excluded", "clean_clicks_per_day", "clean_clicks_per_day_prev"),
+        ("Position, burst days excluded", "clean_position", "clean_position_prev"),
+        ("Burst days", "burst_days", "burst_days_prev"),
         ("Google AI impressions (AI Overviews and AI Mode)", "ai_impressions", "ai_impressions_prev"),
         ("Google AI clicks", "ai_clicks", "ai_clicks_prev"),
         ("Plausible visitors (all sources)", "plausible_visitors", "plausible_visitors_prev"),
@@ -1149,6 +1370,30 @@ def render_markdown(report: dict[str, Any]) -> str:
         else:
             prev_text = "-"
         lines.append(f"| {label} | {cur_text} | {prev_text} | {change} |")
+
+    devices = (report.get("gsc") or {}).get("devices") if isinstance(report.get("gsc"), dict) else None
+    if isinstance(devices, dict) and devices.get("burst_days"):
+        in_current = (devices.get("current") or {}).get("burst_days") or []
+        in_previous = (devices.get("previous") or {}).get("burst_days") or []
+        lines.extend(
+            [
+                "",
+                "Burst days (a scraper-like jump in non-desktop impressions far down the results, no extra clicks): "
+                f"current {', '.join(in_current) or 'none'}; previous {', '.join(in_previous) or 'none'}. "
+                "Judge headline trends and experiments on the desktop and burst-days-excluded rows, never on the blended ones.",
+            ]
+        )
+    elif isinstance(devices, dict) and str(devices.get("status", "")).startswith("unavailable"):
+        lines.extend(["", f"Device split {devices['status']}; only blended Search Console numbers are shown."])
+
+    if report.get("bot_days"):
+        lines.extend(
+            [
+                "",
+                f"Bot spike days left out of every Plausible number: {', '.join(report['bot_days'])} "
+                "(visitors far above the days around, visit duration collapsed).",
+            ]
+        )
 
     conversion = report.get("conversion")
     if isinstance(conversion, dict) and conversion.get("status") == "ok":
@@ -1219,6 +1464,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.append("")
 
     gsc = report.get("gsc")
+    if isinstance(gsc, dict) and gsc.get("status") == "ok" and gsc.get("experiments"):
+        lines.extend(_seo_experiment_markdown(gsc["experiments"]))
     if isinstance(gsc, dict) and gsc.get("status") == "ok":
         lines.extend(["## Top pages", "", "| Page | Impressions | Clicks | Position |", "| --- | ---: | ---: | ---: |"])
         for page in gsc.get("pages", [])[:10]:
@@ -1464,14 +1711,114 @@ class GSCClient:
         return data
 
 
+ADDITIVE_PLAUSIBLE_METRICS = {"visitors", "visits", "pageviews", "events"}
+
+
+def split_date_range(date_range: Any, exclude: set[str]) -> list[tuple[str, str]] | None:
+    """[first, last] minus the excluded days as consecutive (first, last) segments; None when nothing is excluded or the range is not a date pair."""
+    if not exclude or not isinstance(date_range, (list, tuple)) or len(date_range) != 2:
+        return None
+    try:
+        first, last = dt.date.fromisoformat(str(date_range[0])[:10]), dt.date.fromisoformat(str(date_range[1])[:10])
+    except ValueError:
+        return None
+    skipped = {day for day in exclude if first.isoformat() <= day <= last.isoformat()}
+    if not skipped:
+        return None
+    segments: list[tuple[str, str]] = []
+    start: dt.date | None = None
+    day = first
+    while day <= last:
+        if day.isoformat() in skipped:
+            if start is not None:
+                segments.append((start.isoformat(), (day - dt.timedelta(days=1)).isoformat()))
+                start = None
+        elif start is None:
+            start = day
+        day += dt.timedelta(days=1)
+    if start is not None:
+        segments.append((start.isoformat(), last.isoformat()))
+    return segments
+
+
+def detect_bot_days(rows: list[tuple[str, float, float]], cfg: dict[str, Any]) -> list[str]:
+    """Days a bot (headless browser farm) inflated: visitors far above the nearby median while the visit duration collapses.
+
+    `rows` are (date, visitors, mean visit duration in seconds). A real traffic spike (a post that goes viral, a newsletter)
+    keeps its visit duration; a bot spike lands on a page for about a second. Bounce rate is not used: it shifts when
+    tracking events change between interactive and non-interactive.
+    """
+    if not cfg.get("enabled", True) or not rows:
+        return []
+    ratio = float(cfg.get("min_ratio", 2.5))
+    extra = float(cfg.get("min_extra_visitors", 500))
+    duration_ratio = float(cfg.get("max_duration_ratio", 0.5))
+    margin = dt.timedelta(days=int(cfg.get("baseline_days", 14)))
+    parsed = [(dt.date.fromisoformat(day), float(visitors), float(duration)) for day, visitors, duration in rows]
+    flagged: list[str] = []
+    for day, visitors, duration in parsed:
+        nearby = [(v, d) for other, v, d in parsed if other != day and abs(other - day) <= margin]
+        if len(nearby) < 5:
+            continue
+        median_visitors = _median([v for v, _d in nearby])
+        median_duration = _median([d for _v, d in nearby])
+        if visitors >= ratio * median_visitors and visitors - median_visitors >= extra and duration <= duration_ratio * median_duration:
+            flagged.append(day.isoformat())
+    return flagged
+
+
+def fetch_bot_days(client: Any, site_id: str, windows: dict[str, list[str]], cfg: dict[str, Any]) -> list[str]:
+    """Bot days inside the report windows (one daily query that also reads the baseline days before them)."""
+    first = dt.date.fromisoformat(windows["previous"][0]) - dt.timedelta(days=int(cfg.get("baseline_days", 14)))
+    payload = client.query(
+        {
+            "site_id": site_id,
+            "metrics": ["visitors", "visit_duration"],
+            "dimensions": ["time:day"],
+            "date_range": [first.isoformat(), windows["current"][1]],
+        }
+    )
+    rows = [
+        (str(item["dimensions"][0])[:10], float(item["metrics"][0] or 0), float(item["metrics"][1] or 0))
+        for item in payload.get("results") or []
+        if item.get("dimensions") and len(item.get("metrics") or []) >= 2
+    ]
+    start, end = windows["previous"][0], windows["current"][1]
+    return [day for day in detect_bot_days(rows, cfg) if start <= day <= end]
+
+
 class PlausibleClient:
     def __init__(self, api_key: str, *, timeout: float = 30.0) -> None:
         if not api_key.strip():
             raise OrganicReportError("PLAUSIBLE_API_KEY is not set")
         self._api_key = api_key
         self._timeout = timeout
+        # Days a bot spike inflated (see detect_bot_days): date-range queries skip them.
+        self.exclude_days: set[str] = set()
 
     def query(self, body: dict[str, Any]) -> dict[str, Any]:
+        segments = split_date_range(body.get("date_range"), self.exclude_days)
+        if segments is None or not set(body.get("metrics") or []) <= ADDITIVE_PLAUSIBLE_METRICS:
+            return self._request(body)
+        if not segments:
+            return {"results": [], "meta": {}}
+        merged: dict[tuple[Any, ...], list[float]] = {}
+        order: list[tuple[Any, ...]] = []
+        for first, last in segments:
+            for row in self._request({**body, "date_range": [first, last]}).get("results") or []:
+                key = tuple(row.get("dimensions") or [])
+                metrics = list(row.get("metrics") or [])
+                if key not in merged:
+                    merged[key] = [0.0] * len(metrics)
+                    order.append(key)
+                for index, value in enumerate(metrics):
+                    merged[key][index] += float(value or 0)
+        results = [{"dimensions": list(key), "metrics": [int(v) if float(v).is_integer() else v for v in merged[key]]} for key in order]
+        if results and not any(str(dimension).startswith("time:") for dimension in body.get("dimensions") or []):
+            results.sort(key=lambda row: row["metrics"][0] if row["metrics"] else 0, reverse=True)
+        return {"results": results, "meta": {"bot_days_excluded": sorted(self.exclude_days)}}
+
+    def _request(self, body: dict[str, Any]) -> dict[str, Any]:
         request = urllib.request.Request(
             PLAUSIBLE_QUERY_URL,
             data=json.dumps(body).encode(),
@@ -2129,6 +2476,13 @@ def build_gsc_section(
     )
     queries = all_queries[:150]
     try:
+        device_rows = client.search_analytics(
+            site, previous[0], current[1], dimensions=["date", "device"], row_limit=25000
+        )
+        devices = build_device_section(split_daily_device_rows(device_rows), windows, burst_cfg)
+    except Exception as error:  # noqa: BLE001 - the device and burst-day split is an extra: never fail the report for it
+        devices = {"status": f"unavailable: {short_error_message(error)}", "burst_days": []}
+    try:
         generative_ai = build_generative_ai_section(client, site=site, windows=windows)
     except Exception:  # noqa: BLE001 - isolated: the AI scope is new and must not break the report
         generative_ai = None
@@ -2143,6 +2497,7 @@ def build_gsc_section(
         "queries": queries,
         "queries_top20_count": queries_top20_count,
         "burst": {"status": burst_status, "pages": burst_pages},
+        "devices": devices,
         "generative_ai": generative_ai,
     }
 
@@ -2371,6 +2726,120 @@ def build_http_section(
     return {"status": "ok", "checks": checks}
 
 
+def _window_numbers(days: dict[str, dict[str, list[float]]], start: str, end: str, burst: set[str]) -> dict[str, Any]:
+    """Desktop (all days) and all-device (burst days left out) totals for one window of a daily device series."""
+    in_window = [day for day in _window_days(start, end) if day in days]
+    clean_days = [day for day in in_window if day not in burst]
+    return {
+        "window": [start, end],
+        "days": len(in_window),
+        "burst_days_excluded": [day for day in in_window if day in burst],
+        "desktop": _device_totals([days[day]["desktop"] for day in in_window]),
+        "clean": _device_totals([days[day][side] for day in clean_days for side in ("desktop", "other")]),
+    }
+
+
+def _ratio(after: float, before: float) -> float | None:
+    return (after / before) if before else None
+
+
+def build_seo_experiments(
+    client: GSCClient,
+    *,
+    site: str,
+    base_url: str,
+    experiments_markdown: str,
+    today: dt.date,
+    merge_lookup: Callable[[dt.date], dt.date | None],
+    burst_cfg: dict[str, Any],
+    window_days: int = WINDOW_DAYS,
+    min_days_after: int = 7,
+) -> list[dict[str, Any]]:
+    """Before and after Search Console numbers for pending SEO experiments, without the scraper burst days.
+
+    Each row's page is read 28 days before and after the day its pull request merged. Two views are given for both windows:
+    desktop only, and all devices with the site's burst days left out. The same windows for the whole site are the
+    control: judge a page on its CTR change relative to the site's, never on blended impressions or position.
+    """
+    last_data_day = today - dt.timedelta(days=GSC_LAG_DAYS)
+    pending: list[tuple[dict[str, Any], str, dt.date]] = []
+    results: list[dict[str, Any]] = []
+    for row in organic_conversion.parse_experiments(experiments_markdown):
+        if not row.get("outcome", "").casefold().startswith("pending") or row.get("lane", "seo").casefold() == "conversion":
+            continue
+        entry: dict[str, Any] = {"date": row.get("date", ""), "page": row.get("page", ""), "change": row.get("change", "")}
+        path = organic_conversion.experiment_page_path(row.get("page", ""))
+        try:
+            run_date = dt.date.fromisoformat(row.get("date", "")[:10])
+        except ValueError:
+            entry["status"] = "invalid_date"
+            results.append(entry)
+            continue
+        if not path or path == "/":
+            entry["status"] = "no_page"
+            entry["note"] = "No single page in the Page column: no page-level comparison."
+            results.append(entry)
+            continue
+        merged = merge_lookup(run_date)
+        if merged is None:
+            entry["status"] = "not_merged"
+            entry["note"] = "Pull request not found on the default branch: nothing is compared."
+            results.append(entry)
+            continue
+        entry["path"] = path
+        entry["merged_on"] = merged.isoformat()
+        days_after = (last_data_day - merged).days
+        if days_after < min_days_after:
+            entry["status"] = "too_early"
+            results.append(entry)
+            continue
+        entry["status"] = "final" if days_after >= window_days else "early"
+        entry["days_after"] = min(days_after, window_days)
+        results.append(entry)
+        pending.append((entry, path, merged))
+    if not pending:
+        return results
+
+    earliest = min(merged for _entry, _path, merged in pending) - dt.timedelta(days=window_days)
+    site_days = split_daily_device_rows(
+        client.search_analytics(site, earliest.isoformat(), last_data_day.isoformat(), dimensions=["date", "device"], row_limit=25000)
+    )
+    burst = set(detect_burst_days(site_days, burst_cfg))
+    base = base_url.rstrip("/")
+    page_cache: dict[tuple[str, dt.date], dict[str, dict[str, list[float]]]] = {}
+    for entry, path, merged in pending:
+        before_start, before_end = merged - dt.timedelta(days=window_days), merged - dt.timedelta(days=1)
+        after_start = merged + dt.timedelta(days=1)
+        after_end = min(merged + dt.timedelta(days=window_days), last_data_day)
+        if (path, merged) not in page_cache:
+            page_cache[(path, merged)] = split_daily_device_rows(
+                client.search_analytics(
+                    site,
+                    before_start.isoformat(),
+                    after_end.isoformat(),
+                    dimensions=["date", "device"],
+                    row_limit=25000,
+                    filters=[{"dimension": "page", "operator": "equals", "expression": f"{base}{path}"}],
+                )
+            )
+        page_days = page_cache[(path, merged)]
+        windows = {"before": (before_start.isoformat(), before_end.isoformat()), "after": (after_start.isoformat(), after_end.isoformat())}
+        entry["page_numbers"] = {name: _window_numbers(page_days, *span, burst) for name, span in windows.items()}
+        entry["site_numbers"] = {name: _window_numbers(site_days, *span, burst) for name, span in windows.items()}
+        page_ctr = _ratio(
+            entry["page_numbers"]["after"]["clean"]["ctr"], entry["page_numbers"]["before"]["clean"]["ctr"]
+        )
+        site_ctr = _ratio(
+            entry["site_numbers"]["after"]["clean"]["ctr"], entry["site_numbers"]["before"]["clean"]["ctr"]
+        )
+        entry["clean_ctr_change_vs_site"] = round(page_ctr / site_ctr - 1, 4) if page_ctr and site_ctr else None
+        entry["clean_impressions"] = [
+            entry["page_numbers"]["before"]["clean"]["impressions"],
+            entry["page_numbers"]["after"]["clean"]["impressions"],
+        ]
+    return results
+
+
 def build_headline(
     report: dict[str, Any],
     conversion_terms: tuple[str, ...] = (),
@@ -2410,6 +2879,13 @@ def build_headline(
         {key: block.get(key) for key in ("id", "label", "primary", "goal_visitors", "goal_visitors_previous", "rate", "rate_previous")}
         for block in ((plausible.get("conversion") or {}).get("kpis") or [] if plausible.get("status") == "ok" else [])
     ]
+    devices = gsc.get("devices") if gsc.get("status") == "ok" and isinstance(gsc.get("devices"), dict) else {}
+    device_current = devices.get("current") or {}
+    device_previous = devices.get("previous") or {}
+
+    def device_value(window: dict[str, Any], group: str, key: str) -> Any:
+        return (window.get(group) or {}).get(key) if window else None
+
     indexed_urls = 0
     published_urls = 0
     if index.get("status") == "ok":
@@ -2429,6 +2905,21 @@ def build_headline(
         "queries_top20": gsc.get("queries_top20_count") if gsc.get("status") == "ok" else None,
         "avg_position": current.get("position"),
         "avg_position_prev": previous.get("position"),
+        "desktop_impressions": device_value(device_current, "desktop", "impressions"),
+        "desktop_impressions_prev": device_value(device_previous, "desktop", "impressions"),
+        "desktop_clicks": device_value(device_current, "desktop", "clicks"),
+        "desktop_clicks_prev": device_value(device_previous, "desktop", "clicks"),
+        "desktop_position": device_value(device_current, "desktop", "position"),
+        "desktop_position_prev": device_value(device_previous, "desktop", "position"),
+        "clean_impressions_per_day": device_value(device_current, "clean", "impressions_per_day"),
+        "clean_impressions_per_day_prev": device_value(device_previous, "clean", "impressions_per_day"),
+        "clean_clicks_per_day": device_value(device_current, "clean", "clicks_per_day"),
+        "clean_clicks_per_day_prev": device_value(device_previous, "clean", "clicks_per_day"),
+        "clean_position": device_value(device_current, "clean", "position"),
+        "clean_position_prev": device_value(device_previous, "clean", "position"),
+        "bot_days": len(report.get("bot_days") or []) if "bot_days" in report else None,
+        "burst_days": len(device_current.get("burst_days") or []) if device_current else None,
+        "burst_days_prev": len(device_previous.get("burst_days") or []) if device_previous else None,
         "plausible_visitors": visitors.get("current"),
         "plausible_visitors_prev": visitors.get("previous"),
         "ai_visitors": ai_visitors if plausible.get("status") == "ok" else None,
@@ -2562,6 +3053,19 @@ def build_report(
             )
         except OrganicReportError as error:
             report["gsc"] = unavailable_section(str(error))
+        if report["gsc"].get("status") == "ok" and experiments_markdown is not None:
+            try:
+                report["gsc"]["experiments"] = build_seo_experiments(
+                    gsc_client,
+                    site=gsc_site,
+                    base_url=base_url,
+                    experiments_markdown=experiments_markdown,
+                    today=today,
+                    merge_lookup=merge_lookup or (lambda _day: None),
+                    burst_cfg=thresholds.get("burst") or DEFAULT_THRESHOLDS["burst"],
+                )
+            except Exception as error:  # noqa: BLE001 - extra: never fail the report for the experiment read-out
+                report["gsc"]["experiments"] = [{"status": f"unavailable: {short_error_message(error)}"}]
         try:
             if not published_urls:
                 published_urls, lastmods = collect_published_urls(
@@ -2627,6 +3131,17 @@ def build_report(
         else:
             report["plausible"] = unavailable_section("PLAUSIBLE_API_KEY is not set")
 
+    bot_days: list[str] = []
+    if plausible_client is not None:
+        bot_cfg = {**DEFAULT_THRESHOLDS["bot_days"], **(thresholds.get("bot_days") or {})}
+        if bot_cfg.get("enabled", True):
+            try:
+                bot_days = fetch_bot_days(plausible_client, plausible_site, windows, bot_cfg)
+            except Exception:  # noqa: BLE001 - the bot-day check is an extra: never fail the report for it
+                bot_days = []
+        if hasattr(plausible_client, "exclude_days"):
+            plausible_client.exclude_days = set(bot_days)
+    report["bot_days"] = bot_days
     if plausible_client is not None:
         try:
             report["plausible"] = build_plausible_section(

@@ -231,6 +231,8 @@ jobs:
 
           - `not_indexed`, above all a URL under "Gave up after repeated requests": more indexing requests do not help, the page does. Check its sitemap entry, canonical, robots and noindex. Add contextual links to it from at least three related pages that Google has indexed (inside the writable paths). If the page is thin or close to an indexed page, strengthen it with an answer-first intro, a section the other page lacks and an FAQ. Deleting or redirecting a live URL is the only step that goes to Needs you.
           - `canonical_mismatch`, `http_error`: fix the cause in this run.
+          - `bot_days`: an observation. A bot visited in bulk on those days and the Plausible numbers already skip them. Do not read them as a traffic or conversion change and do not change a page because of them.
+          - `burst_days`: an observation. Scraper-like days (non-desktop impressions far down the results, no extra clicks) are in the current window. Never judge a change, a finding or an experiment on blended impressions, CTR or position: use the desktop rows, the burst-days-excluded rows and the `## SEO experiment read-outs` table in the report.
           - `traffic_drop`: an observation. Look at whether the position moved or only demand did. Demand alone needs no change; write one line in the decisions saying which it was.
           - `conversion_gap`, `conversion_drop`: input for the conversion lane below when it is enabled, otherwise observations.
           FINDINGS

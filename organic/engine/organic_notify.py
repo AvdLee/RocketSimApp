@@ -250,6 +250,20 @@ def _numbers_groups(headline: dict[str, Any]) -> list[tuple[str, list[NumbersRow
     search: list[NumbersRow | None] = [
         _metric_row(headline, "Impressions", "gsc_impressions", "gsc_impressions_prev"),
         _metric_row(headline, "Clicks", "gsc_clicks", "gsc_clicks_prev"),
+        _metric_row(
+            headline,
+            "Impressions per day, burst days excluded",
+            "clean_impressions_per_day",
+            "clean_impressions_per_day_prev",
+            optional=True,
+        ),
+        _metric_row(
+            headline,
+            "Clicks per day, burst days excluded",
+            "clean_clicks_per_day",
+            "clean_clicks_per_day_prev",
+            optional=True,
+        ),
         _metric_row(headline, "Visitors from organic search", "organic_visitors", "organic_visitors_prev", optional=True),
         _metric_row(
             headline,
