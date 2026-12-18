@@ -4,6 +4,8 @@ One row per change that is meant to move a metric. Add a row in the same run as 
 
 `Lane` is `seo` or `conversion`. For a `conversion` row the baseline is the page's primary-goal visitors, page visitors and rate (for example `12 of 340, 3.5%`), and the page is locked for 28 days. A new row with Lane `conversion` marks the run as a conversion run, which the guard sends to the owner for review.
 
+SEO baselines and outcomes use the report's desktop or burst-days-excluded numbers, never the blended all-device ones: scraper bursts (non-desktop impressions far down the results, no clicks) make blended impressions, CTR and position move without any change in demand. The report's `## SEO experiment read-outs` table has both views and the page's CTR change relative to the site.
+
 Outcome values: `pending`, `kept`, `reverted`, `inconclusive` (fewer than 50 impressions on the page in the window).
 
 | Date | Page | Lane | Change | Hypothesis | Baseline (28 days) | Check on | Outcome |

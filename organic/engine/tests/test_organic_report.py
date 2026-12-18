@@ -515,6 +515,274 @@ class BurstFilterTests(unittest.TestCase):
         self.assertIsNone(section["generative_ai"])
 
 
+class BurstDayTests(unittest.TestCase):
+    CFG = organic.DEFAULT_THRESHOLDS["burst"]
+
+    @staticmethod
+    def _rows(spec):
+        """spec: {date: (desktop_impressions, desktop_clicks, desktop_pos, other_impressions, other_clicks, other_pos)}"""
+        rows = []
+        for day, (d_imp, d_clk, d_pos, o_imp, o_clk, o_pos) in spec.items():
+            rows.append({"keys": [day, "DESKTOP"], "impressions": d_imp, "clicks": d_clk, "position": d_pos})
+            rows.append({"keys": [day, "MOBILE"], "impressions": o_imp, "clicks": o_clk, "position": o_pos})
+        return rows
+
+    def _series(self, burst_days=()):
+        start = dt.date(2026, 11, 2)
+        spec = {}
+        for offset in range(40):
+            day = (start + dt.timedelta(days=offset)).isoformat()
+            spec[day] = (8000, 200, 8.0, 1500, 20, 9.0)
+            if day in burst_days:
+                spec[day] = (8000, 200, 8.0, 15000, 20, 36.0)
+        return spec
+
+    def test_flags_only_the_scraper_days(self):
+        days = organic.split_daily_device_rows(self._rows(self._series({"2026-11-20", "2026-11-21"})))
+        self.assertEqual(organic.detect_burst_days(days, self.CFG), ["2026-11-20", "2026-11-21"])
+
+    def test_more_mobile_impressions_that_rank_well_are_not_a_burst(self):
+        spec = self._series()
+        spec["2026-11-20"] = (8000, 200, 8.0, 5000, 90, 8.5)  # real mobile demand: ranks like desktop
+        days = organic.split_daily_device_rows(self._rows(spec))
+        self.assertEqual(organic.detect_burst_days(days, self.CFG), [])
+
+    def test_disabled_flags_nothing(self):
+        days = organic.split_daily_device_rows(self._rows(self._series({"2026-11-20"})))
+        self.assertEqual(organic.detect_burst_days(days, {**self.CFG, "enabled": False}), [])
+
+    def test_device_section_leaves_burst_days_out_of_the_clean_numbers(self):
+        days = organic.split_daily_device_rows(self._rows(self._series({"2026-12-01", "2026-12-02"})))
+        windows = {"current": ["2026-11-20", "2026-12-10"], "previous": ["2026-11-02", "2026-11-19"]}
+        section = organic.build_device_section(days, windows, self.CFG)
+        current = section["current"]
+        self.assertEqual(section["burst_days"], ["2026-12-01", "2026-12-02"])
+        self.assertEqual(current["burst_days"], ["2026-12-01", "2026-12-02"])
+        self.assertEqual(current["days"], 21)
+        # 19 clean days of 9500 impressions each, no matter what the burst days did
+        self.assertEqual(current["clean"]["impressions"], 19 * 9500)
+        self.assertEqual(current["clean"]["position"], round((8.0 * 8000 + 9.0 * 1500) / 9500, 4))
+        self.assertGreater(current["other"]["impressions"], 2 * 15000)
+        self.assertEqual(current["desktop"]["impressions"], 21 * 8000)
+        self.assertEqual(section["previous"]["burst_days"], [])
+
+    def test_per_day_average_is_weighted_by_weekday_mix(self):
+        # 2026-11-02 is a Monday. Weekend days carry half the impressions; dropping them must not lift the average.
+        spec = {}
+        for offset in range(14):
+            day = dt.date(2026, 11, 2) + dt.timedelta(days=offset)
+            impressions = 500 if day.weekday() >= 5 else 1000
+            spec[day.isoformat()] = (impressions, 10, 8.0, 0, 0, 0.0)
+        days = organic.split_daily_device_rows(self._rows(spec))
+        full = organic._weekday_balanced_per_day(sorted(days), days)
+        only_weekdays_missing_weekend = organic._weekday_balanced_per_day(
+            [day for day in sorted(days) if dt.date.fromisoformat(day).weekday() != 6], days
+        )
+        self.assertEqual(full[0], round((5 * 1000 + 2 * 500) / 7, 1))
+        # One weekend day left out still averages like a normal week
+        self.assertEqual(only_weekdays_missing_weekend[0], full[0])
+
+    def test_headline_and_markdown_carry_desktop_and_clean_rows(self):
+        days = organic.split_daily_device_rows(self._rows(self._series({"2026-12-01"})))
+        windows = {"current": ["2026-11-20", "2026-12-10"], "previous": ["2026-11-02", "2026-11-19"]}
+        report = {
+            "report_week": "2026-W51",
+            "windows": windows,
+            "gsc": {
+                "status": "ok",
+                "summary": {"current": {"impressions": 1, "clicks": 1, "position": 2.0}, "previous": {"impressions": 1, "clicks": 1, "position": 2.0}},
+                "devices": organic.build_device_section(days, windows, self.CFG),
+                "pages": [],
+                "queries": [],
+            },
+        }
+        headline = organic.build_headline(report)
+        self.assertEqual(headline["burst_days"], 1)
+        self.assertEqual(headline["burst_days_prev"], 0)
+        self.assertEqual(headline["desktop_impressions"], 21 * 8000)
+        self.assertEqual(headline["clean_impressions_per_day"], 9500.0)
+        report["headline"] = headline
+        markdown = organic.render_markdown(report)
+        self.assertIn("Impressions per day, burst days excluded", markdown)
+        self.assertIn("Burst days (a scraper-like jump", markdown)
+        self.assertIn("2026-12-01", markdown)
+
+    def test_gsc_section_adds_devices_and_survives_a_failing_device_query(self):
+        class Client:
+            def __init__(self, fail):
+                self.fail = fail
+
+            def search_analytics(self, site, start, end, dimensions=None, row_limit=1000, filters=None, scope=None):
+                if dimensions == ["date", "device"]:
+                    if self.fail:
+                        raise organic.OrganicReportError("boom")
+                    return BurstDayTests._rows({"2026-12-10": (100, 5, 8.0, 50, 1, 9.0)})
+                return []
+
+        windows = organic.compute_windows(dt.date(2026, 12, 14))
+        ok = organic.build_gsc_section(Client(False), site="sc", windows=windows)
+        self.assertEqual(ok["devices"]["status"], "ok")
+        self.assertEqual(ok["devices"]["current"]["desktop"]["impressions"], 100)
+        failed = organic.build_gsc_section(Client(True), site="sc", windows=windows)
+        self.assertEqual(failed["status"], "ok")
+        self.assertTrue(failed["devices"]["status"].startswith("unavailable"))
+
+
+class SeoExperimentReadoutTests(unittest.TestCase):
+    EXPERIMENTS = (
+        "| Date | Page | Lane | Change | Hypothesis | Baseline (28 days) | Check on | Outcome |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        "| 2026-11-10 | `/swift/post/` | seo | retitle | ctr | 100 imp | 2026-12-08 | pending |\n"
+        "| 2026-11-10 | `/swift/conv/` | conversion | cta | rate | store: 3% | 2026-12-08 | pending |\n"
+        "| 2026-11-10 | `/swift/old/` | seo | retitle | ctr | 100 imp | 2026-12-08 | kept |\n"
+    )
+
+    def _client(self, burst_day):
+        spec_site, spec_page = {}, {}
+        start = dt.date(2026, 10, 1)
+        for offset in range(80):
+            day = (start + dt.timedelta(days=offset)).isoformat()
+            spec_site[day] = (8000, 200, 8.0, 1500, 20, 9.0)
+            after = day > "2026-11-10"
+            spec_page[day] = (400, 12 if after else 8, 7.0, 100, 1, 9.0)
+        spec_site[burst_day] = (8000, 200, 8.0, 40000, 20, 36.0)
+        spec_page[burst_day] = (400, 12, 7.0, 4000, 0, 38.0)
+        rows = BurstDayTests._rows
+
+        class Client:
+            calls = []
+
+            def search_analytics(self, site, start, end, dimensions=None, row_limit=1000, filters=None, scope=None):
+                self.calls.append(filters)
+                spec = spec_page if filters else spec_site
+                chosen = {day: values for day, values in spec.items() if start <= day <= end}
+                return rows(chosen)
+
+        return Client()
+
+    def test_reads_pending_seo_rows_without_burst_days(self):
+        client = self._client("2026-11-20")
+        results = organic.build_seo_experiments(
+            client,
+            site="sc",
+            base_url="https://example.com",
+            experiments_markdown=self.EXPERIMENTS,
+            today=dt.date(2026, 12, 14),
+            merge_lookup=lambda _day: dt.date(2026, 11, 10),
+            burst_cfg=organic.DEFAULT_THRESHOLDS["burst"],
+        )
+        self.assertEqual([item["path"] for item in results], ["/swift/post/"])
+        item = results[0]
+        self.assertEqual(item["status"], "final")
+        self.assertEqual(item["page_numbers"]["after"]["burst_days_excluded"], ["2026-11-20"])
+        # The burst day's 4,000 far-down mobile impressions are not in the clean numbers
+        self.assertEqual(item["page_numbers"]["after"]["clean"]["impressions"], 27 * 500)
+        self.assertEqual(item["page_numbers"]["after"]["desktop"]["impressions"], 28 * 400)
+        self.assertEqual(client.calls[-1][0]["expression"], "https://example.com/swift/post/")
+        # Page clicks per 500 impressions rose from 9 to 13 (+44%), the site did not move
+        self.assertAlmostEqual(item["clean_ctr_change_vs_site"], 13 / 9 - 1, places=3)
+
+    def test_not_merged_and_too_early_are_not_compared(self):
+        client = self._client("2026-11-20")
+        unmerged = organic.build_seo_experiments(
+            client, site="sc", base_url="https://example.com", experiments_markdown=self.EXPERIMENTS,
+            today=dt.date(2026, 12, 14), merge_lookup=lambda _day: None, burst_cfg=organic.DEFAULT_THRESHOLDS["burst"],
+        )
+        self.assertEqual(unmerged[0]["status"], "not_merged")
+        early = organic.build_seo_experiments(
+            client, site="sc", base_url="https://example.com", experiments_markdown=self.EXPERIMENTS,
+            today=dt.date(2026, 12, 14), merge_lookup=lambda _day: dt.date(2026, 12, 11), burst_cfg=organic.DEFAULT_THRESHOLDS["burst"],
+        )
+        self.assertEqual(early[0]["status"], "too_early")
+        self.assertNotIn("page_numbers", early[0])
+
+
+class BotDayTests(unittest.TestCase):
+    CFG = organic.DEFAULT_THRESHOLDS["bot_days"]
+
+    @staticmethod
+    def _rows(overrides=None):
+        rows = []
+        for offset in range(40):
+            day = (dt.date(2026, 11, 20) + dt.timedelta(days=offset)).isoformat()
+            rows.append((day, 1000.0, 100.0))
+        overrides = overrides or {}
+        return [(day, *overrides.get(day, (visitors, duration))) for day, visitors, duration in rows]
+
+    def test_flags_a_spike_whose_visit_duration_collapses(self):
+        rows = self._rows({"2026-12-12": (3200.0, 15.0)})
+        self.assertEqual(organic.detect_bot_days(rows, self.CFG), ["2026-12-12"])
+
+    def test_a_real_traffic_spike_keeps_its_visit_duration(self):
+        rows = self._rows({"2026-12-12": (3200.0, 95.0)})  # viral post: lots of readers
+        self.assertEqual(organic.detect_bot_days(rows, self.CFG), [])
+
+    def test_a_small_bump_is_not_a_bot_day(self):
+        rows = self._rows({"2026-12-12": (1400.0, 20.0)})
+        self.assertEqual(organic.detect_bot_days(rows, self.CFG), [])
+
+    def test_small_sites_never_trip_the_extra_visitors_floor(self):
+        rows = [(day, 20.0, 100.0) for day, _v, _d in self._rows()]
+        rows[10] = (rows[10][0], 90.0, 5.0)
+        self.assertEqual(organic.detect_bot_days(rows, self.CFG), [])
+
+    def test_disabled_flags_nothing(self):
+        rows = self._rows({"2026-12-12": (3200.0, 15.0)})
+        self.assertEqual(organic.detect_bot_days(rows, {**self.CFG, "enabled": False}), [])
+
+    def test_split_date_range_skips_the_excluded_days(self):
+        self.assertEqual(
+            organic.split_date_range(["2026-11-14", "2026-12-11"], {"2026-11-26", "2026-11-27", "2026-12-11", "2027-01-01"}),
+            [("2026-11-14", "2026-11-25"), ("2026-11-28", "2026-12-10")],
+        )
+        self.assertIsNone(organic.split_date_range(["2026-11-14", "2026-12-11"], {"2026-12-12"}))
+        self.assertIsNone(organic.split_date_range("30d", {"2026-12-12"}))
+        self.assertEqual(organic.split_date_range(["2026-12-12", "2026-12-12"], {"2026-12-12"}), [])
+
+    def test_client_sums_the_segments_around_a_bot_day_and_leaves_other_queries_alone(self):
+        calls = []
+
+        class Client(organic.PlausibleClient):
+            def _request(self, body):
+                calls.append(body)
+                first, last = body["date_range"]
+                days = (dt.date.fromisoformat(last) - dt.date.fromisoformat(first)).days + 1
+                # homepage and one article, 10 and 5 visitors per day
+                return {"results": [{"dimensions": ["/"], "metrics": [10 * days]}, {"dimensions": ["/a/"], "metrics": [5 * days]}]}
+
+        client = Client("key")
+        client.exclude_days = {"2026-12-12"}
+        body = {"site_id": "x", "metrics": ["visitors"], "dimensions": ["event:page"], "date_range": ["2026-12-10", "2026-12-14"]}
+        merged = client.query(body)
+        self.assertEqual([call["date_range"] for call in calls], [["2026-12-10", "2026-12-11"], ["2026-12-13", "2026-12-14"]])
+        self.assertEqual(merged["results"], [{"dimensions": ["/"], "metrics": [40]}, {"dimensions": ["/a/"], "metrics": [20]}])
+        calls.clear()
+        client.query({**body, "metrics": ["bounce_rate"]})  # not additive: untouched
+        client.query({**body, "date_range": ["2026-11-01", "2026-11-05"]})  # no excluded day inside
+        self.assertEqual(len(calls), 2)
+
+    def test_fetch_bot_days_reads_the_daily_series_and_keeps_days_inside_the_windows(self):
+        class Plausible:
+            exclude_days = set()
+            seen = []
+
+            def query(self, body):
+                if body.get("dimensions") == ["time:day"]:
+                    return {
+                        "results": [
+                            {"dimensions": [day], "metrics": [visitors, duration]}
+                            for day, visitors, duration in BotDayTests._rows({"2026-12-05": (3200.0, 15.0)})
+                        ]
+                    }
+                Plausible.seen.append((sorted(self.exclude_days), body.get("date_range")))
+                return {"results": []}
+
+        client = Plausible()
+        windows = {"current": ["2026-11-24", "2026-12-21"], "previous": ["2026-10-27", "2026-11-23"]}
+        found = organic.fetch_bot_days(client, "x", windows, self.CFG)
+        self.assertEqual(found, ["2026-12-05"])
+
+
 class IndexingSectionTests(unittest.TestCase):
     SETTINGS = {"after_days": 1, "cooldown_days": 7, "max_attempts": 3, "max_per_run": 10}
 

@@ -13,7 +13,7 @@ The `agent` job in `.github/workflows/organic-loop.yml` runs this procedure thro
 
 1. Read `reports/latest.md` and `reports/latest.json`, then `BACKLOG.md` and `EXPERIMENTS.md`.
 2. (Workflow) The run is skipped while an organic pull request is still open.
-3. Close out experiments whose check date has passed: fill in the outcome from the report (impressions, position, CTR for that page before and after). Mark each `kept`, `reverted` or `inconclusive`. With fewer than 50 impressions on the page, the outcome is always `inconclusive`.
+3. Close out experiments whose check date has passed: fill in the outcome from the report's `## SEO experiment read-outs` table (28 days before and after the merge). Judge on the **clean** numbers only (all devices with the site's burst days left out) or the desktop numbers, and on the CTR change relative to the site, never on blended impressions, CTR or position: scraper bursts on non-desktop devices add impressions far down the results and no clicks, so a blended before/after can show a win or a loss that is not real. Mark each `kept`, `reverted` or `inconclusive`. With fewer than 50 clean impressions on the page in either window, the outcome is always `inconclusive`. Record the clean numbers (not the blended ones) in the Outcome notes.
 4. Work through the report findings in order: `problem`, `attention`, `info`. Apply the safe-list changes below that the findings justify. Do at most 3 content changes per run so effects stay attributable.
 5. Update `BACKLOG.md`: tick finished items, add new findings, keep it ordered by expected impact. Items only the owner can do get `Owner:`.
 6. Log every change in `EXPERIMENTS.md` (date, URL, change, hypothesis, baseline numbers, check date at least 28 days out).
