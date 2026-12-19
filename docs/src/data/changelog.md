@@ -1,9 +1,16 @@
 # 17.0.1
 
+**Improved:**
+
+- Screenshots: iPhone Duo screenshots with a device frame and "Optimized for App Store Connect" now export at the exact size App Store Connect asks for: 1398 × 2034 for the outer display and 2853 × 2007 for the inner display. Thanks to T. Sanders for the report.
+- Onboarding: the Welcome page now leads with a single "Get started" button. The optional email field stays below it, and "Continue without email" appears as soon as you type an address, so it is always clear what each button does.
+
 **Fixed:**
 
 - Browser preview: clicks no longer stop working while the simulator image keeps updating. If a click is not delivered, RocketSim now recovers the input by itself, and the diagnostics report shows the state of your browser previews.
 - Deeplinks: "Run from Clipboard" and the other menu bar actions now open in the Simulator window that is in front, even when Xcode or another app is active, and pick the right device when two simulators share a name but run different iOS versions. Thanks to A. Zilbershtein for reporting this.
+  **Improved:**
+- CLI: `rocketsim duo pose` now supports `tabletop` and `tent` for iPhone Duo, and `--angle` (0-180) with an optional `--orientation` sets any fold angle, so agents and CI scripts can check every Duo pose without Device Hub.
 
 # 17.0.0 (346)
 
