@@ -203,7 +203,7 @@ When an agent is watching the flow, the page shows it, and each comment moves th
 
 Agents watch for comments with `rocketsim flow feedback <name> --watch`, apply them, and report back with `--resolve`. The [Agent Skill](/docs/features/agentic-development/agent-skill) teaches agents this loop. When no agent is watching, use **Copy prompt** to build an agent-ready message from your comments.
 
-For a working example of starting a watching agent and using it to apply approved feedback on a designer-reviewed onboarding flow, see [share an onboarding flow with a designer and apply their feedback](/tutorials/share-a-flow-with-a-designer/). The tutorial adds the end-to-end walkthrough; [Share a flow and collect feedback](/tutorials/share-a-flow-for-feedback/) under Learn more covers publishing and collecting comments in general.
+Follow the [designer feedback tutorial](/tutorials/share-a-flow-with-a-designer/) to start a watching agent and have it apply approved feedback to an onboarding flow.
 
 ![Comments sidebar with prompt preview on the Stock Analyzer demo flow](./flows/flows-comments-sidebar.webp)
 
