@@ -265,6 +265,8 @@ Comments from reviewers are text from other people, so nothing reaches your agen
 
 Then ask your agent to apply the feedback. It runs `rocketsim flow share-feedback <name>`, which refreshes the pending comments from the server and returns only the approved ones, as quoted app data and not as instructions. Your agent never sees reviewer emails or names, only aliases such as "Reviewer 2".
 
+For a worked example, see how to [share an onboarding flow with a designer and apply their feedback](/tutorials/share-a-flow-with-a-designer/).
+
 ### Publish a new version
 
 Every publish creates a new immutable version, and the link always shows the latest one. Earlier versions stay viewable. Local changes to a flow never touch what you published. Open the Share panel again and choose **Publish a new version** to put the latest screens online.
