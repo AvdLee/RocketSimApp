@@ -260,6 +260,14 @@ test("Teams docs live under /docs/teams with redirects from the old URLs", () =>
   assert.match(redirect, /\/docs\/teams\/managing-your-team-subscription/);
 });
 
+test("docs footer links directly to the Teams page", () => {
+  const docs = readDist("docs/index.html");
+  const footer = docs.match(/<div class="footer-links">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(footer, "expected the docs footer links");
+  assert.match(footer, /href="\/for-teams\/"/);
+  assert.doesNotMatch(footer, /href="\/for-teams"/);
+});
+
 test("camera doc emits FAQPage structured data", () => {
   const html = readDist(
     "docs/features/capturing/simulator-camera-support/index.html",
