@@ -524,6 +524,11 @@ def _ready_line(reason: str | None) -> str:
     return f"{line}: {reason}." if reason and reason != "unknown" else f"{line}."
 
 
+def _merged_note(reason: str | None) -> str:
+    """Optional warning on a merged run (the workflow passes `unknown` when there is none)."""
+    return f" Note: {reason}." if reason and reason != "unknown" else ""
+
+
 def build_summary_email(
     *,
     site_name: str,
@@ -555,7 +560,8 @@ def build_summary_email(
         subject_detail += f", {count} conversion change{'s' if count != 1 else ''}"
     subject = f"{prefix} {site_name} organic {period}: {subject_detail}"
     status_line = {
-        "merged": "The guard and the checks passed, so the pull request was merged and the site is deploying.",
+        "merged": "The guard and the checks passed, so the pull request was merged and the site is deploying."
+        + _merged_note(reason),
         "ready": _ready_line(reason),
         "blocked": f"The pull request was not merged automatically: {reason or 'see the run'}.",
         "quiet": "No page needed a change this week, so there is no pull request.",
@@ -649,7 +655,7 @@ def build_slack_summary(
     period = report_week or "unknown"
     emoji = SLACK_STATUS_EMOJI[status]
     status_line = {
-        "merged": "Checks passed, the pull request was merged and the site is deploying.",
+        "merged": "Checks passed, the pull request was merged and the site is deploying." + _merged_note(reason),
         "ready": _ready_line(reason),
         "blocked": f"Not merged: {reason or 'see the run'}.",
         "quiet": "No page needed a change this week.",
