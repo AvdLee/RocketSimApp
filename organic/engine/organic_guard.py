@@ -367,23 +367,28 @@ def validate_conversion_changes(body: str, kpi_ids: list[str]) -> list[str]:
     return problems
 
 
-def conversion_touched(root: Path, files: dict[str, str], lane: dict[str, Any]) -> bool:
-    if declared_conversion(root, files):
-        return True
+def conversion_files(root: Path, files: dict[str, str], lane: dict[str, Any]) -> list[str]:
+    """Changed files that belong to the conversion lane: they match `paths` or add a line matching `markers`."""
     markers = [re.compile(pattern) for pattern in lane["markers"]]
+    found: list[str] = []
     for path, status in sorted(files.items()):
         if path.startswith(f"{organic_config.ORGANIC_DIR}/"):
             continue
         if matches_any(path, lane["paths"]):
-            return True
+            found.append(path)
+            continue
         if markers and status != "D":
             try:
                 lines = added_lines(root, path, status)
             except UnicodeDecodeError:
                 continue
             if any(marker.search(line) for line in lines for marker in markers):
-                return True
-    return False
+                found.append(path)
+    return found
+
+
+def conversion_touched(root: Path, files: dict[str, str], lane: dict[str, Any]) -> bool:
+    return declared_conversion(root, files) or bool(conversion_files(root, files, lane))
 
 
 def locked_files(root: Path, files: dict[str, str], days: int) -> list[str]:
@@ -444,7 +449,13 @@ def evaluate(root: Path, site: dict[str, Any]) -> dict[str, Any]:
     problems.extend(protected_tracking(root, files, lane["protected_tracking"]))
     problems.extend(validate_pr_files(root))
     touched = conversion_touched(root, files, lane)
-    locked = locked_files(root, files, int(lane["page_lock_days"])) if touched else []
+    locked: list[str] = []
+    if touched:
+        # The page lock protects the pages a conversion change touches. SEO edits in the same pull
+        # request (titles, llms.txt, articles) must not lock it. A conversion run that only declares
+        # itself in EXPERIMENTS.md, without a detectable conversion file, keeps the whole-diff lock.
+        lockable = {path: files[path] for path in conversion_files(root, files, lane)} or files
+        locked = locked_files(root, lockable, int(lane["page_lock_days"]))
     review_reasons: list[str] = []
     kpi_ids = [kpi["id"] for kpi in organic_config.conversion_kpis(conversion)]
     if lane["enabled"] and touched:
