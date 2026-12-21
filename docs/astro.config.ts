@@ -13,6 +13,7 @@ import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import type { Plugin, Transformer } from "unified";
 import type { Element, Root } from "hast";
 import { llmsTxtPostProcess } from "./src/integrations/llms-txt-post-process";
+import rehypePageLinks from "./src/lib/rehypePageLinks";
 
 import config from "./src/config/config.json";
 
@@ -130,6 +131,7 @@ export default defineConfig({
   },
   markdown: {
     rehypePlugins: [
+      rehypePageLinks,
       scopeToBlog(rehypeSlug),
       scopeToBlog(rehypeAutolinkHeadings, {
         behavior: "prepend",
@@ -260,11 +262,11 @@ export default defineConfig({
         },
         {
           label: "Simulator Camera",
-          link: "/docs/features/capturing/simulator-camera-support",
+          link: "/docs/features/capturing/simulator-camera-support/",
         },
         {
           label: "Status Bar",
-          link: "/docs/features/capturing/statusbar-appearance",
+          link: "/docs/features/capturing/statusbar-appearance/",
         },
         {
           label: "Physical Devices",
@@ -273,7 +275,7 @@ export default defineConfig({
         },
         {
           label: "Device Hub",
-          link: "/docs/features/capturing/device-hub-support",
+          link: "/docs/features/capturing/device-hub-support/",
         },
         {
           label: "Design Comparison",
@@ -307,7 +309,7 @@ export default defineConfig({
         },
         {
           label: "User Defaults Editor",
-          link: "/docs/features/user-defaults-editor",
+          link: "/docs/features/user-defaults-editor/",
         },
         {
           label: "RocketSim for Teams",

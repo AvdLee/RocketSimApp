@@ -23,7 +23,7 @@ const posterPath =
     : undefined;
 
 const blogPath = blogSlug
-  ? `/blog/${blogSlug}${blogFragment ? `/#${blogFragment}` : ""}`
+  ? `/blog/${blogSlug}/${blogFragment ? `#${blogFragment}` : ""}`
   : undefined;
 const learnMorePath = docPath ?? blogPath;
 
