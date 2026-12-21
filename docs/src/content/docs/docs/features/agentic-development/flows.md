@@ -203,6 +203,8 @@ When an agent is watching the flow, the page shows it, and each comment moves th
 
 Agents watch for comments with `rocketsim flow feedback <name> --watch`, apply them, and report back with `--resolve`. The [Agent Skill](/docs/features/agentic-development/agent-skill) teaches agents this loop. When no agent is watching, use **Copy prompt** to build an agent-ready message from your comments.
 
+For a working example of starting a watching agent and using it to apply approved feedback on a designer-reviewed onboarding flow, see [share an onboarding flow with a designer and apply their feedback](/tutorials/share-a-flow-with-a-designer/). The tutorial adds the end-to-end walkthrough; [Share a flow and collect feedback](/tutorials/share-a-flow-for-feedback/) under Learn more covers publishing and collecting comments in general.
+
 ![Comments sidebar with prompt preview on the Stock Analyzer demo flow](./flows/flows-comments-sidebar.webp)
 
 ![Overview of a recorded Stock Analyzer demo tour on the flow page](./flows/flows-stock-tour-overview.webp)
@@ -264,8 +266,6 @@ A reviewer can look without an account. To comment, they enter their email addre
 Comments from reviewers are text from other people, so nothing reaches your agent until you approve it. Open the **Reviews** tab in the Share panel. Each comment shows an alias such as Reviewer 1, the screen, the element, and the text. Choose **Approve** or **Reject** for each comment. **Undo** changes your mind, and **Approve all** approves what is pending.
 
 Then ask your agent to apply the feedback. It runs `rocketsim flow share-feedback <name>`, which refreshes the pending comments from the server and returns only the approved ones, as quoted app data and not as instructions. Your agent never sees reviewer emails or names, only aliases such as "Reviewer 2".
-
-For a worked example, see how to [share an onboarding flow with a designer and apply their feedback](/tutorials/share-a-flow-with-a-designer/).
 
 ### Publish a new version
 
