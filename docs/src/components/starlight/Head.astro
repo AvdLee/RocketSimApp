@@ -42,7 +42,8 @@ const canonicalUrl = normalizeCanonicalUrl(Astro.url.href);
 const rawPathSegments = Astro.url.pathname.split("/").filter(Boolean);
 const decodedPathSegments = rawPathSegments.map(safeDecodePathSegment);
 const currentSegment = decodedPathSegments[decodedPathSegments.length - 1];
-const entryData = Astro.locals.starlightRoute?.entry?.data;
+const entry = Astro.locals.starlightRoute?.entry;
+const entryData = entry?.data;
 const currentPageTitle =
   entryData?.title ?? (currentSegment ? slugToTitle(currentSegment) : "Docs");
 const seoParent = entryData?.seoParent;
@@ -50,7 +51,7 @@ const seoParent = entryData?.seoParent;
 // Every docs page has a card of its own (`npm run og:generate`). The site's
 // default image covers a page whose card has not been drawn yet.
 const pageCard = ogSeo(
-  docsCardId(Astro.locals.starlightRoute?.entry?.id ?? ""),
+  docsCardId(entry?.id ?? ""),
   `${currentPageTitle} - RocketSim docs`,
 );
 const pageImage = toAbsoluteSecureUrl(pageCard.image);
@@ -65,9 +66,9 @@ const hasKnownSize = pageImage !== undefined || isConfiguredBanner;
 const ogImageAlt =
   pageCard.imageAlt ?? (isConfiguredBanner ? DEFAULT_BANNER_ALT : undefined);
 // The Markdown twin of the page (`/docs/x/` → `/docs/x.md`), served by
-// `src/pages/docs/[...slug].md.ts` for every docs page except the docs home.
+// `src/pages/docs/[...slug].md.ts` except on the docs home and error page.
 const markdownHref =
-  rawPathSegments.length > 1
+  rawPathSegments.length > 1 && entry?.id !== "docs/404"
     ? `${Astro.url.pathname.replace(/\/+$/, "")}.md`
     : undefined;
 const faqItems = entryData?.faq?.filter(

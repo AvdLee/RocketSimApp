@@ -6,7 +6,7 @@ import { markdownResponse } from "@/lib/llms/markdown-pages";
 
 export async function getStaticPaths() {
   const entries = await getCollection("docs", ({ id, data }) => {
-    return id.startsWith("docs/") && !data.draft;
+    return id.startsWith("docs/") && id !== "docs/404" && !data.draft;
   });
   return entries.map((entry) => ({
     params: { slug: entry.id.slice("docs/".length) },
