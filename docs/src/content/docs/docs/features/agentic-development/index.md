@@ -9,7 +9,7 @@ To let Claude Code, Codex, Cursor, or another coding agent verify an iOS app in 
 
 RocketSim helps AI coding agents inspect, navigate, and verify your running iOS Simulator app. The RocketSim Mac app stays connected to the Simulator, keeps useful state warm, and exposes a compact CLI that agents can use to read visible elements, tap controls, type text, capture screenshots, and confirm UI changes.
 
-RocketSim does not build, install, or launch your app from source. Start the app with Xcode or your normal build tooling first, then use RocketSim for fast Simulator inspection and interaction.
+RocketSim does not build, install, or launch your app from source. Start the app with Xcode or your normal build tooling first, then use RocketSim for fast Simulator inspection and interaction. The [Claude Code iOS Simulator setup guide](/blog/claude-code-ios-simulator/) shows the full setup for Claude Code, Codex, and Cursor, and [XcodeBuildMCP, MobileBuildMCP, and Xcode MCP](/blog/xcodebuildmcp-xcode-mcp/) covers pairing an MCP build tool with RocketSim.
 
 With the RocketSim Agent Skill installed from **Settings → CLI & Agent**, your agent can:
 

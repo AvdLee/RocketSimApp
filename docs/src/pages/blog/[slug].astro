@@ -163,6 +163,9 @@ const structuredData = {
             aria-label="Download RocketSim on the Mac App Store"
             data-blog-app-store-badge
           >
+            <p class="blog-app-store-copy">
+              Try this on your own app. Free download, no signup.
+            </p>
             <a
               href={appStoreHref}
               target="_blank"
@@ -226,6 +229,13 @@ const structuredData = {
     .blog-app-store-badge.is-fixed {
       position: fixed;
       top: 6rem;
+    }
+
+    .blog-app-store-copy {
+      margin: 0 0 0.5rem;
+      font-size: 0.875rem;
+      line-height: 1.4;
+      color: var(--color-muted);
     }
 
     .blog-app-store-badge a {

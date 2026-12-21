@@ -161,6 +161,7 @@ jobs:
       reason: ${{ steps.publish.outputs.reason }}
       pr_url: ${{ steps.publish.outputs.pr_url }}
       merge_sha: ${{ steps.publish.outputs.merge_sha }}
+      smoke_baseline: ${{ steps.baseline.outputs.failing }}
     steps:
       - name: Check out main (no git credentials for the agent)
         uses: actions/checkout@v4
@@ -397,6 +398,31 @@ jobs:
         if: always() && steps.cfg.outputs.lfs == 'true'
         run: git lfs ls-files -n | xargs -d '\n' -r git checkout --
 
+      # Taken before anything merges, so it shows the live site as it is without this change. A smoke
+      # URL that already fails here is a broken `smoke_urls` entry or an outage, not a regression of
+      # this change, so it must never trigger a revert (RocketSimApp had a typo'd URL: every Monday
+      # run reverted its own merge).
+      - name: Smoke test the live site before merging
+        id: baseline
+        continue-on-error: true
+        run: |
+          base=$(python3 organic/engine/organic_config.py get base_url)
+          failing=""
+          while IFS= read -r path; do
+            [ -z "$path" ] && continue
+            code=000
+            for _ in 1 2 3; do
+              code=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 30 "$base$path" || echo 000)
+              [ "$code" = "200" ] && break
+              sleep 5
+            done
+            if [ "$code" != "200" ]; then
+              echo "Before the merge $base$path already answers $code."
+              failing="${failing:+$failing,}$path"
+            fi
+          done < <(python3 organic/engine/organic_config.py get smoke_urls)
+          echo "failing=$failing" >> "$GITHUB_OUTPUT"
+
       - name: Commit, open the pull request and merge
         id: publish
         env:
@@ -537,8 +563,11 @@ jobs:
     permissions:
       contents: write
       actions: write
+      pull-requests: write
     outputs:
       result: ${{ steps.smoke.outputs.result }}
+      baseline_failing: ${{ steps.smoke.outputs.baseline_failing }}
+      revert_pr: ${{ steps.smoke.outputs.revert_pr }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -571,12 +600,19 @@ jobs:
 
       - name: Smoke test and revert on failure
         id: smoke
+        env:
+          # The revert pull request needs the same token as the weekly pull request.
+          GH_TOKEN: ${{ secrets.ORGANIC_PR_TOKEN || github.token }}
+          USING_PAT: ${{ secrets.ORGANIC_PR_TOKEN != '' }}
+          MERGE_SHA: ${{ needs.agent.outputs.merge_sha }}
         run: |
           out() { echo "result=$1" >> "$GITHUB_OUTPUT"; }
           if [ "${{ steps.deploy.outputs.deployed }}" = "failed" ]; then out deploy_failed; exit 0; fi
           if [ "${{ steps.deploy.outputs.deployed }}" = "no" ]; then out ok; exit 0; fi
           base=$(python3 organic/engine/organic_config.py get base_url)
+          baseline=",${{ needs.agent.outputs.smoke_baseline }},"
           failed=0
+          stale=""
           while IFS= read -r path; do
             [ -z "$path" ] && continue
             ok=0
@@ -585,16 +621,37 @@ jobs:
               if [ "$code" = "200" ]; then ok=1; break; fi
               sleep 10
             done
-            if [ "$ok" = "0" ]; then echo "Smoke test failed: $base$path answered $code"; failed=1; fi
+            if [ "$ok" = "0" ]; then
+              if [[ "$baseline" == *",$path,"* ]]; then
+                echo "::warning::Smoke URL $base$path answered $code before the merge too, so it is not counted. Fix smoke_urls in organic/site.json."
+                stale="${stale:+$stale,}$path"
+              else
+                echo "Smoke test failed: $base$path answered $code"; failed=1
+              fi
+            fi
           done < <(python3 organic/engine/organic_config.py get smoke_urls)
+          echo "baseline_failing=$stale" >> "$GITHUB_OUTPUT"
           if [ "$failed" = "0" ]; then out ok; exit 0; fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git revert --no-edit "${{ needs.agent.outputs.merge_sha }}"
-          git push origin HEAD:"$DEFAULT_BRANCH"
-          workflow=$(python3 organic/engine/organic_config.py get deploy_workflow)
-          gh workflow run "$workflow" --ref "$DEFAULT_BRANCH"
-          out reverted
+          git revert --no-edit "$MERGE_SHA"
+          deploy=$(python3 organic/engine/organic_config.py get deploy_workflow)
+          if git push origin HEAD:"$DEFAULT_BRANCH"; then
+            gh workflow run "$deploy" --ref "$DEFAULT_BRANCH"
+            out reverted; exit 0
+          fi
+          # A protected default branch rejects the direct push (GH006). Land the revert as a pull request.
+          echo "The push to $DEFAULT_BRANCH was rejected. Landing the revert through a pull request."
+          method=$(python3 organic/engine/organic_config.py get merge.method)
+          if landed=$(bash organic/engine/organic_land.sh new "organic/revert-${MERGE_SHA:0:8}" \
+              "Revert organic change ${MERGE_SHA:0:8} (smoke test failed)" "$method"); then
+            echo "revert_pr=$(printf '%s\n' "$landed" | tail -n 1)" >> "$GITHUB_OUTPUT"
+            gh workflow run "$deploy" --ref "$DEFAULT_BRANCH"
+            out reverted
+          else
+            out revert_failed
+          fi
 
   notify:
     name: Summary email
@@ -637,6 +694,7 @@ jobs:
           AGENT_REASON: ${{ needs.agent.outputs.reason }}
           PR_URL: ${{ needs.agent.outputs.pr_url }}
           VERIFY_RESULT: ${{ needs.verify.outputs.result }}
+          VERIFY_BASELINE: ${{ needs.verify.outputs.baseline_failing }}
           VERIFY_JOB: ${{ needs.verify.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -649,10 +707,14 @@ jobs:
             status=blocked; reason="the agent job failed"
           elif [ "$status" = "merged" ] && [ "$VERIFY_RESULT" = "reverted" ]; then
             status=blocked; reason="the smoke test failed after deploying, so the merge was reverted"
+          elif [ "$status" = "merged" ] && [ "$VERIFY_RESULT" = "revert_failed" ]; then
+            status=blocked; reason="the smoke test failed after deploying and the revert could not be merged, so the change is still live. Revert it by hand"
           elif [ "$status" = "merged" ] && [ "$VERIFY_RESULT" = "deploy_failed" ]; then
             status=blocked; reason="the deploy failed after the merge"
           elif [ "$status" = "merged" ] && [ "$VERIFY_JOB" != "success" ]; then
             status=blocked; reason="the post-merge verification did not finish, check the run"
+          elif [ "$status" = "merged" ] && [ -n "$VERIFY_BASELINE" ]; then
+            reason="these smoke URLs already failed before the merge and were not counted: ${VERIFY_BASELINE//,/, }. Fix smoke_urls in organic/site.json"
           fi
           link="$PR_URL"
           if [ -z "$link" ]; then link="https://github.com/${GITHUB_REPOSITORY}/blob/${DEFAULT_BRANCH}/organic/BACKLOG.md"; fi
