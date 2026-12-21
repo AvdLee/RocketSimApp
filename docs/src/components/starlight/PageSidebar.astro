@@ -18,6 +18,9 @@ import macAppStoreBadge from "../../assets/mac-app-store-badge.svg";
   Astro.locals.starlightRoute.toc && (
     <div class="right-sidebar-panel sl-hidden lg:sl-block app-store-promo">
       <div class="sl-container">
+        <p class="app-store-promo-copy">
+          Try this on your own app. Free download, no signup.
+        </p>
         <a
           href="https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=docs-on-this-page&mt=8"
           target="_blank"
@@ -65,6 +68,14 @@ import macAppStoreBadge from "../../assets/mac-app-store-badge.svg";
           0.25
       );
     }
+  }
+
+  .app-store-promo-copy {
+    max-width: 150px;
+    margin-bottom: 0.5rem;
+    font-size: var(--sl-text-xs);
+    line-height: 1.4;
+    color: var(--sl-color-gray-2);
   }
 
   .app-store-promo a {
