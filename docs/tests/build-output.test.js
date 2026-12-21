@@ -112,6 +112,17 @@ test("homepage is indexed, and its old preview path redirects to it", () => {
   assert.match(preview, /<meta http-equiv="refresh" content="0;url=\/"/);
 });
 
+test("error pages stay out of search and do not publish a Markdown mirror", () => {
+  const noindex = /<meta name="robots"[^>]*\bnoindex\b/;
+  assert.match(readDist("404.html"), noindex);
+  const docsError = readDist("docs/404/index.html");
+  assert.match(docsError, noindex);
+  assert.doesNotMatch(docsError, /href="\/docs\/404\.md"/);
+  assert.equal(existsSync(join(DIST, "docs/404.md")), false);
+  assert.doesNotMatch(readDist("sitemap-0.xml"), /\/(?:docs\/)?404[/.]/);
+  assert.doesNotMatch(readDist("docs/index.html"), noindex);
+});
+
 test("homepage keeps the App Store campaign attribution", () => {
   // The `ct=` campaign feeds App Store Connect, so each placement keeps the
   // value it had on the old homepage. The hero's is the default that
@@ -247,6 +258,33 @@ test("Teams page keeps its SEO metadata and legacy redirect", () => {
 
   const redirect = readDist("team-insights/index.html");
   assert.match(redirect, /\/for-teams/);
+});
+
+test("legacy HTML redirects point directly to built pages", () => {
+  const targets = new Map(
+    distHtmlFiles().flatMap((file) => {
+      const target = readFileSync(file, "utf8").match(
+        /<meta http-equiv="refresh" content="0;url=(\/(?!\/)[^"]*)"/i,
+      )?.[1];
+      return target ? [[file.slice(DIST.length), target]] : [];
+    }),
+  );
+  assert.equal(
+    targets.get("docs/appearance/shortcuts/index.html"),
+    "/docs/settings/shortcuts/",
+  );
+  for (const [source, target] of targets) {
+    assert.ok(
+      target.endsWith("/"),
+      `${source} points to ${target} without a slash`,
+    );
+    const destination = readDist(`${target.slice(1)}index.html`);
+    assert.doesNotMatch(
+      destination,
+      /<meta http-equiv="refresh"/i,
+      `${source} points to another HTML redirect at ${target}`,
+    );
+  }
 });
 
 test("Teams docs live under /docs/teams with redirects from the old URLs", () => {
