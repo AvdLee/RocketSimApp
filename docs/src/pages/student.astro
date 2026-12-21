@@ -6,22 +6,31 @@ const {
   site: { base_url },
 } = config;
 
+const pageTitle = "Free RocketSim Pro for Students";
 const seo = {
-  title: "Free RocketSim Pro for Students | RocketSim",
+  title: `${pageTitle} | RocketSim`,
   description:
     "Get one year of RocketSim Pro for free with a valid student email address.",
-  canonical: `${base_url}/student`,
+  canonical: `${base_url}/student/`,
+};
+
+const structuredData = {
+  type: "static" as const,
+  page: {
+    name: pageTitle,
+    description: seo.description,
+    url: seo.canonical,
+    breadcrumbName: "Students",
+  },
 };
 ---
 
-<Base seo={seo}>
+<Base seo={seo} structuredData={structuredData}>
   <section class="py-24 md:py-32">
     <div class="mx-auto px-6 w-full max-w-[600px]">
       <div id="student-form">
         <div class="text-center mb-10">
-          <h1 class="text-4xl font-bold mb-4">
-            Free RocketSim Pro for Students
-          </h1>
+          <h1 class="text-4xl font-bold mb-4">{pageTitle}</h1>
           <p class="text-lg text-gray-400">
             Get one year of RocketSim Pro for free with a valid student email
             address.
