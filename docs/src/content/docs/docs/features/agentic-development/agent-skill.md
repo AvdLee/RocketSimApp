@@ -47,7 +47,7 @@ We recommend **General Agents** for most setups. It installs the skill into the 
 
 Choose **Agentic Coding in Xcode** when you use Xcode's built-in Claude Agent or Codex integration. Xcode keeps its coding assistant configuration in `~/Library/Developer/Xcode/CodingAssistant`, separate from Claude Code's `~/.claude/skills` folder. Restart Xcode after installing or repairing this destination.
 
-Use a tool-specific destination like **Cursor**, **Claude**, or **Codex** if that tool only scans its own skill folder. You can also choose a custom skill folder if your tool stores skills somewhere else.
+Use a tool-specific destination like **Cursor**, **Claude**, or **Codex** if that tool only scans its own skill folder. You can also choose a custom skill folder if your tool stores skills somewhere else. For a walkthrough, see [how to set up Claude Code, Codex, or Cursor for the iOS Simulator](/blog/claude-code-ios-simulator/).
 
 If RocketSim shows **Repair**, the existing symlink points somewhere unexpected or the app has moved. Repairing updates the symlink to the current RocketSim app.
 
@@ -114,4 +114,5 @@ The same command discovers booted Simulators shown through Xcode 27's Device Hub
 - [Performance Trace](/docs/features/performance/performance-trace) — record a performance trace from RocketSim and analyze it with RocketTrace
 - [Agentic Development with RocketSim](/docs/features/agentic-development/) — scenarios, example prompts, and why RocketSim is effective for agent-driven Simulator automation
 - [CLI & Agent settings](/docs/settings/cli-and-agent) — installing and repairing the CLI and skill
+- [XcodeBuildMCP and Xcode MCP with RocketSim](/blog/xcodebuildmcp-xcode-mcp/) — build and launch your app, then verify it in the Simulator
 - [How we test AI agents for the iOS Simulator](/blog/testing-ai-agents-ios-simulator) — repeatable scenarios, benchmark methodology, and results
