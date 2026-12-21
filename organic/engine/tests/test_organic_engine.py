@@ -494,6 +494,20 @@ class ConversionGuardTests(unittest.TestCase):
         self.assertEqual(result["locked_files"], [])
         self.assertFalse(result["needs_review"])
 
+    def test_page_lock_ignores_seo_files_in_a_conversion_pull_request(self):
+        # SwiftLee-Blog #55 (2026-12-21): a shared SEO file changed by last week's organic pull request
+        # held this week's conversion pull request, although the conversion change touched other files.
+        self.valid_body()
+        self.lane(enabled=True, merge_mode="auto", paths=["src/content/home.md"])
+        (self.root / "src/content/other.md").write_text("Seo week 1\n")
+        git(self.root, "commit", "-qam", "Organic 2026-W51: seo")
+        (self.root / "src/content/other.md").write_text("Seo week 2\n")
+        self.home(self.CTA + "Week 52\n")
+        result = guard.evaluate(self.root, self.site)
+        self.assertTrue(result["conversion_touched"])
+        self.assertEqual(result["locked_files"], [])
+        self.assertFalse(result["needs_review"])
+
     def test_github_output_has_conversion_and_needs_review(self):
         write_site(self.root, {"conversion": {
             "kpis": self.site["conversion"]["kpis"], "lane": {"enabled": True, "paths": ["src/content/home.md"]}}})
@@ -613,6 +627,18 @@ class NotifyTests(unittest.TestCase):
         self.assertIn("waits for your merge: it changes conversion elements.", html_body)
         _subject, html_body, _text = notify.build_summary_email(**args, reason="unknown")
         self.assertIn("waits for your merge.", html_body)
+
+    def test_merged_email_shows_a_note_only_when_there_is_one(self):
+        args = dict(
+            site_name="Demo", status="merged", report_week="2026-W52", email_summary="- x", needs_you=[],
+            headline={}, link="https://example.com/pr/1",
+        )
+        _subject, html_body, _text = notify.build_summary_email(**args, reason="a smoke URL already failed before this deploy")
+        self.assertIn("the site is deploying. Note: a smoke URL already failed before this deploy.", html_body)
+        _subject, html_body, _text = notify.build_summary_email(**args, reason="unknown")
+        self.assertNotIn("Note:", html_body)
+        slack = notify.build_slack_summary(**args, reason="a smoke URL already failed before this deploy")
+        self.assertIn("Note: a smoke URL already failed", json.dumps(slack))
 
     def test_summary_email_per_status(self):
         for status in ("merged", "ready", "blocked", "quiet"):
