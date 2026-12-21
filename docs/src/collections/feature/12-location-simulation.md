@@ -1,7 +1,7 @@
 ---
 name: "Location Simulation"
 featurePage: "app-actions"
-docPath: "/docs/features/app-actions/location-simulation"
+docPath: "/docs/features/app-actions/location-simulation/"
 tagLine: "Single locations or driving and walking routes—on Simulator or a physical iOS device"
 asset:
   type: "image"
