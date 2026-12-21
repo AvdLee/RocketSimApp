@@ -249,6 +249,33 @@ test("Teams page keeps its SEO metadata and legacy redirect", () => {
   assert.match(redirect, /\/for-teams/);
 });
 
+test("legacy HTML redirects point directly to built pages", () => {
+  const targets = new Map(
+    distHtmlFiles().flatMap((file) => {
+      const target = readFileSync(file, "utf8").match(
+        /<meta http-equiv="refresh" content="0;url=(\/(?!\/)[^"]*)"/i,
+      )?.[1];
+      return target ? [[file.slice(DIST.length), target]] : [];
+    }),
+  );
+  assert.equal(
+    targets.get("docs/appearance/shortcuts/index.html"),
+    "/docs/settings/shortcuts/",
+  );
+  for (const [source, target] of targets) {
+    assert.ok(
+      target.endsWith("/"),
+      `${source} points to ${target} without a slash`,
+    );
+    const destination = readDist(`${target.slice(1)}index.html`);
+    assert.doesNotMatch(
+      destination,
+      /<meta http-equiv="refresh"/i,
+      `${source} points to another HTML redirect at ${target}`,
+    );
+  }
+});
+
 test("Teams docs live under /docs/teams with redirects from the old URLs", () => {
   const guide = readDist("docs/teams/activating-your-team-seat/index.html");
   assert.match(guide, /Activate Your RocketSim for Teams Seat/);
