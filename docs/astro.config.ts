@@ -77,51 +77,51 @@ export default defineConfig({
   base: config.site.base_path,
   trailingSlash: config.site.trailing_slash ? "always" : "never",
   redirects: {
-    "/team-insights": "/for-teams",
+    "/team-insights": "/for-teams/",
     // The rebuilt homepage was previewed here before it replaced `/`.
     "/home-next": "/",
     "/docs/features/rocketsim-connect/introduction-and-setup":
-      "/docs/getting-started/setting-up-rocketsim-connect",
+      "/docs/getting-started/setting-up-rocketsim-connect/",
     "/docs/features/rocketsim-connect/network-traffic-monitoring":
-      "/docs/features/networking/network-traffic-monitoring",
-    "/docs/appearance/side-window": "/docs/settings/side-window",
-    "/docs/appearance/shortcuts": "/docs/settings/shortcuts",
+      "/docs/features/networking/network-traffic-monitoring/",
+    "/docs/appearance/side-window": "/docs/settings/side-window/",
+    "/docs/appearance/shortcuts": "/docs/settings/shortcuts/",
     "/docs/features/app-actions/general-app-actions":
-      "/docs/getting-started/configuring-app-actions",
+      "/docs/getting-started/configuring-app-actions/",
     "/docs/features/app-actions/user-defaults-editor":
-      "/docs/features/user-defaults-editor",
+      "/docs/features/user-defaults-editor/",
     "/docs/features/app-actions/build-insights":
-      "/docs/features/build-insights/build-insights",
+      "/docs/features/build-insights/build-insights/",
     "/docs/features/app-actions/network-speed-control-and-simulator-airplane-mode":
-      "/docs/features/networking/network-speed-control",
+      "/docs/features/networking/network-speed-control/",
     "/docs/docs/features/rocketsim-connect/introduction-and-setup":
-      "/docs/getting-started/setting-up-rocketsim-connect",
+      "/docs/getting-started/setting-up-rocketsim-connect/",
     "/docs/docs/features/rocketsim-connect/network-traffic-monitoring":
-      "/docs/features/networking/network-traffic-monitoring",
-    "/docs/docs/appearance/side-window": "/docs/settings/side-window",
-    "/docs/docs/appearance/shortcuts": "/docs/settings/shortcuts",
+      "/docs/features/networking/network-traffic-monitoring/",
+    "/docs/docs/appearance/side-window": "/docs/settings/side-window/",
+    "/docs/docs/appearance/shortcuts": "/docs/settings/shortcuts/",
     "/docs/docs/features/app-actions/general-app-actions":
-      "/docs/getting-started/configuring-app-actions",
+      "/docs/getting-started/configuring-app-actions/",
     "/docs/docs/features/app-actions/build-insights":
-      "/docs/features/build-insights/build-insights",
+      "/docs/features/build-insights/build-insights/",
     "/docs/docs/features/app-actions/network-speed-control-and-simulator-airplane-mode":
-      "/docs/features/networking/network-speed-control",
+      "/docs/features/networking/network-speed-control/",
     "/docs/features/capturing/physical-device-support":
-      "/docs/features/physical-devices",
+      "/docs/features/physical-devices/",
     "/docs/docs/features/capturing/physical-device-support":
-      "/docs/features/physical-devices",
+      "/docs/features/physical-devices/",
     "/docs/getting-started/how-large-teams-use-rocketsim":
-      "/docs/teams/how-large-teams-use-rocketsim",
+      "/docs/teams/how-large-teams-use-rocketsim/",
     "/docs/support/how-to-get-rocketsim-approved-at-work":
-      "/docs/teams/how-to-get-rocketsim-approved-at-work",
+      "/docs/teams/how-to-get-rocketsim-approved-at-work/",
     "/docs/support/managing-your-team-subscription":
-      "/docs/teams/managing-your-team-subscription",
+      "/docs/teams/managing-your-team-subscription/",
     "/docs/support/what-to-do-when-your-payment-is-due":
-      "/docs/teams/what-to-do-when-your-payment-is-due",
+      "/docs/teams/what-to-do-when-your-payment-is-due/",
     "/docs/features/build-insights/team-build-insights":
-      "/docs/teams/team-build-insights",
+      "/docs/teams/team-build-insights/",
     "/blog/debug-urlsession-requests-without-proxy":
-      "/blog/monitor-urlsession-network-requests-without-the-pain-of-custom-certificates",
+      "/blog/monitor-urlsession-network-requests-without-the-pain-of-custom-certificates/",
   },
   image: {
     service: {
