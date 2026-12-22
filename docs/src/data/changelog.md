@@ -2,6 +2,10 @@
 
 **Improved:**
 
+- Build Insights: if Xcode stores your DerivedData somewhere other than the default location, such as on an external drive, next to your workspace, or in git worktrees, add those folders under Settings > Build Insights so your builds show up and sync with your team. RocketSim keeps a folder when its drive is disconnected and reads it again as soon as the drive returns.
+- Flows: the shared flow page has an evenly padded toolbar, a comment badge that floats next to its button instead of being cropped, and a dismissible tip that points reviewers to the comment button.
+- Flow demo videos: the pointer no longer jumps or pops. It fades in before the first tap, glides from one tap to the next, follows swipes, and fades out after the last tap. When the app takes a while before the next step (typing, loading, scrolling), it fades out after the tap and fades back in near the next one.
+- Videos recorded from the command line draw RocketSim's own touch pointer: the touch color and size from Settings, with its ring (turn the ring off with `--no-touch-stroke`).
 - Screenshots: iPhone Duo screenshots with a device frame and "Optimized for App Store Connect" now export at the exact size App Store Connect asks for: 1398 × 2034 for the outer display and 2853 × 2007 for the inner display. Thanks to T. Sanders for the report.
 - Onboarding: the Welcome page now leads with a single "Get started" button. The optional email field stays below it, and "Continue without email" appears as soon as you type an address, so it is always clear what each button does.
 
@@ -9,7 +13,17 @@
 
 - Browser preview: clicks no longer stop working while the simulator image keeps updating. If a click is not delivered, RocketSim now recovers the input by itself, and the diagnostics report shows the state of your browser previews.
 - Deeplinks: "Run from Clipboard" and the other menu bar actions now open in the Simulator window that is in front, even when Xcode or another app is active, and pick the right device when two simulators share a name but run different iOS versions. Thanks to A. Zilbershtein for reporting this.
-  **Improved:**
+- Compare: adding a file with the same name as one you already compared no longer fails. RocketSim saves it as a numbered copy, like "Sample 2.png".
+- Screenshots: App Store Connect screenshots taken through the fallback capture now come out as real JPEG files, matching the file name.
+- Recording: exporting a recording to a file that already exists no longer fails.
+- Duo: recordings that were rejected because of how their video timing is stored can now be opened in the editor.
+- CLI: `rocketsim elements --at` and semantic taps on a point hidden behind a fullscreen dialog now answer with a clear "element not found" message and a hint to dismiss the dialog. Commands also pick up the iOS version of simulators selected in Device Hub more reliably.
+- Browser preview: starting a preview on a high port that is already in use now falls back to the default range instead of failing.
+- App Actions: deeplinks without a URL are now disabled in the menu and in Recent Builds, and "Rerun Last Action" skips them.
+- Performance traces: starting a trace from Recent Builds while another one is running now says "Another performance trace is already active." RocketTrace results windows no longer get stuck re-laying out their bottom bar.
+
+**Improved:**
+
 - CLI: `rocketsim duo pose` now supports `tabletop` and `tent` for iPhone Duo, and `--angle` (0-180) with an optional `--orientation` sets any fold angle, so agents and CI scripts can check every Duo pose without Device Hub.
 
 # 17.0.0 (346)
@@ -68,8 +82,6 @@
 
 **Fixed:**
 
-- Flow demo videos: the pointer no longer jumps or pops. It fades in before the first tap, glides from one tap to the next, follows swipes, and fades out after the last tap. When the app takes a while before the next step (typing, loading, scrolling), it fades out after the tap and fades back in near the next one.
-- Videos recorded from the command line draw RocketSim's own touch pointer: the touch color and size from Settings, with its ring (turn the ring off with `--no-touch-stroke`).
 - CLI: `rocketsim flow` replays of steps that tap a password field by type (`--type secureTextField`) no longer fail with element_not_found.
 - CLI: the Simulator's accessibility is switched back on when a read comes back empty, for example after Xcode's device tools ended their session. Relaunch the app if it was running at that time.
 - Flows: `flow save` and `flow fix` no longer refuse to write a flow because the test password is a word like `password` that also appears in a placeholder or field identifier.
