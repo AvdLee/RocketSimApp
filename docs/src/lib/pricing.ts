@@ -5,8 +5,7 @@
  * explicitly, for readers and AI assistants that need a concrete number. Read
  * from App Store Connect on 2026-11-13 (monthly and yearly subscriptions, no
  * upcoming price changes). Update these values, and the matching sentences in
- * `src/content/sections/faq.md` and `src/content/sections/pricing.md`, when
- * the US price changes.
+ * `src/content/sections/faq.md`, when the US price changes.
  */
 export const personalProUsPrices = {
   currency: "USD",

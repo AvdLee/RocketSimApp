@@ -89,7 +89,7 @@ const downloadHref =
           </div>
           <a
             href={downloadHref}
-            class="btn btn-sm shrink-0 border-line bg-white/5 px-5! py-2! text-small text-white normal-case hover:bg-white/10"
+            class="btn btn-sm shrink-0 border-line bg-white/5 px-5! py-2! text-small text-white normal-case hover:bg-white/10 plausible-event-name=App+Store+Install plausible-event-surface=claim-offer plausible-event-placement=claim-offer-download plausible-event-format=button"
             target="_blank"
             rel="noopener">Download</a
           >
@@ -201,6 +201,25 @@ const downloadHref =
     openLink.href = `rocketsim://open-offer${window.location.search}`;
     appStoreLink.href = `https://apps.apple.com/redeem?ctx=offercodes&id=1504940162&code=${encodeURIComponent(code)}`;
     ready.hidden = false;
+
+    // Do not add Plausible classes to this link: they would send its URL, offer
+    // code included. The event is sent by hand instead.
+    appStoreLink.addEventListener("click", () => {
+      (
+        window as Window & {
+          plausible?: (
+            eventName: string,
+            options: { props: Record<string, string> },
+          ) => void;
+        }
+      ).plausible?.("App Store Install", {
+        props: {
+          surface: "claim-offer",
+          placement: "claim-offer-redeem",
+          format: "link",
+        },
+      });
+    });
 
     let copiedTimer: number | undefined;
     const showCopied = (message: string) => {

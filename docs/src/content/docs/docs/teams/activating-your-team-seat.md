@@ -14,7 +14,7 @@ Antoine, the creator of RocketSim, runs a [free personal onboarding](/book-onboa
 
 ## Activate with one click
 
-1. Install RocketSim from the [Mac App Store](https://apps.apple.com/app/apple-store/id1504940162).
+1. Install RocketSim from the <a class="plausible-event-name=App+Store+Install plausible-event-surface=docs plausible-event-placement=docs-team-seat plausible-event-format=link" href="https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=docs-team-seat&mt=8">Mac App Store</a>.
 2. Sign in to the Teams dashboard through the [activation link](https://teams.rocketsim.app/login?redirectTo=%2Factivate-seat). After you sign in, it takes you straight to the **Activate your seat** page.
 3. Click **Activate your seat**. Your browser asks to open RocketSim, which then shows **Activate your RocketSim Pro License**.
 4. Click **Activate license**. RocketSim confirms with **License activated, enjoy RocketSim Pro!**

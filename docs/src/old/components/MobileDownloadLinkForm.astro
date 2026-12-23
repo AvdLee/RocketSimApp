@@ -298,6 +298,8 @@ import appIcon from "../../assets/rocketsim-app-icon.png";
 </aside>
 
 <script>
+  import { onPage } from "@/lib/utils/pageLifecycle";
+
   const mobileDownloadInit = () => {
     const container = document.getElementById("mobile-download-link-form");
     if (!container) return;
@@ -410,10 +412,13 @@ import appIcon from "../../assets/rocketsim-app-icon.png";
       const props = getMobilePromptProps(sourceLink, "direct-app-store-click");
       activePromptProps = props;
 
-      // Preserve the primary install-click KPI even though the mobile prompt
-      // intercepts the original App Store link before Plausible's class-based
-      // click handler can observe it.
-      track("App Store Install", props);
+      // Plausible still counts a tagged link's click when this prompt cancels
+      // the navigation, so only an untagged link needs the event sent here.
+      if (
+        !sourceLink.classList.contains("plausible-event-name=App+Store+Install")
+      ) {
+        track("App Store Install", props);
+      }
       track("Mobile Download App Store Clicked", props);
 
       if (!hasTrackedView) {
@@ -485,6 +490,11 @@ import appIcon from "../../assets/rocketsim-app-icon.png";
       hideIntentPrompt();
     });
 
+    // Document and media query listeners outlive a client-side navigation.
+    // Without removal, the old page's prompt keeps cancelling download taps.
+    const pageListeners = new AbortController();
+    const { signal } = pageListeners;
+
     document.addEventListener(
       "click",
       (event) => {
@@ -502,7 +512,7 @@ import appIcon from "../../assets/rocketsim-app-icon.png";
           event.preventDefault();
         }
       },
-      true,
+      { capture: true, signal },
     );
 
     document.addEventListener(
@@ -518,7 +528,7 @@ import appIcon from "../../assets/rocketsim-app-icon.png";
         hasTrackedEmailFocus = true;
         track("Mobile Download Email Field Focused", getActivePromptProps());
       },
-      true,
+      { capture: true, signal },
     );
 
     document.addEventListener(
@@ -536,15 +546,21 @@ import appIcon from "../../assets/rocketsim-app-icon.png";
         sessionStorage.setItem(storageKey, "1");
         hideIntentPrompt();
       },
-      true,
+      { capture: true, signal },
     );
 
-    mobileMediaQuery.addEventListener("change", () => {
-      if (!mobileMediaQuery.matches) {
-        hideIntentPrompt();
-      }
-    });
+    mobileMediaQuery.addEventListener(
+      "change",
+      () => {
+        if (!mobileMediaQuery.matches) {
+          hideIntentPrompt();
+        }
+      },
+      { signal },
+    );
+
+    return () => pageListeners.abort();
   };
 
-  document.addEventListener("astro:page-load", mobileDownloadInit);
+  onPage(mobileDownloadInit);
 </script>

@@ -4,7 +4,7 @@ import { Image } from "astro:assets";
 import appIcon from "@/assets/rocketsim-app-icon.png";
 import appStoreRating from "@/assets/app-store-rating.jpg";
 import appStoreFeatured from "@/assets/app-store-featured.jpg";
-import { downloadMicrocopy } from "@/lib/homepage";
+import { downloadMicrocopy, userStats } from "@/lib/homepage";
 import { appStoreUrl } from "@/lib/utils/appStoreUrl";
 
 import Button from "./Button.astro";
@@ -40,7 +40,9 @@ const badges = [
   class="mx-auto flex min-h-[calc(100svh-53px)] max-w-[1120px] flex-col px-5 text-center md:min-h-[calc(100svh-4rem-1px)] lg:min-h-[calc(100svh-83px)]"
   data-recede
 >
-  <div class="my-auto pt-10 pb-6">
+  <div
+    class="my-auto pt-10 pb-6 [@media(max-height:940px)]:pt-6 [@media(max-height:940px)]:pb-3"
+  >
     <Image
       src={appIcon}
       alt=""
@@ -133,6 +135,13 @@ const badges = [
         ))
       }
     </div>
+    <p
+      class="mt-3 text-caption text-muted"
+      data-hero-item
+      style="--hero-order: 5"
+    >
+      {userStats.map(({ value, label }) => `${value} ${label}`).join(" · ")}
+    </p>
   </div>
   <a
     href="#glance"
