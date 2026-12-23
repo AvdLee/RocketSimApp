@@ -492,7 +492,7 @@ def evaluate(root: Path, site: dict[str, Any]) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--root", type=Path, default=organic_config.default_root())
     parser.add_argument("--github-output", type=Path, default=None)
     args = parser.parse_args(argv)
     try:

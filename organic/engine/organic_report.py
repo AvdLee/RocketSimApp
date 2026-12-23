@@ -112,6 +112,8 @@ DEFAULT_THRESHOLDS: dict[str, Any] = {
         "max_duration_ratio": 0.5,
         "baseline_days": 14,
     },
+    # Bot clusters: one source with many visitors in a day who leave almost at once. Only a warning, nothing is removed.
+    "bot_clusters": {"enabled": True, "min_visitors_per_day": 100, "max_visit_duration": 5},
 }
 
 
@@ -120,8 +122,7 @@ class OrganicReportError(RuntimeError):
 
 
 def repo_root() -> Path:
-    # The engine lives in <repo>/organic/engine/, so the repository root is two levels up.
-    return Path(__file__).resolve().parents[2]
+    return organic_config.default_root()
 
 
 def ssl_context() -> ssl.SSLContext:
@@ -793,6 +794,16 @@ def build_findings(report: dict[str, Any], thresholds: dict[str, Any]) -> list[d
             )
         )
 
+    if report.get("bot_clusters"):
+        findings.append(
+            _finding(
+                "bot_clusters",
+                "attention",
+                "Bot cluster: this traffic is still counted in the Plausible numbers",
+                "; ".join(bot_cluster_text(cluster) for cluster in report["bot_clusters"]) + ".",
+            )
+        )
+
     gsc = report.get("gsc")
     if isinstance(gsc, dict) and gsc.get("status") == "ok":
         burst_current = ((gsc.get("devices") or {}).get("current") or {}).get("burst_days") or []
@@ -1024,6 +1035,7 @@ def build_findings(report: dict[str, Any], thresholds: dict[str, Any]) -> list[d
 
     capped: list[dict[str, Any]] = []
     for finding_id in (
+        "bot_clusters",
         "ctr_opportunity",
         "striking_distance",
         "content_gap",
@@ -1346,6 +1358,14 @@ def render_markdown(report: dict[str, Any]) -> str:
         ("Inspected URLs", "published_urls", None),
         ("Sitemap URLs", "sitemap_urls", None),
     ]
+    os_name = headline.get("os_filter")
+    if os_name:  # the qualified audience leads the table; every other Plausible row is all operating systems
+        label = headline.get("conversion_label") or DEFAULT_CONVERSION_LABEL
+        metrics[:0] = [
+            (f"**{os_name} conversion rate**", "os_conversion_rate", "os_conversion_rate_prev"),
+            (f"**{os_name} {label}**", "os_conversion_visitors", "os_conversion_visitors_prev"),
+            (f"**{os_name} visitors**", "os_visitors", "os_visitors_prev"),
+        ]
     for label, current_key, previous_key in metrics:
         cur = headline.get(current_key)
         prev = headline.get(previous_key) if previous_key else None
@@ -1354,14 +1374,18 @@ def render_markdown(report: dict[str, Any]) -> str:
             if previous_key
             else "-"
         )
-        if isinstance(cur, float):
+        if current_key == "os_conversion_rate":
+            cur_text = _rate_text(cur)
+        elif isinstance(cur, float):
             cur_text = format_num(cur)
         elif cur is None:
             cur_text = "-"
         else:
             cur_text = str(cur)
         if previous_key:
-            if isinstance(prev, float):
+            if current_key == "os_conversion_rate":
+                prev_text = _rate_text(prev)
+            elif isinstance(prev, float):
                 prev_text = format_num(prev)
             elif prev is None:
                 prev_text = "-"
@@ -1394,6 +1418,12 @@ def render_markdown(report: dict[str, Any]) -> str:
                 "(visitors far above the days around, visit duration collapsed).",
             ]
         )
+
+    if report.get("bot_clusters"):
+        lines.extend(["", "**Warning, bot cluster (still counted in the Plausible numbers):**", ""])
+        lines.extend(f"- {bot_cluster_text(cluster)}" for cluster in report["bot_clusters"])
+    elif report.get("bot_clusters_error"):
+        lines.extend(["", f"Bot cluster check failed: {report['bot_clusters_error']}"])
 
     conversion = report.get("conversion")
     if isinstance(conversion, dict) and conversion.get("status") == "ok":
@@ -1787,6 +1817,62 @@ def fetch_bot_days(client: Any, site_id: str, windows: dict[str, list[str]], cfg
     return [day for day in detect_bot_days(rows, cfg) if start <= day <= end]
 
 
+def detect_bot_clusters(rows: list[tuple[str, str, float, float]], cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """Sources with more than `min_visitors_per_day` visitors on a day at a visit duration under `max_visit_duration` seconds.
+
+    `rows` are (date, source, visitors, mean visit duration). One entry per source, the biggest first.
+    """
+    min_visitors = float(cfg.get("min_visitors_per_day", 100))
+    max_duration = float(cfg.get("max_visit_duration", 5))
+    found: dict[str, list[tuple[str, int, float]]] = {}
+    for day, source, visitors, duration in rows:
+        if visitors > min_visitors and duration < max_duration:
+            # A source name comes from the visitor's URL (utm_source): keep it on one short line.
+            name = " ".join(source.split()).replace("|", "/").replace("`", "")[:60]
+            found.setdefault(name, []).append((day, int(visitors), duration))
+    clusters = [
+        {
+            "source": name,
+            "days": sorted(day for day, _visitors, _duration in hits),
+            "peak_visitors": max(visitors for _day, visitors, _duration in hits),
+            "max_visit_duration": max(duration for _day, _visitors, duration in hits),
+        }
+        for name, hits in found.items()
+    ]
+    return sorted(clusters, key=lambda item: (-item["peak_visitors"], item["source"]))
+
+
+def fetch_bot_clusters(
+    client: Any, site_id: str, windows: dict[str, list[str]], cfg: dict[str, Any], excluded: list[str]
+) -> list[dict[str, Any]]:
+    """Bot clusters in both report windows. Excluded bot days are skipped: they are not in the numbers anymore."""
+    payload = client.query(
+        {
+            "site_id": site_id,
+            "metrics": ["visitors", "visit_duration"],
+            "dimensions": ["time:day", "visit:source"],
+            "date_range": [windows["previous"][0], windows["current"][1]],
+            # Biggest rows first, so the row limit can never cut off a cluster.
+            "order_by": [["visitors", "desc"]],
+        }
+    )
+    rows = [
+        (str(item["dimensions"][0])[:10], str(item["dimensions"][1]), float(item["metrics"][0] or 0), float(item["metrics"][1] or 0))
+        for item in payload.get("results") or []
+        if len(item.get("dimensions") or []) >= 2 and len(item.get("metrics") or []) >= 2
+    ]
+    return detect_bot_clusters([row for row in rows if row[0] not in excluded], cfg)
+
+
+def bot_cluster_text(cluster: dict[str, Any]) -> str:
+    days = cluster["days"]
+    span = days[0] if len(days) == 1 else f"{days[0]} to {days[-1]}"
+    return (
+        f"{cluster['source']}: {len(days)} day(s) ({span}), up to {cluster['peak_visitors']} visitors a day, "
+        f"visit duration at most {cluster['max_visit_duration']:.0f} s"
+    )
+
+
 class PlausibleClient:
     def __init__(self, api_key: str, *, timeout: float = 30.0) -> None:
         if not api_key.strip():
@@ -1997,6 +2083,32 @@ def build_channel_section(
     return channels
 
 
+def build_os_section(
+    client: PlausibleClient,
+    *,
+    site_id: str,
+    os_name: str,
+    current: list[str],
+    previous: list[str],
+    goal_filter: list[Any] | None,
+) -> dict[str, Any]:
+    """Visitors and primary KPI visitors of one operating system. A failed query leaves the numbers empty."""
+    os_filter = ["is", "visit:os", [os_name]]
+    entry: dict[str, Any] = {"os": os_name, "visitors": {}, "conversion_visitors": {}}
+    try:
+        for label, window in (("current", current), ("previous", previous)):
+            entry["visitors"][label] = _first_metric(
+                client.query({"site_id": site_id, "metrics": ["visitors"], "date_range": window, "filters": [os_filter]})
+            )
+            if goal_filter is not None:  # no matching goal: unknown, not zero
+                entry["conversion_visitors"][label] = organic_conversion.kpi_visitors(
+                    client, site_id, window, goal_filter, [os_filter]
+                )
+    except Exception:  # noqa: BLE001 - isolated: the all-traffic report must still be written
+        return {"os": os_name, "visitors": {}, "conversion_visitors": {}}
+    return entry
+
+
 def build_plausible_section(
     client: PlausibleClient,
     *,
@@ -2117,6 +2229,14 @@ def build_plausible_section(
         client, site_id=site_id, current=current, previous=previous,
         conversion_filter=channel_filter, conversion_names=channel_names,
     )
+    os_name = str((conversion or {}).get("os") or "").strip()
+    if os_name and primary is not None:
+        goal_filter = channel_filter
+        if primary["match"] == "legacy":
+            goal_filter = organic_conversion.kpi_filter(legacy_names, [])
+        section["os"] = build_os_section(
+            client, site_id=site_id, os_name=os_name, current=current, previous=previous, goal_filter=goal_filter
+        )
     if kpis:
         try:
             section["conversion"] = build_conversion_section(
@@ -2897,7 +3017,7 @@ def build_headline(
             coverage = str(row.get("coverage_state", ""))
             if verdict == "PASS" or coverage.startswith("Submitted and indexed"):
                 indexed_urls += 1
-    return {
+    headline = {
         "gsc_impressions": current.get("impressions"),
         "gsc_impressions_prev": previous.get("impressions"),
         "gsc_clicks": current.get("clicks"),
@@ -2959,6 +3079,16 @@ def build_headline(
         "published_urls": published_urls if index.get("status") == "ok" else None,
         "sitemap_urls": index.get("sitemap_urls") if index.get("status") == "ok" else None,
     }
+    os_section = plausible.get("os") if plausible.get("status") == "ok" else None
+    if os_section:
+        headline["os_filter"] = os_section["os"]
+        for window, suffix in (("current", ""), ("previous", "_prev")):
+            total = channel_value(os_section, "visitors", window)
+            clickers = channel_value(os_section, "conversion_visitors", window)
+            headline[f"os_visitors{suffix}"] = total
+            headline[f"os_conversion_visitors{suffix}"] = clickers
+            headline[f"os_conversion_rate{suffix}"] = _rate(clickers, total)
+    return headline
 
 
 def build_report(
@@ -3142,6 +3272,13 @@ def build_report(
         if hasattr(plausible_client, "exclude_days"):
             plausible_client.exclude_days = set(bot_days)
     report["bot_days"] = bot_days
+    report["bot_clusters"] = []
+    cluster_cfg = {**DEFAULT_THRESHOLDS["bot_clusters"], **(thresholds.get("bot_clusters") or {})}
+    if plausible_client is not None and cluster_cfg.get("enabled", True):
+        try:
+            report["bot_clusters"] = fetch_bot_clusters(plausible_client, plausible_site, windows, cluster_cfg, bot_days)
+        except Exception as error:  # noqa: BLE001 - a warning only: never fail the report for it
+            report["bot_clusters_error"] = short_error_message(error)
     if plausible_client is not None:
         try:
             report["plausible"] = build_plausible_section(

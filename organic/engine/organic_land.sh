@@ -13,7 +13,7 @@
 # REMOTE (default `origin`) is the push target. Prints the pull request URL on the last line.
 set -euo pipefail
 
-workflow=$(python3 organic/engine/organic_config.py get merge.required_check_workflow)
+workflow=$(python3 "${ORGANIC_DIR:-organic}/engine/organic_config.py" get merge.required_check_workflow)
 if [ -z "$workflow" ]; then
   echo "merge.required_check_workflow is not set" >&2
   exit 2

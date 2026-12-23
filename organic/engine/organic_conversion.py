@@ -23,11 +23,15 @@ import re
 import ssl
 import statistics
 import subprocess
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any, Callable
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import organic_config  # noqa: E402
 
 USER_AGENT = "OrganicLoopConversion/1.0"
 KPI_PATH = "/api/admin/kpis"
@@ -621,14 +625,18 @@ def git_merge_date(root: Path, experiment_date: dt.date) -> dt.date | None:
     """Date the run's pull request landed on the checked-out branch, or None when it did not.
 
     Looks for the squash commit `Organic <ISO week>: ...` (or a merge commit of branch
-    `organic/<ISO week>`). The notes-only commit `Organic <week>: log` is not a site change.
+    `<branch prefix>/<ISO week>`). The notes-only commit `Organic <week>: log` is not a site change.
     Needs full history (the workflow checks out with fetch-depth 0).
     """
     year, week, _ = experiment_date.isocalendar()
     label = f"{year}-W{week:02d}"
     try:
         out = subprocess.run(
-            ["git", "log", "--format=%cI%x09%s", "-n", "600"], cwd=root, capture_output=True, text=True, check=False
+            ["git", "log", "--format=%cI%x09%s", "-n", "600", "--", organic_config.ORGANIC_DIR],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
         ).stdout
     except OSError:
         return None
@@ -637,7 +645,7 @@ def git_merge_date(root: Path, experiment_date: dt.date) -> dt.date | None:
         stamp, _, subject = line.partition("\t")
         if subject.startswith(f"Organic {label}:") and not re.search(r":\s*log\b", subject):
             pass
-        elif f"organic/{label}" in subject:
+        elif f"{organic_config.BRANCH_PREFIX}/{label}" in subject:
             pass
         else:
             continue
