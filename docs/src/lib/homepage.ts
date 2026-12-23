@@ -6,6 +6,12 @@ import { resolveChapterItems } from "./homepageItems";
 export const downloadMicrocopy =
   "No signup. Works with Xcode 16+ and Xcode 27's Device Hub.";
 
+/** Who uses RocketSim, shown in the hero and in the brands row. */
+export const userStats = [
+  { value: "25,000+", label: "developers" },
+  { value: "250+", label: "teams" },
+];
+
 async function loadChapter(id: string) {
   const entry = await getEntry("homepage-chapter", id);
   if (!entry) {

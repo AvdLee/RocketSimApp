@@ -57,7 +57,7 @@ plans:
       yearly:
         amount: "In-app"
         period: ""
-        note: "US: $9.99/mo or $69.99/yr"
+        note: "App Store price per country"
     microcopy: "Upgrade in-app when Pro saves you time"
     cta:
       enable: true

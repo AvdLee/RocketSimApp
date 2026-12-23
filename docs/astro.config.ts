@@ -13,6 +13,7 @@ import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import type { Plugin, Transformer } from "unified";
 import type { Element, Root } from "hast";
 import { llmsTxtPostProcess } from "./src/integrations/llms-txt-post-process";
+import { rehypeTrackAppStoreLinks } from "./src/integrations/rehype-track-app-store-links";
 
 import config from "./src/config/config.json";
 
@@ -130,6 +131,7 @@ export default defineConfig({
   },
   markdown: {
     rehypePlugins: [
+      rehypeTrackAppStoreLinks,
       scopeToBlog(rehypeSlug),
       scopeToBlog(rehypeAutolinkHeadings, {
         behavior: "prepend",

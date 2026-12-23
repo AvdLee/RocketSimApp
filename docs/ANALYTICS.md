@@ -60,6 +60,24 @@ when comparing before and after.
 - `flows-hero` and `flows-footer` (`format=button`): the Free download buttons
   on `/flows/`.
 
+`App Store Install` placements added with the December 2026 tracking fixes.
+Totals rise from the deploy date without any change in behavior:
+
+- `pricing-bottom` (`surface=landing`): the bottom download button on
+  `/pricing/`, counted as `landing-cta-banner` before. Its Trial button now
+  sends `CTA: Pricing Bottom - Trial`.
+- `blog-inline` (`surface=blog`, `format=link`, `article=<slug>`): App Store
+  links in blog post text, tagged at build time.
+- `claim-offer-download` and `claim-offer-redeem` (`surface=claim-offer`).
+- `docs-team-seat` (`surface=docs`, `format=link`).
+
+On mobile, a tagged link that opens the download prompt now sends one
+`App Store Install` per tap. It sent two before, so event totals (not unique
+visitors) drop from the deploy date.
+
+Compare conversion on macOS visitors (`visit:os` is `Mac`). RocketSim is a Mac
+app, and bot traffic distorted all-visitor numbers in November 2026.
+
 Other homepage events: `CTA: Homepage Hero - For Teams`, and the Teams events
 above (`CTA: Homepage Split - Trial`, `CTA: Homepage Insights - Trial`,
 `CTA: Homepage Insights - Learn More`, `CTA: Homepage Mid 2 - Trial`). The
