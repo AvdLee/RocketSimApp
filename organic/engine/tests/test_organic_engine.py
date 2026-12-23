@@ -1,4 +1,5 @@
 import contextlib
+import os
 import datetime as dt
 import io
 import importlib.util
@@ -7,6 +8,11 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+
+# These tests describe the default layout (`organic/`), whatever the workflow sets for a site in a monorepo.
+os.environ["ORGANIC_DIR"] = "organic"
+os.environ["ORGANIC_BRANCH_PREFIX"] = "organic"
 
 ENGINE = Path(__file__).parents[1]
 
@@ -913,3 +919,72 @@ class CoreDocsTests(unittest.TestCase):
         self.assertIn("Acme or https://acme.test", text)
         self.assertIn("# Experiments log rules", text)
         self.assertNotIn("{{", text)
+
+
+class MonorepoLayoutTests(unittest.TestCase):
+    """A site in a subdirectory of a shared repo: ORGANIC_DIR and ORGANIC_BRANCH_PREFIX come from the workflow env."""
+
+    SITE_DIR = "RocketTrace/organic"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        engine = self.root / self.SITE_DIR / "engine"
+        engine.mkdir(parents=True)
+        for name in ("organic_config.py", "organic_conversion.py", "PLAYBOOK.core.md", "EXPERIMENTS.core.md"):
+            (engine / name).write_bytes((ENGINE / name).read_bytes())
+        self.engine = engine
+        self.date = "2026-12-01T10:00:00+00:00"
+
+    def python(self, code: str, cwd: Path | None = None) -> str:
+        import os as _os
+        import sys as _sys
+
+        env = {**_os.environ, "ORGANIC_DIR": self.SITE_DIR, "ORGANIC_BRANCH_PREFIX": "organic-rockettrace"}
+        result = subprocess.run(
+            [_sys.executable, "-c", f"import sys; sys.path.insert(0, {str(self.engine)!r})\n{code}"],
+            cwd=cwd or self.root, env=env, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout.strip()
+
+    def test_root_and_site_file_follow_the_directory(self):
+        out = self.python("import organic_config as c; print(c.default_root()); print(c.SITE_FILE); print(c.BRANCH_PREFIX)")
+        self.assertEqual(out.splitlines(), [str(self.root.resolve()), f"{self.SITE_DIR}/site.json", "organic-rockettrace"])
+
+    def test_engine_and_site_files_are_protected_at_the_subdirectory(self):
+        out = self.python("import organic_config as c; print('\\n'.join(c.ENGINE_PROTECTED))")
+        self.assertIn(f"{self.SITE_DIR}/engine/**", out)
+        self.assertNotIn("\norganic/engine/**", "\n" + out)
+
+    def test_core_docs_name_the_site_paths_and_branch_prefix(self):
+        out = self.python(
+            "import organic_config as c\n"
+            "cfg = {'name': 'RocketTrace', 'base_url': 'https://x.test', 'merge': {'mode': 'auto'}}\n"
+            "print(c.render_core_docs(cfg, c.Path(c.__file__).parent))"
+        )
+        self.assertIn("`RocketTrace/organic/site.json`", out)
+        self.assertIn("`organic-rockettrace/YYYY-Www`", out)
+        self.assertNotIn("`organic/site.json`", out)
+
+    def test_merge_date_only_counts_this_sites_commits(self):
+        def git(*args):
+            subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True,
+                           env={"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+                                "GIT_COMMITTER_EMAIL": "t@t", "PATH": __import__("os").environ["PATH"],
+                                "GIT_COMMITTER_DATE": self.date, "GIT_AUTHOR_DATE": self.date})
+
+        git("init", "-q")
+        self.date = "2026-12-01T10:00:00+00:00"
+        (self.root / "RocketData" / "organic").mkdir(parents=True)
+        (self.root / "RocketData" / "organic" / "EXPERIMENTS.md").write_text("x")
+        git("add", "RocketData"); git("commit", "-qm", "Organic 2026-W49: other site title")
+        self.date = "2026-12-05T10:00:00+00:00"
+        (self.root / self.SITE_DIR / "EXPERIMENTS.md").write_text("x")
+        git("add", "-A"); git("commit", "-qm", "Organic 2026-W49: this site title")
+        out = self.python(
+            "import datetime as dt, organic_conversion as c\n"
+            "print(c.git_merge_date(c.Path('.'), dt.date(2026, 12, 3)))"
+        )
+        self.assertEqual(out, "2026-12-05")

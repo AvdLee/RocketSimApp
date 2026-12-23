@@ -10,13 +10,23 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 import sys
 from pathlib import Path
 from typing import Any
 
-ORGANIC_DIR = "organic"
+# One repository can hold several sites (a monorepo): each gets its own directory and branch prefix, set
+# through the workflow's `env` block (`ORGANIC_DIR=RocketTrace/organic`, `ORGANIC_BRANCH_PREFIX=organic-rockettrace`).
+# Site paths in site.json (content_dir, writable, checks.working_directory) stay relative to the repository root.
+ORGANIC_DIR = os.environ.get("ORGANIC_DIR", "").strip("/") or "organic"
+BRANCH_PREFIX = os.environ.get("ORGANIC_BRANCH_PREFIX", "").strip("/") or "organic"
 SITE_FILE = f"{ORGANIC_DIR}/site.json"
+
+
+def default_root() -> Path:
+    """Repository root. The engine lives in <root>/<ORGANIC_DIR>/engine/, so it is that many levels up."""
+    return Path(__file__).resolve().parents[1 + len(ORGANIC_DIR.split("/"))]
 REQUIRED_KEYS = ("id", "name", "base_url", "gsc_site", "plausible_site")
 
 DEFAULT_SITE: dict[str, Any] = {
@@ -45,6 +55,9 @@ DEFAULT_SITE: dict[str, Any] = {
         "kpis": [],
         "secondary": [],
         "breakdown_props": [],
+        # Qualified audience: a Plausible `visit:os` value (for example "Mac"). When set, the report adds that
+        # OS's visitors, primary KPI visitors and rate as the headline KPI next to the all-traffic numbers.
+        "os": "",
         "lane": {
             "enabled": False,
             "merge_mode": "manual",
@@ -237,6 +250,8 @@ def kpi_line(kpi: dict[str, Any]) -> str:
 
 def validate_conversion(conversion: dict[str, Any]) -> None:
     validate_kpis(conversion.get("kpis", []))
+    if not isinstance(conversion.get("os", ""), str):
+        raise ConfigError("conversion.os must be a Plausible operating system name, for example \"Mac\"")
     lane = conversion["lane"]
     if lane["merge_mode"] not in ("auto", "manual"):
         raise ConfigError("conversion.lane.merge_mode must be 'auto' or 'manual'")
@@ -283,7 +298,7 @@ def load_site_config(path: Path) -> dict[str, Any]:
 
 
 def default_config_path(root: Path | None = None) -> Path:
-    base = root if root is not None else Path(__file__).resolve().parents[2]
+    base = root if root is not None else default_root()
     return base / SITE_FILE
 
 
@@ -313,6 +328,10 @@ def render_core_docs(config: dict[str, Any], engine_dir: Path | None = None) -> 
         text = (engine_dir / name).read_text(encoding="utf-8")
         for key, value in values.items():
             text = text.replace("{{" + key + "}}", str(value))
+        text = text.replace("`organic/YYYY-Www`", f"`{BRANCH_PREFIX}/YYYY-Www`")
+        if ORGANIC_DIR != "organic":
+            # Generic text names files as `organic/...`; this site keeps them elsewhere.
+            text = re.sub(r"(?<![\w/-])organic/(?=[A-Za-z.*`])", ORGANIC_DIR + "/", text)
         parts.append(text.rstrip("\n"))
     return "\n\n".join(parts) + "\n"
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Runs checks.commands from organic/site.json inside checks.working_directory, stops at the first
+# Runs checks.commands from $ORGANIC_DIR/site.json (default organic) inside checks.working_directory, stops at the first
 # failure and appends the output to the log file given as the first argument.
 # Run from the repository root. AGENT_KEY (the Cursor key) is removed from the check environment.
 set -u -o pipefail
 log="${1:?usage: organic_checks.sh <log file>}"
 root="$(pwd)"
-config="$root/organic/engine/organic_config.py"
+config="$root/${ORGANIC_DIR:-organic}/engine/organic_config.py"
 # Fail closed: an unreadable config must never look like passing checks.
 directory="$(python3 "$config" get checks.working_directory)" || exit 1
 commands="$(python3 "$config" get checks.commands)" || exit 1

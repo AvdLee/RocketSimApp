@@ -918,7 +918,7 @@ def run_test_email(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--root", type=Path, default=organic_config.default_root())
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--dry-run", action="store_true")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -938,7 +938,7 @@ def main(argv: list[str] | None = None) -> int:
     repository = os.environ.get("GITHUB_REPOSITORY", "")
     default_branch = os.environ.get("DEFAULT_BRANCH", "") or "main"
     report_url = (
-        f"https://github.com/{repository}/blob/{default_branch}/organic/reports/latest.md" if repository else None
+        f"https://github.com/{repository}/blob/{default_branch}/{organic_config.ORGANIC_DIR}/reports/latest.md" if repository else None
     )
     try:
         site = organic_config.load_site_config(args.root / organic_config.SITE_FILE)

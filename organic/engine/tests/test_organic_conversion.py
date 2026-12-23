@@ -1,4 +1,5 @@
 import datetime as dt
+import os
 import importlib.util
 import io
 import json
@@ -6,6 +7,11 @@ import sys
 import unittest
 import urllib.error
 from pathlib import Path
+
+
+# These tests describe the default layout (`organic/`), whatever the workflow sets for a site in a monorepo.
+os.environ["ORGANIC_DIR"] = "organic"
+os.environ["ORGANIC_BRANCH_PREFIX"] = "organic"
 
 ENGINE = Path(__file__).parents[1]
 sys.path.insert(0, str(ENGINE))

@@ -1,4 +1,5 @@
 import datetime as dt
+import os
 import importlib.util
 import json
 import tempfile
@@ -6,6 +7,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+
+
+# These tests describe the default layout (`organic/`), whatever the workflow sets for a site in a monorepo.
+os.environ["ORGANIC_DIR"] = "organic"
+os.environ["ORGANIC_BRANCH_PREFIX"] = "organic"
 
 SCRIPT_PATH = Path(__file__).parents[1] / "organic_report.py"
 SPEC = importlib.util.spec_from_file_location("organic_report", SCRIPT_PATH)
@@ -1272,6 +1278,88 @@ class ChannelReportTests(unittest.TestCase):
         )
         self.assertEqual(headline["organic_visitors"], 7)
         self.assertIsNone(headline["ai_conversion_visitors"])
+
+
+class BotClusterAndOsHeadlineTests(unittest.TestCase):
+    """Synthetic numbers: a bot source that lands for a second inside the report window."""
+
+    GOAL = "App Store Click"
+    ROWS = [  # [day, source], [visitors, visit duration]
+        (["2026-12-01", "bot-farm"], [400, 1]),
+        (["2026-12-02", "bot-farm"], [300, 0]),
+        (["2026-12-05", "bot-farm"], [3000, 1]),  # an excluded bot day: no longer counted
+        (["2026-12-03", "Google"], [500, 90]),  # many visitors who stay
+        (["2026-12-03", "tiny"], [100, 1]),  # not more than 100
+        (["2026-12-03", "quick"], [200, 5]),  # not under 5 seconds
+    ]
+
+    class Client:
+        exclude_days: set = set()
+
+        def __init__(self):
+            self.queries = []
+
+        def query(self, body):
+            self.queries.append(body)
+            dimensions = body.get("dimensions")
+            if dimensions == ["time:day", "visit:source"]:
+                rows = BotClusterAndOsHeadlineTests.ROWS
+                return {"results": [{"dimensions": d, "metrics": m} for d, m in rows]}
+            if dimensions == ["time:day"]:
+                rows = BotDayTests._rows({"2026-12-05": (3200.0, 1.0)})
+                return {"results": [{"dimensions": [day], "metrics": [v, d]} for day, v, d in rows]}
+            if dimensions == ["event:goal"]:
+                return {"results": [{"dimensions": [BotClusterAndOsHeadlineTests.GOAL], "metrics": [60, 70, 3.0]}]}
+            if dimensions:
+                return {"results": []}
+            filters = body.get("filters") or []
+            mac = ["is", "visit:os", ["Mac"]] in filters
+            goal = any(item[1] == "event:goal" for item in filters)
+            return {"results": [{"metrics": [(40 if mac else 60) if goal else (200 if mac else 2000)]}]}
+
+    def report(self, os_name):
+        conversion = {
+            "kpis": [{"id": "click", "label": "App Store clicks", "goal_terms": [self.GOAL], "primary": True}],
+            "secondary": [], "breakdown_props": [], "lane": {"min_page_visitors": 100},
+        }
+        if os_name:
+            conversion["os"] = os_name
+        client = self.Client()
+        report = organic.build_report(
+            today=dt.date(2026, 12, 23), thresholds=organic.DEFAULT_THRESHOLDS, base_url="https://demo.example",
+            gsc_site="sc-domain:demo.example", plausible_site="demo.example", content_dir=Path("/nonexistent"),
+            gsc_client_factory=lambda: None, plausible_client_factory=lambda: client,
+            http_text_fetcher=lambda url: SAMPLE_SITEMAP_0 if "sitemap-0" in url else SAMPLE_SITEMAP_INDEX,
+            http_status_fetcher=lambda _url: 200, site_config={"conversion": conversion},
+        )
+        return report, client
+
+    def test_bot_cluster_is_warned_about(self):
+        report, _client = self.report(None)
+        self.assertEqual(report["bot_days"], ["2026-12-05"])
+        self.assertEqual(report["bot_clusters"], [{
+            "source": "bot-farm", "days": ["2026-12-01", "2026-12-02"], "peak_visitors": 400, "max_visit_duration": 1.0,
+        }])
+        self.assertIn("bot_clusters", [item["id"] for item in report["findings"] if item["severity"] == "attention"])
+        markdown = organic.render_markdown(report)
+        self.assertIn("**Warning, bot cluster", markdown)
+        self.assertIn("bot-farm: 2 day(s) (2026-12-01 to 2026-12-02), up to 400 visitors a day", markdown)
+
+    def test_os_filter_adds_headline_fields_and_keeps_all_traffic_ones(self):
+        report, _client = self.report("Mac")
+        headline = report["headline"]
+        self.assertEqual((headline["os_visitors"], headline["os_conversion_visitors"], headline["os_conversion_rate"]), (200, 40, 0.2))
+        self.assertEqual(headline["os_conversion_rate_prev"], 0.2)
+        self.assertEqual((headline["plausible_visitors"], headline["conversion_visitors"], headline["conversion_rate"]), (2000, 60, 0.03))
+        markdown = organic.render_markdown(report)
+        self.assertIn("| **Mac conversion rate** | 20.0% | 20.0% |", markdown)
+        self.assertLess(markdown.index("**Mac visitors**"), markdown.index("GSC impressions"))
+
+    def test_without_os_filter_nothing_changes(self):
+        report, client = self.report(None)
+        self.assertFalse([key for key in report["headline"] if key.startswith("os_")])
+        self.assertNotIn("os", report["plausible"])
+        self.assertNotIn("visit:os", json.dumps(client.queries))
 
 
 if __name__ == "__main__":
