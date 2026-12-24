@@ -1,7 +1,8 @@
-# 17.0.1
+# 17.0.1 (347)
 
 **Improved:**
 
+- CLI & Agent: a new "Live preview for agents" setting lets you stop agents from starting a browser preview and putting its link in their answers. (Thanks, K. Oelfke!)
 - Build Insights: if Xcode stores your DerivedData somewhere other than the default location, such as on an external drive, next to your workspace, or in git worktrees, add those folders under Settings > Build Insights so your builds show up and sync with your team. RocketSim keeps a folder when its drive is disconnected and reads it again as soon as the drive returns.
 - Flows: the shared flow page has an evenly padded toolbar, a comment badge that floats next to its button instead of being cropped, and a dismissible tip that points reviewers to the comment button.
 - Flow demo videos: the pointer no longer jumps or pops. It fades in before the first tap, glides from one tap to the next, follows swipes, and fades out after the last tap. When the app takes a while before the next step (typing, loading, scrolling), it fades out after the tap and fades back in near the next one.
@@ -11,6 +12,7 @@
 
 **Fixed:**
 
+- Live preview: taps and swipes keep working after the Simulator restarts, and the picture no longer freezes on the screen from before the restart. (Thanks, K. Oelfke!)
 - Browser preview: clicks no longer stop working while the simulator image keeps updating. If a click is not delivered, RocketSim now recovers the input by itself, and the diagnostics report shows the state of your browser previews.
 - Deeplinks: "Run from Clipboard" and the other menu bar actions now open in the Simulator window that is in front, even when Xcode or another app is active, and pick the right device when two simulators share a name but run different iOS versions. Thanks to A. Zilbershtein for reporting this.
 - Compare: adding a file with the same name as one you already compared no longer fails. RocketSim saves it as a numbered copy, like "Sample 2.png".
