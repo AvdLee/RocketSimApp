@@ -11,7 +11,7 @@ imageCaption: "RocketSim Camera Simulation lets your Simulator app receive your 
 
 The **iOS Simulator camera** is one of those things you expect to just work until you build a feature that depends on it. A QR scanner, document scanner, profile photo picker, or video onboarding flow quickly reminds you that the Simulator does not expose a real camera like an iPhone does.
 
-That usually means you switch to a physical device, grant camera permissions, reproduce the flow, and then go back to Xcode for the next change. It works, but it is slow. RocketSim Camera Simulation closes that gap by streaming your Mac's camera into the Simulator through [RocketSim Connect](/docs/getting-started/setting-up-rocketsim-connect). In other words, it works as an iPhone camera simulator that keeps you in Xcode.
+That usually means you switch to a physical device, grant camera permissions, reproduce the flow, and then go back to Xcode for the next change. It works, but it is slow. RocketSim Camera Simulation closes that gap by streaming your Mac's camera into the Simulator through [RocketSim Connect](/docs/getting-started/setting-up-rocketsim-connect/). In other words, it works as an iPhone camera simulator that keeps you in Xcode.
 
 ## Why camera testing is slow
 
@@ -23,7 +23,7 @@ I have made this mistake myself while building camera-related flows: I postponed
 
 ## Use RocketSim as an iPhone camera simulator
 
-[RocketSim's Simulator Camera Support](/docs/features/capturing/simulator-camera-support) and the [Simulator Camera feature overview](/features/simulator-camera/) explain how it works. It lets your app receive a camera stream while running in the iOS Simulator. You keep your normal Simulator workflow, but RocketSim provides the media input.
+[RocketSim's Simulator Camera Support](/docs/features/capturing/simulator-camera-support/) and the [Simulator Camera feature overview](/features/simulator-camera/) explain how it works. It lets your app receive a camera stream while running in the iOS Simulator. You keep your normal Simulator workflow, but RocketSim provides the media input.
 
 <figure>
   <video
@@ -40,7 +40,7 @@ I have made this mistake myself while building camera-related flows: I postponed
   </figcaption>
 </figure>
 
-Follow the [setup guide in the documentation](/docs/features/capturing/simulator-camera-support) for the full steps. The setup has two parts. First, enable Camera Simulation from the Capture side window tab. Second, integrate RocketSim Connect using the in-app instructions so your debug build can receive the stream.
+Follow the [setup guide in the documentation](/docs/features/capturing/simulator-camera-support/) for the full steps. The setup has two parts. First, enable Camera Simulation from the Capture side window tab. Second, integrate RocketSim Connect using the in-app instructions so your debug build can receive the stream.
 
 Once connected, your app can go through the same camera-dependent flow in the Simulator. That means you can test the UI, permission copy, scanner state, loading indicators, and fallback screens without leaving your Mac.
 
@@ -95,4 +95,4 @@ That makes RocketSim a practical daily tool rather than a final hardware certifi
 
 The iOS Simulator camera is not a physical camera replacement by default, which is why camera-heavy apps often force you back onto a device. RocketSim Camera Simulation gives you a faster middle ground: stream media into the Simulator, validate your camera UI, and test fallback states while staying in your normal Xcode workflow.
 
-If you have a camera flow in your app, install [RocketSim from the Mac App Store](https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=ios-simulator-camera&mt=8) and run one pass with the [Simulator Camera Support documentation](/docs/features/capturing/simulator-camera-support) next to you. You can also check Apple's [AVFoundation documentation](https://developer.apple.com/documentation/avfoundation) if you want to learn more about the camera APIs behind many iOS capture flows. Feel free to reach out on [X/Twitter](https://x.com/twannl) or [open an issue on GitHub](https://github.com/AvdLee/RocketSimApp/issues) if you run into anything or have feature ideas. Thanks!
+If you have a camera flow in your app, install [RocketSim from the Mac App Store](https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=ios-simulator-camera&mt=8) and run one pass with the [Simulator Camera Support documentation](/docs/features/capturing/simulator-camera-support/) next to you. You can also check Apple's [AVFoundation documentation](https://developer.apple.com/documentation/avfoundation) if you want to learn more about the camera APIs behind many iOS capture flows. Feel free to reach out on [X/Twitter](https://x.com/twannl) or [open an issue on GitHub](https://github.com/AvdLee/RocketSimApp/issues) if you run into anything or have feature ideas. Thanks!

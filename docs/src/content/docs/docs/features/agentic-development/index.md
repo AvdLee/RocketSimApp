@@ -23,7 +23,7 @@ With the RocketSim Agent Skill installed from **Settings → CLI & Agent**, your
 - Open a live Browser Preview for hands-on testing and visual feedback
 - Audit accessibility on the visible screen, fix the findings, and validate the fixes
 - Capture and control iPhone Duo Simulators, including the hinge pose
-- Save the steps it takes as [flows](/docs/features/agentic-development/flows), replay them with one command, apply your feedback from the flow review page, and apply the comments of reviewers you shared a flow with online (RocketSim 17.0.0)
+- Save the steps it takes as [flows](/docs/features/agentic-development/flows/), replay them with one command, apply your feedback from the flow review page, and apply the comments of reviewers you shared a flow with online (RocketSim 17.0.0)
 - Rotate iPhone and iPad Simulators and apply the locations you saved in RocketSim
 
 ## What you can do with it
@@ -36,7 +36,7 @@ Ask your agent to move through multi-step flows like onboarding, login, settings
 
 Instead of relying only on screenshots or brittle coordinate taps, the agent can read accessibility elements and use semantic interactions whenever possible. That makes the loop much closer to how a developer would inspect the same screen manually.
 
-Once a path works, the agent saves it as a [flow](/docs/features/agentic-development/flows) and replays it with `rocketsim flow <name>` instead of tapping through every screen again. The flow review page shows real screenshots of each step, lets you comment on any element, and your agent applies the comments while the page shows its progress.
+Once a path works, the agent saves it as a [flow](/docs/features/agentic-development/flows/) and replays it with `rocketsim flow <name>` instead of tapping through every screen again. The flow review page shows real screenshots of each step, lets you comment on any element, and your agent applies the comments while the page shows its progress.
 
 ### Validate UI after code changes
 
@@ -48,7 +48,7 @@ Run `rocketsim accessibility-audit` to find missing labels, small tap targets, l
 
 ### Profile performance with RocketTrace
 
-When the app feels slow, record a trace from RocketSim's [Performance Trace](/docs/features/performance/performance-trace) tab and let [RocketTrace](https://rockettrace.app/?utm_source=rocketsim&utm_medium=referral&utm_campaign=rockettrace&utm_content=agentic_development_docs) analyze it. RocketTrace ranks hangs, dropped frames, SwiftUI updates, and Swift Concurrency problems by measured time. It also ships its own CLI and Agent Skill, so your agent can read the ranked findings, fix the most expensive one, and record again to confirm the result.
+When the app feels slow, record a trace from RocketSim's [Performance Trace](/docs/features/performance/performance-trace/) tab and let [RocketTrace](https://rockettrace.app/?utm_source=rocketsim&utm_medium=referral&utm_campaign=rockettrace&utm_content=agentic_development_docs) analyze it. RocketTrace ranks hangs, dropped frames, SwiftUI updates, and Swift Concurrency problems by measured time. It also ships its own CLI and Agent Skill, so your agent can read the ranked findings, fix the most expensive one, and record again to confirm the result.
 
 ### Reproduce bugs in context
 
@@ -84,7 +84,7 @@ RocketSim runs continuously alongside the Simulator. Because there is already a 
 
 On the public [simulator-use benchmark](https://simulator-use.dev/benchmarks) in November 2026, a RocketSim sign-in took **2.7 seconds on 161 tokens**, the lowest token count and the second fastest of ten tools: **9.7× fewer tokens** than XcodeBuildMCP (now MobileBuildMCP) and **79× fewer** than Xcode MCP. Its **0.35 second tap** is the quickest among the tools that report what the tap did.
 
-Read [how we test and improve the RocketSim CLI and Agent Skill](/blog/testing-ai-agents-ios-simulator) for the scenarios, methodology, limitations, and improvement findings.
+Read [how we test and improve the RocketSim CLI and Agent Skill](/blog/testing-ai-agents-ios-simulator/) for the scenarios, methodology, limitations, and improvement findings.
 
 ### Compact screen summaries
 
@@ -98,7 +98,7 @@ Agents can target elements by label, type, or value instead of guessing coordina
 
 ### Agent-optimized protocol
 
-The CLI uses RocketSim's [`rs/1` protocol](/docs/features/agentic-development/rs1-protocol) for agent workflows. You do not need to learn the protocol details; the important part is that it is designed for compact, reliable interaction through the running RocketSim app.
+The CLI uses RocketSim's [`rs/1` protocol](/docs/features/agentic-development/rs1-protocol/) for agent workflows. You do not need to learn the protocol details; the important part is that it is designed for compact, reliable interaction through the running RocketSim app.
 
 ### Version-matched automation
 
@@ -114,14 +114,14 @@ RocketSim's agentic development support has three layers:
 
 Install both the command line tool and Agent Skill from **RocketSim → Settings → CLI & Agent**. RocketSim creates symlinks into your chosen folders, so the CLI and skill keep pointing at the latest installed app.
 
-For most AI coding tools, install the [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill) as well. The skill teaches your agent when to read elements, when to wait, when to interact semantically, and when to fall back to a screenshot.
+For most AI coding tools, install the [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill/) as well. The skill teaches your agent when to read elements, when to wait, when to interact semantically, and when to fall back to a screenshot.
 
 ## Learn more
 
-- [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli) — how agents inspect and interact with the Simulator
-- [Navigation Flows](/docs/features/agentic-development/flows) — save and replay multi-step navigation paths (RocketSim 17.0.0)
-- [Browser Preview](/docs/features/agentic-development/browser-preview) — stream, control, and visually review a Simulator from your browser
-- [Agent Skill](/docs/features/agentic-development/agent-skill) — how to install the recommended agent workflow
-- [Performance Trace](/docs/features/performance/performance-trace) — record a trace from RocketSim and let RocketTrace analyze it
-- [CLI & Agent settings](/docs/settings/cli-and-agent) — how to install the CLI and skill from RocketSim
-- [How we test AI agents for the iOS Simulator](/blog/testing-ai-agents-ios-simulator) — repeatable scenarios, benchmark methodology, and results
+- [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli/) — how agents inspect and interact with the Simulator
+- [Navigation Flows](/docs/features/agentic-development/flows/) — save and replay multi-step navigation paths (RocketSim 17.0.0)
+- [Browser Preview](/docs/features/agentic-development/browser-preview/) — stream, control, and visually review a Simulator from your browser
+- [Agent Skill](/docs/features/agentic-development/agent-skill/) — how to install the recommended agent workflow
+- [Performance Trace](/docs/features/performance/performance-trace/) — record a trace from RocketSim and let RocketTrace analyze it
+- [CLI & Agent settings](/docs/settings/cli-and-agent/) — how to install the CLI and skill from RocketSim
+- [How we test AI agents for the iOS Simulator](/blog/testing-ai-agents-ios-simulator/) — repeatable scenarios, benchmark methodology, and results

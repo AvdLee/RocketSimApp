@@ -125,8 +125,8 @@ Adjust the path if you've installed RocketSim elsewhere. The `.nocache` suffix e
 
 Once set up, these features become available:
 
-- [Simulator Camera Support](/docs/features/capturing/simulator-camera-support)
-- [Network Traffic Monitoring](/docs/features/networking/network-traffic-monitoring)
+- [Simulator Camera Support](/docs/features/capturing/simulator-camera-support/)
+- [Network Traffic Monitoring](/docs/features/networking/network-traffic-monitoring/)
 
 ## Privacy
 

@@ -9,7 +9,7 @@ This is useful when you want Claude, ChatGPT, or another coding assistant to rev
 
 ## Where to find it
 
-Open either [Network Traffic Monitoring](/docs/features/networking/network-traffic-monitoring) from the side window's **Networking** tab, or [Networking Insights](/docs/features/networking/networking-insights), then use the toolbar's copy menu.
+Open either [Network Traffic Monitoring](/docs/features/networking/network-traffic-monitoring/) from the side window's **Networking** tab, or [Networking Insights](/docs/features/networking/networking-insights/), then use the toolbar's copy menu.
 
 From there, RocketSim gives you two paths:
 

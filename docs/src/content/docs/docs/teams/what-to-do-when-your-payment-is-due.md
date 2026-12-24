@@ -40,7 +40,7 @@ RocketSim still works for now, but if the invoice stays unpaid, RocketSim Pro
 will be switched off for the whole team after the date shown in the app.
 
 Could you (or whoever handles billing) pay the open invoice? The steps are here:
-https://rocketsim.app/docs/teams/what-to-do-when-your-payment-is-due/
+https://www.rocketsim.app/docs/teams/what-to-do-when-your-payment-is-due/
 
 Thanks!
 ```

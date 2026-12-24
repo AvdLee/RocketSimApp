@@ -287,6 +287,40 @@ test("legacy HTML redirects point directly to built pages", () => {
   }
 });
 
+test("internal links point straight at a page", () => {
+  // GitHub Pages answers a missing trailing slash with a 301 and Astro
+  // redirects are meta refresh pages, so both cost crawlers an extra hop.
+  const pages = distHtmlFiles().map((file) => ({
+    path: `/${file.slice(DIST.length)}`.replace(/index\.html$/, ""),
+    html: readFileSync(file, "utf8"),
+  }));
+  const redirects = new Set(
+    pages
+      .filter(({ html }) => /<meta http-equiv="refresh"/i.test(html))
+      .map(({ path }) => path),
+  );
+  assert.ok(redirects.has("/docs/getting-started/"));
+
+  const offenders = pages.flatMap(({ path, html }) =>
+    [
+      ...html
+        .replace(/<script\b[\s\S]*?<\/script>/g, "")
+        .matchAll(/<a\b[^>]*?\shref="([^"]*)"/g),
+    ].flatMap(([, href]) => {
+      const url = new URL(href, `https://www.rocketsim.app${path}`);
+      if (!/^(?:www\.|docs\.)?rocketsim\.app$/.test(url.hostname)) return [];
+      const file = join(DIST, decodeURIComponent(url.pathname));
+      const isPage = url.pathname.endsWith("/")
+        ? existsSync(join(file, "index.html")) && !redirects.has(url.pathname)
+        : existsSync(file) && statSync(file).isFile();
+      return url.origin === "https://www.rocketsim.app" && isPage
+        ? []
+        : [`${path} -> ${href}`];
+    }),
+  );
+  assert.deepEqual(offenders, []);
+});
+
 test("Teams docs live under /docs/teams with redirects from the old URLs", () => {
   const guide = readDist("docs/teams/activating-your-team-seat/index.html");
   assert.match(guide, /Activate Your RocketSim for Teams Seat/);
