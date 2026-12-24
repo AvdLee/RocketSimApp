@@ -57,7 +57,7 @@ That is why RocketSim's CLI talks to the running Mac app instead of starting fro
 
 On the public [simulator-use benchmark](https://simulator-use.dev/benchmarks) in November 2026, a RocketSim sign-in took **2.7 seconds on 161 tokens**, the lowest token count and the second fastest of ten tools: **9.7× fewer tokens** than XcodeBuildMCP (now MobileBuildMCP) and **79× fewer** than Xcode MCP. Its **0.35 second tap** is the quickest among the tools that report what the tap did.
 
-Those numbers matter because they show up directly in your day-to-day agent loop. A smaller screen summary gives the model more room to reason about the task, while lower total command time reduces waiting across a longer flow. You can read [how we test the CLI and Agent Skill](/blog/testing-ai-agents-ios-simulator) for the scenarios, methodology, limitations, and improvement findings.
+Those numbers matter because they show up directly in your day-to-day agent loop. A smaller screen summary gives the model more room to reason about the task, while lower total command time reduces waiting across a longer flow. You can read [how we test the CLI and Agent Skill](/blog/testing-ai-agents-ios-simulator/) for the scenarios, methodology, limitations, and improvement findings.
 
 ## Accessibility elements beat screenshots
 
@@ -71,7 +71,7 @@ RocketSim can still fall back to screenshots when the accessibility data is not 
 
 ## Use the RocketSim Agent Skill
 
-You can call the [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli) yourself, but agents perform better when they know the right sequence of commands. The [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill) teaches Cursor, Claude, Codex, Xcode, and other coding tools how to use RocketSim safely.
+You can call the [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli/) yourself, but agents perform better when they know the right sequence of commands. The [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill/) teaches Cursor, Claude, Codex, Xcode, and other coding tools how to use RocketSim safely.
 
 The skill nudges the agent to:
 
@@ -116,10 +116,10 @@ Screenshots are expensive context and do not always tell an agent which controls
 
 ### Which coding agents can use the RocketSim Agent Skill?
 
-The [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill) teaches Cursor, Claude, Codex, Xcode, and other coding tools how to use RocketSim safely.
+The [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill/) teaches Cursor, Claude, Codex, Xcode, and other coding tools how to use RocketSim safely.
 
 ## Conclusion
 
 AI agents become much more useful for iOS development when they can navigate the iOS Simulator. RocketSim gives them a practical control layer: compact accessibility summaries, semantic interactions, waits, screenshots, videos, and a version-matched Agent Skill that explains how to use everything together.
 
-If you already use a coding agent for iOS work, install [RocketSim from the Mac App Store](https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=ai-agents-ios-simulator&mt=8), then open **Settings → CLI & Agent** and install the command line tool plus the [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill). You can also read Apple's [accessibility overview](https://developer.apple.com/accessibility/) to understand why structured UI metadata matters for both users and agents. Feel free to reach out on [X/Twitter](https://x.com/twannl) or [open an issue on GitHub](https://github.com/AvdLee/RocketSimApp/issues) if you have ideas for better agent workflows. Thanks!
+If you already use a coding agent for iOS work, install [RocketSim from the Mac App Store](https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=ai-agents-ios-simulator&mt=8), then open **Settings → CLI & Agent** and install the command line tool plus the [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill/). You can also read Apple's [accessibility overview](https://developer.apple.com/accessibility/) to understand why structured UI metadata matters for both users and agents. Feel free to reach out on [X/Twitter](https://x.com/twannl) or [open an issue on GitHub](https://github.com/AvdLee/RocketSimApp/issues) if you have ideas for better agent workflows. Thanks!

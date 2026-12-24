@@ -44,7 +44,7 @@ Camera simulation is available from the Capture side window tab:
 
    The side window in its state after camera permissions have been granted.
 
-4. Integrate RocketSim Connect following the in-app instructions. For more info, see [Setting up RocketSim Connect](/docs/getting-started/setting-up-rocketsim-connect)
+4. Integrate RocketSim Connect following the in-app instructions. For more info, see [Setting up RocketSim Connect](/docs/getting-started/setting-up-rocketsim-connect/)
 5. Start running your app
 
 ## Camera availability checks
