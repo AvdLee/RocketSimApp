@@ -29,7 +29,7 @@ You can see aggregated insights across all your apps for the selected time perio
 
 ![Network Insights overview with failure spikes, duplicate calls, and slowest endpoints](./network-traffic-monitoring/network-insights-overview.png)
 
-For the historical view and the built-in prompt export workflow for AI-assisted debugging, see [Networking Insights](/docs/features/networking/networking-insights) and [Exporting Network Requests as Prompts](/docs/features/networking/network-request-prompts).
+For the historical view and the built-in prompt export workflow for AI-assisted debugging, see [Networking Insights](/docs/features/networking/networking-insights/) and [Exporting Network Requests as Prompts](/docs/features/networking/network-request-prompts/).
 
 ## Inspecting a request
 
@@ -45,7 +45,7 @@ RocketSim includes shareable export options for the current request set:
 - **Copy prompt** for built-in AI prompt templates such as redundant calls, performance, and failures
 - **Copy Summary** on an individual request when you want to share one safe, redacted request summary
 
-See [Exporting Network Requests as Prompts](/docs/features/networking/network-request-prompts) for the full workflow.
+See [Exporting Network Requests as Prompts](/docs/features/networking/network-request-prompts/) for the full workflow.
 
 ## How does this work?
 
@@ -53,7 +53,7 @@ RocketSim Connect’s dynamic library gets loaded at runtime and swizzles URLSes
 
 ## How do I get started?
 
-Follow the instructions for RocketSim Connect as described [here](/docs/getting-started/setting-up-rocketsim-connect).
+Follow the instructions for RocketSim Connect as described [here](/docs/getting-started/setting-up-rocketsim-connect/).
 
 ## Do I need to set up a proxy or certificates?
 

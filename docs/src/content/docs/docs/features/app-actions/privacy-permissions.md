@@ -11,7 +11,7 @@ Testing permission flows is one of those things that's surprisingly tedious. You
 
 RocketSim supports all 15 permission types: Calendar, Camera, Contacts (Limited), Contacts, Location, Location Always, Photos (Read), Photos (Write), Push Notifications, Media Library, Microphone, Motion, Reminders, and Siri. Use **All** for bulk actions across permissions.
 
-When testing GPS behavior, combine these permission actions with [Location Simulation](/docs/features/app-actions/location-simulation). For example, reset Location permissions first, then simulate a saved walking route to validate your app's onboarding and permission recovery flow.
+When testing GPS behavior, combine these permission actions with [Location Simulation](/docs/features/app-actions/location-simulation/). For example, reset Location permissions first, then simulate a saved walking route to validate your app's onboarding and permission recovery flow.
 
 ## Actions
 

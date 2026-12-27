@@ -15,7 +15,7 @@ In **RocketSim → Settings → Captures → Thumbnail Appearance**, choose whic
 
 ## Available actions
 
-Use the thumbnail buttons to **Copy** to clipboard, **Save** (hold Cmd and click for Save As...), open the [Post Editor](/docs/features/capturing/post-editor), or **Delete** (trash icon). For recordings, RocketSim also gives you a trim/editing flow so you can refine the clip before exporting.
+Use the thumbnail buttons to **Copy** to clipboard, **Save** (hold Cmd and click for Save As...), open the [Post Editor](/docs/features/capturing/post-editor/), or **Delete** (trash icon). For recordings, RocketSim also gives you a trim/editing flow so you can refine the clip before exporting.
 
 ![Floating thumbnail showing copy, save, and open-in-editor actions after capturing media.](./post-editor/floating-thumbnail-open-editor.png)
 
@@ -31,4 +31,4 @@ Hover over the thumbnail and press Spacebar for a quick preview. The preview has
 
 ## Continue editing after capture
 
-The floating thumbnail is also the handoff point into RocketSim 15's [Post Editor](/docs/features/capturing/post-editor). That makes it easy to capture first and decide on the final framing, metadata, ratio, or trim afterwards.
+The floating thumbnail is also the handoff point into RocketSim 15's [Post Editor](/docs/features/capturing/post-editor/). That makes it easy to capture first and decide on the final framing, metadata, ratio, or trim afterwards.

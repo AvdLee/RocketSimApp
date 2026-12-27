@@ -55,7 +55,7 @@ Teams that use Team Build Insights often say the same thing: once you see build 
 >
 > — Max Godfrey, iOS Developer at Tilt
 
-If you're on a team, a [team license](https://www.rocketsim.app/pricing#plan-teams) gives everyone this visibility — no extra setup, no build phase scripts. You get the dashboard, the P95 breakdowns by machine and Xcode, and data that backs up hardware and tooling decisions. Worth checking out if you've ever wondered how your build times compare to the rest of the team.
+If you're on a team, a [team license](https://www.rocketsim.app/pricing/#plan-teams) gives everyone this visibility — no extra setup, no build phase scripts. You get the dashboard, the P95 breakdowns by machine and Xcode, and data that backs up hardware and tooling decisions. Worth checking out if you've ever wondered how your build times compare to the rest of the team.
 
 ## Common team questions
 

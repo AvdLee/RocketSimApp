@@ -35,7 +35,7 @@ The scenarios also complement Apple's regular UI testing tools. Apple recommends
 
 A CLI command can be correct while an agent still uses it incorrectly. The command surface and the instructions therefore need to be tested as one workflow.
 
-The [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli) provides compact element reads, semantic interactions, screen-change waits, screenshots, biometric controls, and setup diagnostics. The [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill) explains when and how an agent should combine those commands.
+The [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli/) provides compact element reads, semantic interactions, screen-change waits, screenshots, biometric controls, and setup diagnostics. The [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill/) explains when and how an agent should combine those commands.
 
 For example, the skill encourages an agent to:
 
@@ -139,7 +139,7 @@ Agentic development becomes useful when an agent can close the feedback loop. Ed
 
 Reliability matters more as those flows become longer. One wrong tap near the start of onboarding can invalidate every step after it. Oversized element output can fill the context window before the agent reaches the screen it needs. A missing wait can make a correct interaction look like a failure.
 
-RocketSim's [agentic iOS Simulator development tools](/features/agentic-development) are built around these constraints. The running Mac app keeps Simulator state warm, the CLI exposes a compact interaction layer, and the Agent Skill teaches coding tools how to use that layer consistently.
+RocketSim's [agentic iOS Simulator development tools](/features/agentic-development/) are built around these constraints. The running Mac app keeps Simulator state warm, the CLI exposes a compact interaction layer, and the Agent Skill teaches coding tools how to use that layer consistently.
 
 Testing all three parts against repeatable scenarios gives us confidence that an improvement works beyond a single demo. It also keeps the product honest: if a richer response costs too many tokens or a faster interaction causes more wrong taps, the benchmark makes that trade-off visible. If you want a practical introduction first, read [AI agents for the iOS Simulator](/blog/ai-agents-ios-simulator/), or see how you can [follow an agent live in Browser Preview](/blog/ios-simulator-browser-preview/). If you are deciding between an MCP server and a CLI with an Agent Skill, [iOS Simulator MCP vs CLI and Agent Skill](/blog/ios-simulator-mcp/) explains how to choose.
 

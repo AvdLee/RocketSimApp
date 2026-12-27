@@ -201,7 +201,7 @@ The flow page is a live feedback canvas. Comment mode (**C**) lets you attach no
 
 When an agent is watching the flow, the page shows it, and each comment moves through Queued, Implementing, and Done as the agent works, with its notes next to the comment. When the agent needs more information, it asks a question in the comment and you answer in the page. Nothing needs to be copied between the page and your agent.
 
-Agents watch for comments with `rocketsim flow feedback <name> --watch`, apply them, and report back with `--resolve`. The [Agent Skill](/docs/features/agentic-development/agent-skill) teaches agents this loop. When no agent is watching, use **Copy prompt** to build an agent-ready message from your comments.
+Agents watch for comments with `rocketsim flow feedback <name> --watch`, apply them, and report back with `--resolve`. The [Agent Skill](/docs/features/agentic-development/agent-skill/) teaches agents this loop. When no agent is watching, use **Copy prompt** to build an agent-ready message from your comments.
 
 Follow the [designer feedback tutorial](/tutorials/share-a-flow-with-a-designer/) to start a watching agent and have it apply approved feedback to an onboarding flow.
 
@@ -326,7 +326,7 @@ Turn a flow into a polished demo video, for example for an App Store preview:
 rocketsim video record --flow login --touches --zoom > demo.mp4
 ```
 
-RocketSim starts the recording, runs the flow at a watchable pace with a human-like pointer that moves exactly with the sliders it drags, zooms into the small controls it taps, and ends the recording when the flow does. When your app changes, record the flow again to get an up-to-date video. See [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli) for the styling options.
+RocketSim starts the recording, runs the flow at a watchable pace with a human-like pointer that moves exactly with the sliders it drags, zooms into the small controls it taps, and ends the recording when the flow does. When your app changes, record the flow again to get an up-to-date video. See [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli/) for the styling options.
 
 ## Limits and requirements
 
@@ -339,8 +339,8 @@ Keep individual flows to about **15 steps**, and keep the `about` summary to **8
 ## Learn more
 
 - [RocketSim 17 release article](/blog/rocketsim-17-flows-capture-editor-iphone-duo/) — everything that is new in RocketSim 17, including Flows
-- [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli) — the broader command surface flows build on
-- [Browser Preview](/docs/features/agentic-development/browser-preview) — the localhost preview server flows reuse
-- [Agent Skill](/docs/features/agentic-development/agent-skill) — how agents discover `flow list`, handle failures, and use the flow review URL
+- [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli/) — the broader command surface flows build on
+- [Browser Preview](/docs/features/agentic-development/browser-preview/) — the localhost preview server flows reuse
+- [Agent Skill](/docs/features/agentic-development/agent-skill/) — how agents discover `flow list`, handle failures, and use the flow review URL
 - [Share a flow and collect feedback](/tutorials/share-a-flow-for-feedback/) — publish a flow, collect reviewer comments, and apply them with your agent
-- [CLI & Agent settings](/docs/settings/cli-and-agent) — install the CLI and check agent-session allowances
+- [CLI & Agent settings](/docs/settings/cli-and-agent/) — install the CLI and check agent-session allowances

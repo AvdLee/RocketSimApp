@@ -41,7 +41,7 @@ You will still want to validate critical flows on a real device before shipping.
 
 ## Testing VoiceOver on the Xcode Simulator with RocketSim
 
-[RocketSim's VoiceOver Navigator](/docs/features/accessibility/voiceover-navigator) closes that gap. It runs alongside the Xcode Simulator and shows a numbered overlay on every accessibility element in the exact order VoiceOver would announce them. You see the reading order without listening to the reading order — which is usually what you actually need while you are coding. VoiceOver Navigator launched with [RocketSim 15](/blog/15-voiceover-navigator-pro-xcode-simulator-recordings/).
+[RocketSim's VoiceOver Navigator](/docs/features/accessibility/voiceover-navigator/) closes that gap. It runs alongside the Xcode Simulator and shows a numbered overlay on every accessibility element in the exact order VoiceOver would announce them. You see the reading order without listening to the reading order — which is usually what you actually need while you are coding. VoiceOver Navigator launched with [RocketSim 15](/blog/15-voiceover-navigator-pro-xcode-simulator-recordings/).
 
 If you want to follow along on your own app, [install RocketSim from the Mac App Store](https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=voiceover-article-top&mt=8) and open the **Voice Over** tab in the side window.
 
@@ -90,7 +90,7 @@ This is the part that makes accessibility testing feel like part of the build cy
 
 VoiceOver is the headline feature, but accessibility on iOS is a stack: Dynamic Type, Bold Text, Increase Contrast, Reduce Motion, Reduce Transparency, and now Tinted Liquid Glass. A screen that reads well in VoiceOver can still fail badly at the largest Dynamic Type size or under Increase Contrast.
 
-From the same side window, RocketSim's [Environment Overrides](/docs/features/accessibility/environment-overrides) give you direct toggles for those settings, plus a slider for every [Dynamic Type](/docs/features/accessibility/toggles-and-dynamic-text) size. So once you finish a VoiceOver pass, you can flip on Bold Text, crank up Dynamic Type, and check the same screen again — without going back into Simulator Settings.
+From the same side window, RocketSim's [Environment Overrides](/docs/features/accessibility/environment-overrides/) give you direct toggles for those settings, plus a slider for every [Dynamic Type](/docs/features/accessibility/toggles-and-dynamic-text/) size. So once you finish a VoiceOver pass, you can flip on Bold Text, crank up Dynamic Type, and check the same screen again — without going back into Simulator Settings.
 
 <figure>
   <Image
@@ -104,13 +104,13 @@ From the same side window, RocketSim's [Environment Overrides](/docs/features/ac
   </figcaption>
 </figure>
 
-If you treat VoiceOver as one stop in a short accessibility checklist — VoiceOver order, headings, Dynamic Type, contrast — you will catch most of the regressions that normally slip through until App Review or a user report. The full set of [RocketSim accessibility features](/features/accessibility) is built around exactly this kind of fast iteration loop on the Xcode Simulator. If you also want a score for labels and contrast, read how to [run an accessibility audit on the iOS Simulator](/blog/accessibility-audit-ios-simulator/).
+If you treat VoiceOver as one stop in a short accessibility checklist — VoiceOver order, headings, Dynamic Type, contrast — you will catch most of the regressions that normally slip through until App Review or a user report. The full set of [RocketSim accessibility features](/features/accessibility/) is built around exactly this kind of fast iteration loop on the Xcode Simulator. If you also want a score for labels and contrast, read how to [run an accessibility audit on the iOS Simulator](/blog/accessibility-audit-ios-simulator/).
 
 ## Frequently asked questions
 
 ### Can you test VoiceOver on the Xcode Simulator?
 
-The Xcode Simulator does not run real VoiceOver, and there is no Settings toggle that turns it on. You can use Xcode's Accessibility Inspector to inspect elements, or RocketSim's [VoiceOver Navigator](/docs/features/accessibility/voiceover-navigator) to see a numbered overlay in VoiceOver order and step through it with your keyboard.
+The Xcode Simulator does not run real VoiceOver, and there is no Settings toggle that turns it on. You can use Xcode's Accessibility Inspector to inspect elements, or RocketSim's [VoiceOver Navigator](/docs/features/accessibility/voiceover-navigator/) to see a numbered overlay in VoiceOver order and step through it with your keyboard.
 
 ### How do you navigate VoiceOver elements with the keyboard in the Simulator?
 
@@ -124,4 +124,4 @@ Yes, for a final pass. A physical device is still the most accurate way to exper
 
 For a long time, "test VoiceOver on the Xcode Simulator" really meant "give up and use a physical device." That is no longer true. With a numbered Elements Overlay, a keyboard-driven navigator, and a rotor that matches the device experience, you can verify the reading order and activation flow of an iOS app without leaving the Simulator. A physical device is still the right place for a final pass, but it should not be your default anymore.
 
-If you want to try this on your own app, install [RocketSim from the Mac App Store](https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=voiceover-article&mt=8) and open the **Voice Over** tab in the side window. You can also dig into the full [VoiceOver Navigator documentation](/docs/features/accessibility/voiceover-navigator) for the keyboard shortcuts and rotor details. Feel free to reach out on [X/Twitter](https://x.com/twannl) or [open an issue on GitHub](https://github.com/AvdLee/RocketSimApp/issues) if you run into anything or have feature ideas. Thanks!
+If you want to try this on your own app, install [RocketSim from the Mac App Store](https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=voiceover-article&mt=8) and open the **Voice Over** tab in the side window. You can also dig into the full [VoiceOver Navigator documentation](/docs/features/accessibility/voiceover-navigator/) for the keyboard shortcuts and rotor details. Feel free to reach out on [X/Twitter](https://x.com/twannl) or [open an issue on GitHub](https://github.com/AvdLee/RocketSimApp/issues) if you run into anything or have feature ideas. Thanks!

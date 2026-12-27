@@ -5,11 +5,11 @@ sidebar:
   order: 2
 ---
 
-RocketSim lets you create GIF and MP4 recordings from the **Captures** tab in the side window. You can record the Xcode Simulator with touches, audio, device bezels, and transparent or custom backgrounds. If you need recordings optimized for App Store Connect, see [App Store Connect Optimization](/docs/features/capturing/app-store-connect-optimization).
+RocketSim lets you create GIF and MP4 recordings from the **Captures** tab in the side window. You can record the Xcode Simulator with touches, audio, device bezels, and transparent or custom backgrounds. If you need recordings optimized for App Store Connect, see [App Store Connect Optimization](/docs/features/capturing/app-store-connect-optimization/).
 
 RocketSim 16 also supports video recordings from connected physical iOS devices, including audio from the device stream. See [Physical Device Testing](/docs/features/physical-devices/) for setup and device-specific behavior.
 
-For final tweaks after recording, RocketSim includes a built-in [Post Editor](/docs/features/capturing/post-editor) that lets you trim and restyle the exported result.
+For final tweaks after recording, RocketSim includes a built-in [Post Editor](/docs/features/capturing/post-editor/) that lets you trim and restyle the exported result.
 
 ## Creating a recording
 
@@ -47,7 +47,7 @@ Rotating an iPhone, iPad, or iPhone Duo Simulator while you record is preserved 
 - **Touches color** — Pick a custom color for the touch indicators in the Captures tab or in Settings → Captures (plain colors only).
 - **Touch pointer size** — Make touch indicators smaller or larger using the slider in Settings → Captures.
 
-See also [Touch indicators](/docs/features/capturing/touch-indicators) for more on how touches appear in captures.
+See also [Touch indicators](/docs/features/capturing/touch-indicators/) for more on how touches appear in captures.
 
 ### Device shadow
 
@@ -74,7 +74,7 @@ Enable **Record audio** (Simulator audio) or pick a **Microphone** (or both) in 
 
 ## Editing and trimming a recording
 
-Once your recording is done, open it from the [floating thumbnail](/docs/features/capturing/floating-thumbnail) to continue in the [Post Editor](/docs/features/capturing/post-editor). There you can trim the beginning and end of the recording, preview playback, and refine the final styling before converting the result.
+Once your recording is done, open it from the [floating thumbnail](/docs/features/capturing/floating-thumbnail/) to continue in the [Post Editor](/docs/features/capturing/post-editor/). There you can trim the beginning and end of the recording, preview playback, and refine the final styling before converting the result.
 
 Enable **Open editor directly after recording** under **RocketSim → Settings → Captures → Editing** when you always want to trim before exporting. RocketSim opens the editor as soon as recording stops and skips the initial conversion, so you avoid converting frames you are about to trim away. Closing the editor without exporting starts the normal conversion for the original recording.
 
@@ -100,11 +100,11 @@ RocketSim takes this metadata from your most recent build: it reads the app icon
 
 ### Using a custom metadata title or subtitle
 
-To override the app name or add a custom subtitle (e.g. a version or tagline), configure them in the App Group settings for that app. RocketSim will use those values on the recording background instead of the default app name. You can also fine-tune the metadata contents later in the [Post Editor](/docs/features/capturing/post-editor).
+To override the app name or add a custom subtitle (e.g. a version or tagline), configure them in the App Group settings for that app. RocketSim will use those values on the recording background instead of the default app name. You can also fine-tune the metadata contents later in the [Post Editor](/docs/features/capturing/post-editor/).
 
 ![App Group settings for custom app name and subtitle](./recordings/metadata-settings.png)
 
-For more on creating and managing App Groups, see [Configuring App Actions](/docs/getting-started/configuring-app-actions).
+For more on creating and managing App Groups, see [Configuring App Actions](/docs/getting-started/configuring-app-actions/).
 
 ## Watermark
 

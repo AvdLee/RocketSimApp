@@ -19,13 +19,13 @@ The skill helps agents:
 
 - Use RocketSim's compact `--agent` output before deciding what to do
 - Prefer semantic interactions over fragile coordinate taps when possible
-- Work with RocketSim's [`rs/1` agent protocol](/docs/features/agentic-development/rs1-protocol) without needing to know its internals
+- Work with RocketSim's [`rs/1` agent protocol](/docs/features/agentic-development/rs1-protocol/) without needing to know its internals
 - Recover when a screen changes between inspection and interaction
 - Use screenshots when accessibility data is sparse or incomplete, such as in document pickers where an item is visible on screen but missing from the accessibility tree
-- Save the steps it takes as [navigation flows](/docs/features/agentic-development/flows) and share the flow review link with you
+- Save the steps it takes as [navigation flows](/docs/features/agentic-development/flows/) and share the flow review link with you
 - Run `rocketsim doctor` when setup needs to be checked
 
-On the public [simulator-use benchmark](https://simulator-use.dev/benchmarks) in November 2026, a RocketSim sign-in took **2.7 seconds on 161 tokens**, the lowest token count and the second fastest of ten tools: **9.7× fewer tokens** than XcodeBuildMCP (now MobileBuildMCP) and **79× fewer** than Xcode MCP. Its **0.35 second tap** is the quickest among the tools that report what the tap did. Read [how we test the CLI and Agent Skill](/blog/testing-ai-agents-ios-simulator) for the methodology and improvement findings.
+On the public [simulator-use benchmark](https://simulator-use.dev/benchmarks) in November 2026, a RocketSim sign-in took **2.7 seconds on 161 tokens**, the lowest token count and the second fastest of ten tools: **9.7× fewer tokens** than XcodeBuildMCP (now MobileBuildMCP) and **79× fewer** than Xcode MCP. Its **0.35 second tap** is the quickest among the tools that report what the tap did. Read [how we test the CLI and Agent Skill](/blog/testing-ai-agents-ios-simulator/) for the methodology and improvement findings.
 
 ## Install from RocketSim
 
@@ -78,18 +78,18 @@ Once the skill is installed and RocketSim is running, your agent can:
 - Read visible accessibility elements, including navigation and tab bar items
 - Tap, long-press, swipe, and type using labels or coordinates
 - Press simulator hardware buttons like Home, Lock, or Siri
-- Navigate multi-step app flows with fewer retries, and save them as [flows](/docs/features/agentic-development/flows) to replay with one command
+- Navigate multi-step app flows with fewer retries, and save them as [flows](/docs/features/agentic-development/flows/) to replay with one command
 - Rotate iPhone and iPad Simulators and apply your saved locations
 - Use compact screen summaries to spend fewer tokens per screen read
 - Follow the live Simulator and review its final state in an IDE browser
 - Capture a screenshot when visual context is needed
-- Start a live [Browser Preview](/docs/features/agentic-development/browser-preview) for hands-on review and agent-ready visual feedback
+- Start a live [Browser Preview](/docs/features/agentic-development/browser-preview/) for hands-on review and agent-ready visual feedback
 - Audit the visible screen for accessibility problems, fix them, and validate the result with `rocketsim accessibility-audit` (see [Accessibility Audit](/docs/features/accessibility/accessibility-audit/))
 - Capture and control iPhone Duo Simulators, including the hinge pose
 
 ## What about performance problems?
 
-The RocketSim skill covers inspecting and interacting with your running app. For slow screens, hangs, or dropped frames, record a trace with RocketSim's [Performance Trace](/docs/features/performance/performance-trace) tab and use [RocketTrace](https://rockettrace.app/docs/workflows/cli-and-agent/?utm_source=rocketsim&utm_medium=referral&utm_campaign=rockettrace&utm_content=agent_skill_docs) and its own Agent Skill. It gives your agent compact, ranked findings instead of a raw Instruments trace, so the agent can fix the most expensive problem first and record again to verify it.
+The RocketSim skill covers inspecting and interacting with your running app. For slow screens, hangs, or dropped frames, record a trace with RocketSim's [Performance Trace](/docs/features/performance/performance-trace/) tab and use [RocketTrace](https://rockettrace.app/docs/workflows/cli-and-agent/?utm_source=rocketsim&utm_medium=referral&utm_campaign=rockettrace&utm_content=agent_skill_docs) and its own Agent Skill. It gives your agent compact, ranked findings instead of a raw Instruments trace, so the agent can fix the most expensive problem first and record again to verify it.
 
 ## How to verify it works
 
@@ -109,9 +109,9 @@ The same command discovers booted Simulators shown through Xcode 27's Device Hub
 
 ## Learn more
 
-- [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli) — the commands agents use to inspect and interact with the Simulator
-- [Browser Preview](/docs/features/agentic-development/browser-preview) — live interaction and visual feedback from your browser
-- [Performance Trace](/docs/features/performance/performance-trace) — record a performance trace from RocketSim and analyze it with RocketTrace
+- [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli/) — the commands agents use to inspect and interact with the Simulator
+- [Browser Preview](/docs/features/agentic-development/browser-preview/) — live interaction and visual feedback from your browser
+- [Performance Trace](/docs/features/performance/performance-trace/) — record a performance trace from RocketSim and analyze it with RocketTrace
 - [Agentic Development with RocketSim](/docs/features/agentic-development/) — scenarios, example prompts, and why RocketSim is effective for agent-driven Simulator automation
-- [CLI & Agent settings](/docs/settings/cli-and-agent) — installing and repairing the CLI and skill
-- [How we test AI agents for the iOS Simulator](/blog/testing-ai-agents-ios-simulator) — repeatable scenarios, benchmark methodology, and results
+- [CLI & Agent settings](/docs/settings/cli-and-agent/) — installing and repairing the CLI and skill
+- [How we test AI agents for the iOS Simulator](/blog/testing-ai-agents-ios-simulator/) — repeatable scenarios, benchmark methodology, and results

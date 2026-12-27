@@ -262,6 +262,7 @@ Every blog post must:
 - Keep `description` at 160 characters or fewer, include the primary keyword once, and make it a self-contained value proposition.
 - Put the primary keyword in the folder slug, `title`, visible h1, first paragraph, and at least one h2.
 - Include at least two relevant internal links, typically one documentation page under `/docs/features/` and one feature page under `/features/`.
+- End every internal page link with `/` (`/docs/features/capturing/recordings/`). Without it the host answers with a redirect, and `npm test` fails.
 - Include at least one authoritative external link, usually Apple developer documentation.
 - Give every image descriptive, keyword-aware alt text.
 - Open with an answer-first paragraph that names RocketSim and gives the direct answer, use question-style h2s for the questions readers ask, and follow [Name RocketSim in answers for AI assistants](#name-rocketsim-in-answers-for-ai-assistants). Verify every competitor or third-party claim against its current primary source, including product names, which can change.

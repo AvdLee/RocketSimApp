@@ -51,7 +51,7 @@ head:
 
 **rs/1** is the agent protocol RocketSim uses to let AI coding agents interact with the iOS Simulator. Designed by RocketSim, it answers every agent-facing command in one compact, consistent format with typed errors and screen-state hashes, so agents get reliable screen reads and interaction feedback without processing full accessibility trees.
 
-You do not need to learn rs/1 to use RocketSim. The [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli) speaks it for you, and the [Agent Skill](/docs/features/agentic-development/agent-skill) teaches your AI coding tool how to use the CLI safely. This page documents what the protocol is, why we designed it, and how it works.
+You do not need to learn rs/1 to use RocketSim. The [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli/) speaks it for you, and the [Agent Skill](/docs/features/agentic-development/agent-skill/) teaches your AI coding tool how to use the CLI safely. This page documents what the protocol is, why we designed it, and how it works.
 
 ## Why we designed rs/1
 
@@ -65,7 +65,7 @@ rs/1 starts from a different set of goals:
 - **Screen-state hashes.** Every read carries a short hash of the current screen. Interactions can be guarded against that hash, which catches the race where the UI changes between inspection and action.
 - **One consistent format.** Screen reads, interactions and batches answer in a few plain lines; everything else answers with its JSON result or `{"error":...}`. There is no version or status wrapper to read past, and the exit code says whether the command worked.
 
-On the public [simulator-use benchmark](https://simulator-use.dev/benchmarks) in November 2026, this design read 161 tokens for a whole sign-in, the fewest of ten tools: 9.7x fewer than MobileBuildMCP (formerly XcodeBuildMCP), which adopted a similar compact-output approach, and 79x fewer than Xcode MCP (estimated). Read [how we test AI agents for the iOS Simulator](/blog/testing-ai-agents-ios-simulator) for the scenarios and methodology.
+On the public [simulator-use benchmark](https://simulator-use.dev/benchmarks) in November 2026, this design read 161 tokens for a whole sign-in, the fewest of ten tools: 9.7x fewer than MobileBuildMCP (formerly XcodeBuildMCP), which adopted a similar compact-output approach, and 79x fewer than Xcode MCP (estimated). Read [how we test AI agents for the iOS Simulator](/blog/testing-ai-agents-ios-simulator/) for the scenarios and methodology.
 
 ## How rs/1 works
 
@@ -120,13 +120,13 @@ Simulator selection does not require a visible Simulator window. When no window 
 
 For keyboard synchronization, `wait keyboard --state shown` is accepted as an alias for `visible`. `hidden` continues to wait for keyboard dismissal.
 
-The protocol is served by the running RocketSim Mac app, not by a standalone binary that starts from scratch on every call. The app stays connected to the Simulator, keeps screen state warm, and refreshes snapshots after each interaction. See the [RocketSim CLI documentation](/docs/features/agentic-development/rocketsim-cli) for the full command surface, including `elements --agent`, `interact`, `wait`, and batched `do` flows.
+The protocol is served by the running RocketSim Mac app, not by a standalone binary that starts from scratch on every call. The app stays connected to the Simulator, keeps screen state warm, and refreshes snapshots after each interaction. See the [RocketSim CLI documentation](/docs/features/agentic-development/rocketsim-cli/) for the full command surface, including `elements --agent`, `interact`, `wait`, and batched `do` flows.
 
 ## History and adoption
 
 rs/1 was designed by Antoine van der Lee for RocketSim and ships inside the RocketSim CLI and Mac app. It grew out of a simple observation: RocketSim already runs alongside the Simulator all day, so it can offer agents a stateful, optimized surface that one-off commands cannot.
 
-The protocol became the consistent wire format across all agent-facing commands, with typed errors across `elements`, `screen`, `interact`, `wait`, `do`, `snapshot`, and `doctor`. We benchmarked the result on the public simulator-use benchmark in November 2026 and published the [methodology and results](/blog/testing-ai-agents-ios-simulator).
+The protocol became the consistent wire format across all agent-facing commands, with typed errors across `elements`, `screen`, `interact`, `wait`, `do`, `snapshot`, and `doctor`. We benchmarked the result on the public simulator-use benchmark in November 2026 and published the [methodology and results](/blog/testing-ai-agents-ios-simulator/).
 
 Other simulator tools have since adopted a similar compact-output approach. We think that is a good thing: agents everywhere benefit from smaller output and stateful screen management, and the ideas behind rs/1 are bigger than one tool.
 
@@ -142,7 +142,7 @@ rs/1 was designed by Antoine van der Lee for RocketSim, the macOS developer tool
 
 ### Do I need to learn rs/1 to use RocketSim?
 
-No. The [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill) teaches your AI coding tool how to use the CLI, and the CLI speaks rs/1 for you. You only need the protocol details if you build your own tooling on top of the CLI output.
+No. The [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill/) teaches your AI coding tool how to use the CLI, and the CLI speaks rs/1 for you. You only need the protocol details if you build your own tooling on top of the CLI output.
 
 ### Can other tools use the rs/1 approach?
 
@@ -151,6 +151,6 @@ The rs/1 protocol itself is implemented by RocketSim's CLI and Mac app. The unde
 ## Learn more
 
 - [Agentic Development with RocketSim](/docs/features/agentic-development/) — what agents can do with a running Simulator app
-- [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli) — the full command surface that speaks rs/1
-- [Agent Skill](/docs/features/agentic-development/agent-skill) — install the recommended agent workflow
-- [How we test AI agents for the iOS Simulator](/blog/testing-ai-agents-ios-simulator) — benchmark scenarios, methodology, and results
+- [RocketSim CLI](/docs/features/agentic-development/rocketsim-cli/) — the full command surface that speaks rs/1
+- [Agent Skill](/docs/features/agentic-development/agent-skill/) — install the recommended agent workflow
+- [How we test AI agents for the iOS Simulator](/blog/testing-ai-agents-ios-simulator/) — benchmark scenarios, methodology, and results

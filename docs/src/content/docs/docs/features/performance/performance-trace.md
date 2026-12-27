@@ -74,5 +74,5 @@ If the tab keeps showing a connection problem, attach a RocketSim diagnostics re
 ## Learn more
 
 - [RocketTrace documentation](https://rockettrace.app/docs/?utm_source=rocketsim&utm_medium=referral&utm_campaign=rockettrace&utm_content=performance_trace_docs) — recording, results, and workflows
-- [Build Insights](/docs/features/build-insights/build-insights) — track how long your Xcode builds take over time
-- [Agent Skill](/docs/features/agentic-development/agent-skill) — let your agent work with the running Simulator
+- [Build Insights](/docs/features/build-insights/build-insights/) — track how long your Xcode builds take over time
+- [Agent Skill](/docs/features/agentic-development/agent-skill/) — let your agent work with the running Simulator

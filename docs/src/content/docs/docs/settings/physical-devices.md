@@ -41,5 +41,5 @@ This is useful when multiple devices are connected but you only want RocketSim t
 ## Related docs
 
 - [Physical Device Testing](/docs/features/physical-devices/)
-- [Taking Screenshots](/docs/features/capturing/screenshots)
-- [Creating Recordings](/docs/features/capturing/recordings)
+- [Taking Screenshots](/docs/features/capturing/screenshots/)
+- [Creating Recordings](/docs/features/capturing/recordings/)

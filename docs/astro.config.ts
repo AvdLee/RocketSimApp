@@ -81,6 +81,9 @@ export default defineConfig({
     "/team-insights": "/for-teams/",
     // The rebuilt homepage was previewed here before it replaced `/`.
     "/home-next": "/",
+    // The old docs' "Getting Started" root still redirects here from
+    // docs.rocketsim.app, and the section has no index page of its own.
+    "/docs/getting-started": "/docs/getting-started/onboarding/",
     "/docs/features/rocketsim-connect/introduction-and-setup":
       "/docs/getting-started/setting-up-rocketsim-connect/",
     "/docs/features/rocketsim-connect/network-traffic-monitoring":

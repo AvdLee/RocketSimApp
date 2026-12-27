@@ -7,7 +7,7 @@ sidebar:
 
 RocketSim includes a built-in CLI that lets agents inspect visible UI and interact with the Simulator through the running RocketSim Mac app. The app stays connected to the Simulator, keeps useful state warm, and exposes a compact command line surface for agents and local automation.
 
-For agentic development, we recommend installing both the CLI and [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill) from **RocketSim → Settings → CLI & Agent**.
+For agentic development, we recommend installing both the CLI and [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill/) from **RocketSim → Settings → CLI & Agent**.
 
 The CLI works with the Simulator UI that is already running. It does not build, install, or launch apps from an Xcode project; use Xcode or your normal build tooling for that step, then let RocketSim inspect and interact with the app on screen.
 
@@ -43,11 +43,11 @@ RocketSim resolves booted Simulators through the same device service used by the
 
 RocketSim is not just a standalone command that starts from scratch every time. The CLI talks to the running Mac app, which can keep simulator state, reuse context between commands, and optimize repeated screen reads and interactions.
 
-The CLI uses RocketSim's [`rs/1` protocol](/docs/features/agentic-development/rs1-protocol) for agent workflows. You do not need to learn the protocol details; it is the compact, agent-optimized layer that lets RocketSim provide reliable screen reads, interaction feedback, and recovery paths while keeping output small.
+The CLI uses RocketSim's [`rs/1` protocol](/docs/features/agentic-development/rs1-protocol/) for agent workflows. You do not need to learn the protocol details; it is the compact, agent-optimized layer that lets RocketSim provide reliable screen reads, interaction feedback, and recovery paths while keeping output small.
 
 RocketSim does not ship an MCP server. Read [iOS Simulator MCP vs CLI and Agent Skill](/blog/ios-simulator-mcp/) to see how the two approaches compare and how to choose.
 
-On the public [simulator-use benchmark](https://simulator-use.dev/benchmarks) in November 2026, a RocketSim sign-in took **2.7 seconds on 161 tokens**, the lowest token count and the second fastest of ten tools: **9.7× fewer tokens** than XcodeBuildMCP (now MobileBuildMCP) and **79× fewer** than Xcode MCP. Its **0.35 second tap** is the quickest among the tools that report what the tap did. Read [how we test the CLI and Agent Skill](/blog/testing-ai-agents-ios-simulator) for the scenarios, methodology, and improvement findings.
+On the public [simulator-use benchmark](https://simulator-use.dev/benchmarks) in November 2026, a RocketSim sign-in took **2.7 seconds on 161 tokens**, the lowest token count and the second fastest of ten tools: **9.7× fewer tokens** than XcodeBuildMCP (now MobileBuildMCP) and **79× fewer** than Xcode MCP. Its **0.35 second tap** is the quickest among the tools that report what the tap did. Read [how we test the CLI and Agent Skill](/blog/testing-ai-agents-ios-simulator/) for the scenarios, methodology, and improvement findings.
 
 ## Answers stay small
 
@@ -169,7 +169,7 @@ rocketsim screenshot \
 | `--touch-stroke`         | Render a stroke around touches.                                                                                                                                                                                  |
 | `--orientation <value>`  | Output orientation: `portrait`, `portraitUpsideDown`, `landscapeLeft`, or `landscapeRight`.                                                                                                                      |
 
-To preview the capture in RocketSim's [floating thumbnail](/docs/features/capturing/floating-thumbnail) instead of writing bytes to stdout, add `--show-floating-thumbnail`:
+To preview the capture in RocketSim's [floating thumbnail](/docs/features/capturing/floating-thumbnail/) instead of writing bytes to stdout, add `--show-floating-thumbnail`:
 
 ```bash
 rocketsim screenshot --show-floating-thumbnail
@@ -207,7 +207,7 @@ If the Simulator is rotated while a recording is running, the rotation is preser
 
 ### Demo videos of a flow
 
-Record a polished demo video of a saved [flow](/docs/features/agentic-development/flows):
+Record a polished demo video of a saved [flow](/docs/features/agentic-development/flows/):
 
 ```bash
 rocketsim video record --flow login --touches --zoom > demo.mp4
@@ -422,7 +422,7 @@ The first line is the screen hash and the sequence number; each row is an elemen
 
 The identifiers are ephemeral and belong to that screen. Prefer a label selector, use 1-based `--index` for repeated labels, or use an identifier with `--screen latest` when duplicate labels make the selector ambiguous. Use `debug` mode or omit `--agent` when you need parent relationships, raw frames, scrollable-container metadata, or the complete hierarchy.
 
-This structured output for agents works especially well with the [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill), which connects your AI coding tool to the CLI automatically. We highly recommend using the Agent Skill instead of asking an agent to invent CLI calls on its own.
+This structured output for agents works especially well with the [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill/), which connects your AI coding tool to the CLI automatically. We highly recommend using the Agent Skill instead of asking an agent to invent CLI calls on its own.
 
 ## Selector-based interaction
 
@@ -479,7 +479,7 @@ The CLI works when:
 - RocketSim is running
 - At least one iOS Simulator is booted
 - The command line tool is installed from **Settings → CLI & Agent**
-- The [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill) has been installed so agents can discover RocketSim automatically
+- The [RocketSim Agent Skill](/docs/features/agentic-development/agent-skill/) has been installed so agents can discover RocketSim automatically
 
 Run `rocketsim doctor` when the CLI cannot connect, a booted Simulator is not discovered, or accessibility and interactions fail unexpectedly. Routine navigation should start with `rocketsim screen` or compact elements output instead.
 

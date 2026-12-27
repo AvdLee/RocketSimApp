@@ -39,7 +39,7 @@ Once configured, you're ready to get started with RocketSim. Open a Simulator an
 
 The side window is designed to feel like part of the official Simulator app. It moves with your Simulator and stays out of your way — the idea is that RocketSim enhances your development flow without ever being intrusive.
 
-You're in full control of how the side window behaves. You can reposition it (left, right, or bottom of the Simulator, or use dynamic placement based on available space), minimize it, or hide it entirely. All RocketSim features are also accessible from the menu bar, so the side window is always optional. Check out [Side Window settings](/docs/settings/side-window) to adjust it to your preferences.
+You're in full control of how the side window behaves. You can reposition it (left, right, or bottom of the Simulator, or use dynamic placement based on available space), minimize it, or hide it entirely. All RocketSim features are also accessible from the menu bar, so the side window is always optional. Check out [Side Window settings](/docs/settings/side-window/) to adjust it to your preferences.
 
 If RocketSim later needs a new permission (for example after an update), the onboarding flow can appear again so you can grant access.
 
