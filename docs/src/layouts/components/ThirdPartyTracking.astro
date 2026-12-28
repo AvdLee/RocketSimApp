@@ -1,0 +1,49 @@
+---
+import PlausibleAnalytics from "@/components/PlausibleAnalytics.astro";
+---
+
+<!-- Google Tag Manager -->
+<script is:inline>
+  (function (w, d, s, l, i) {
+    w[l] = w[l] || [];
+    w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+    var f = d.getElementsByTagName(s)[0],
+      j = d.createElement(s),
+      dl = l != "dataLayer" ? "&l=" + l : "";
+    j.async = true;
+    j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
+    f.parentNode.insertBefore(j, f);
+  })(window, document, "script", "dataLayer", "GTM-59LFW4F4");
+</script>
+<!-- End Google Tag Manager -->
+<PlausibleAnalytics />
+
+<!-- ConvertKit Insights -->
+<script type="text/javascript" is:inline>
+  var _segq = _segq || [];
+  var _segs = _segs || {};
+  (function () {
+    var dc = document.createElement("script");
+    dc.type = "text/javascript";
+    dc.async = true;
+    dc.src = "//insights-tag.convertkit.com/tag/aZB2eA.js";
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(dc, s);
+  })();
+</script>
+<!-- ConvertKit Insights END -->
+
+<!-- SegMetrics -->
+<script type="text/javascript" is:inline>
+  var _segq = _segq || [];
+  var _segs = _segs || {};
+  (function () {
+    var dc = document.createElement("script");
+    dc.type = "text/javascript";
+    dc.async = true;
+    dc.src = "//segabc.avanderlee.com/tag/aEkjjq.js";
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(dc, s);
+  })();
+</script>
+<!-- SegMetrics END -->

@@ -160,6 +160,7 @@ export default defineConfig({
           "https://www.rocketsim.app/privacy",
           "https://www.rocketsim.app/thank-you",
           "https://www.rocketsim.app/claim-offer",
+          "https://www.rocketsim.app/link-email",
           "https://www.rocketsim.app/emails-notify",
           "https://www.rocketsim.app/signup/trial/thank-you",
           "https://www.rocketsim.app/book-onboarding",
