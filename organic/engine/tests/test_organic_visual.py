@@ -1,4 +1,6 @@
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import subprocess
@@ -124,6 +126,38 @@ class VisualTests(unittest.TestCase):
         _, problems = visual.plan_review(results, ["/"])
         self.assertEqual([p["problem"] for p in problems],
                          ['<p> "old7" and <p> "new" are only 0px apart', '<p> "heading" looks like body text'])
+
+    def test_needed_runs_on_a_default_config(self):
+        self.write("src/pages/features/index.astro", "<p>two</p>\n")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(visual.main(["needed", "--root", str(self.root)]), 0)
+        self.assertEqual(out.getvalue().strip(), "true")
+
+    def test_removed_markup_is_visual(self):
+        self.write("src/content/blog/post/index.md", "Prose.\n\n<img src='a.png'>\n")
+        git(self.root, "commit", "-qam", "image")
+        self.write("src/content/blog/post/index.md", "Prose.\n")
+        self.assertEqual(visual.visual_files(self.root, self.site), ["src/content/blog/post/index.md"])
+
+    def test_broken_known_page_and_ignored_elements(self):
+        def box(text, top, parent):
+            return {"tag": "p", "cls": text, "text": text, "parent": parent, "surface": True,
+                    "top": top, "bottom": top + 20, "left": 20, "right": 370}
+
+        shot = {"status": 200, "overflow": 0, "rows": [], "boxes": [], "width": 390, "tiles": [], "height": 844}
+        results = [
+            {"path": "/gone/", "viewport": "mobile", "before": shot, "after": {**shot, "status": 404}},
+            {"path": "/new/", "viewport": "mobile", "before": {**shot, "status": 404},
+             "after": {**shot, "boxes": [box("Copy as Markdown", 0, 1), box("Title", 28, 2)]}},
+        ]
+        _, problems = visual.plan_review(results, [], ["Copy as Markdown"])
+        self.assertEqual([p["page"] for p in problems], ["/gone/"])
+        self.assertEqual(len(visual.plan_review(results, [])[1]), 2)
+
+    def test_before_screenshots_must_be_opened_too(self):
+        views = [{"before": ["b.png"], "after": ["a.png"]}]
+        with self.assertRaises(visual.VisualError):
+            visual.judge({"verdict": "pass", "canary": "1", "images_viewed": ["a.png"], "issues": []}, views, "1")
 
     def test_verdict_is_only_trusted_when_the_images_were_seen(self):
         views = [{"after": ["a.png"]}]

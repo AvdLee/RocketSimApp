@@ -66,13 +66,15 @@ def visual_files(root: Path, site: dict[str, Any]) -> list[str]:
     lane = site["conversion"]["lane"]
     found = []
     for path, status in sorted(files.items()):
-        markdown = path.endswith((".md", ".mdx"))
         if organic_guard.matches_any(path, patterns):
             found.append(path)
-        elif markdown and status != "D":
-            if any(MARKDOWN_MARKUP.match(line) for line in organic_guard.added_lines(root, path, status)):
+            continue
+        if path.endswith((".md", ".mdx")) and status != "D":
+            changed = organic_guard.added_lines(root, path, status) + organic_guard.removed_lines(root, path)
+            if any(MARKDOWN_MARKUP.match(line) for line in changed):
                 found.append(path)
-        elif lane["enabled"] and not path.endswith(".txt") and organic_guard.conversion_files(root, {path: status}, lane):
+                continue
+        if lane["enabled"] and not path.endswith(".txt") and organic_guard.conversion_files(root, {path: status}, lane):
             found.append(path)
     return found
 
@@ -254,19 +256,25 @@ def new_gaps(before: list[dict[str, Any]], after: list[dict[str, Any]], width: i
     return list(dict.fromkeys(lines))[:12]
 
 
-def plan_review(results: list[dict[str, Any]], named: list[str]) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+def plan_review(
+    results: list[dict[str, Any]], named: list[str], ignore: list[str] = []
+) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     """(views the reviewer must look at, problems a script can prove)."""
     views: list[dict[str, Any]] = []
     problems: list[dict[str, str]] = []
     for item in results:
-        before, after = item["before"], item["after"]
+        # Elements the owner accepts as they are (`visual.ignore`, matched on their exact text).
+        before, after = (
+            {**shot, "boxes": [box for box in shot["boxes"] if box["text"] not in ignore]}
+            for shot in (item["before"], item["after"])
+        )
         where = {"page": item["path"], "viewport": item["viewport"]}
         # A capture that broke is not a missing page: comparing against nothing would judge the whole page as new.
         broken = next((shot for shot in (before, after) if shot["status"] == 0), None)
         if broken:
             raise VisualError(f"could not screenshot {item['path']}: {broken.get('error', 'no response')[:200]}")
         if after["status"] != 200:
-            if item["path"] in named:
+            if item["path"] in named or before["status"] == 200:
                 problems.append({**where, "problem": f"the page answers {after['status']} on the new build", "fix": ""})
             continue
         if after["overflow"] > 1 and after["overflow"] > before["overflow"]:
@@ -296,11 +304,14 @@ def plan_review(results: list[dict[str, Any]], named: list[str]) -> tuple[list[d
     return views, problems
 
 
-def review_prompt(root: Path, views: list[dict[str, Any]]) -> str:
+def review_prompt(root: Path, views: list[dict[str, Any]], ignore: list[str] = []) -> str:
     diff = subprocess.run(
         ["git", "diff", "HEAD", "--", ".", f":!{organic_config.ORGANIC_DIR}"], cwd=root, capture_output=True, text=True
     ).stdout[:20000]
     lines = [(ENGINE / "VISUAL_REVIEW.md").read_text(encoding="utf-8"), "## Images", "", f"Canary: `{SHOTS}/canary.png`", ""]
+    if ignore:
+        accepted = ", ".join(f'"{text}"' for text in ignore)
+        lines += [f"The owner accepts these elements as they are, do not report them or their spacing: {accepted}", ""]
     for view in views:
         lines.append(f"### {view['page']} ({view['viewport']}), changed pixel rows: {view['changed']}")
         for label in ("before", "after"):
@@ -348,7 +359,7 @@ def judge(verdict: dict[str, Any] | None, views: list[dict[str, Any]], canary: s
     if str(verdict.get("canary", "")).strip() != canary:
         raise VisualError("the reviewer could not read the screenshots (canary check failed)")
     seen = {Path(str(name)).name for name in verdict.get("images_viewed") or []}
-    skipped = sorted({name for view in views for name in view["after"]} - seen)
+    skipped = sorted({name for view in views for name in view.get("before", []) + view["after"]} - seen)
     if skipped:
         raise VisualError(f"the reviewer did not open {len(skipped)} screenshot(s)")
     issues = [
@@ -368,11 +379,11 @@ def review(root: Path, site: dict[str, Any], files: list[str]) -> tuple[list[str
     results = capture(root, site, pages, canary)
     if not any(item["after"]["status"] == 200 for item in results):
         raise VisualError("none of the affected pages loaded on the new build")
-    views, problems = plan_review(results, named)
+    views, problems = plan_review(results, named, site["visual"]["ignore"])
     if not views:
         return pages, problems
     deny = ["Write(**)", "Shell(git)", "Shell(gh)", "Shell(curl)", "Shell(wget)", "Shell(ssh)", "Shell(scp)"]
-    output = run_agent(root, review_prompt(root, views), {"permissions": {"allow": ["Read(**)"], "deny": deny}})
+    output = run_agent(root, review_prompt(root, views, site["visual"]["ignore"]), {"permissions": {"allow": ["Read(**)"], "deny": deny}})
     return pages, problems + judge(parse_verdict(output), views, canary)
 
 
@@ -501,7 +512,7 @@ def main(argv: list[str] | None = None) -> int:
     site = organic_config.load_site_config(root / organic_config.SITE_FILE)
     if args.command == "needed":
         lfs(root, site, files=False)
-        needed = site["visual"]["enabled"] and bool(visual_files(root, site))
+        needed = bool(visual_files(root, site))
         lfs(root, site, files=True)
         print("true" if needed else "false")
         return 0
