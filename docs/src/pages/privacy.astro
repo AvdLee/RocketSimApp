@@ -554,9 +554,10 @@ const seo = {
           updates, or open a link from our emails in the app, the app sends the
           address to RocketQ, our service for subscription emails. RocketQ
           receives the address, your RevenueCat customer ID, a random ID that it
-          creates for your Mac, the time and, for an address you typed in the
-          app, the text shown with the field. It also receives standard request
-          data such as your IP address. The app stores the address with your
+          creates for your Mac, the time, the app version, the screen or email
+          link the address came from and, for an address you typed in the app,
+          the text shown with the field. It also receives standard request data
+          such as your IP address. The app stores the address with your
           RevenueCat customer, from where RocketQ can read it. RocketQ receives
           your subscription events from RevenueCat, such as a purchase, renewal,
           cancellation or expiry, to decide which email to send, and records
@@ -566,6 +567,7 @@ const seo = {
         <ul>
           <li>Email address</li>
           <li>RevenueCat customer ID and a random device ID</li>
+          <li>App version, and the screen or email link the address came from</li>
           <li>Subscription events</li>
           <li>Email delivery, opens and clicks</li>
         </ul>
