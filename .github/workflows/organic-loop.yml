@@ -25,6 +25,12 @@ on:
           - weekly
           - test-email
           - key-expiry
+          - visual-test
+      commit:
+        description: visual-test only, the commit whose changes are checked visually
+        required: false
+        default: ""
+        type: string
       dry_run:
         description: Print instead of writing or sending (report-only, test-email, key-expiry)
         required: true
@@ -159,7 +165,7 @@ jobs:
     needs: preflight
     if: ${{ needs.preflight.outputs.open == '0' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: write
       pull-requests: write
@@ -402,6 +408,46 @@ jobs:
           done
           exit 1
 
+      # The checks prove the change builds, not that it looks right: screenshot the affected pages
+      # before and after, let a fresh agent judge them and the writing agent fix what it finds.
+      - name: Check whether the change is visual
+        id: visual_needed
+        if: steps.guard.outcome == 'success' && (steps.checks.outcome == 'success' || steps.repair.outcome == 'success')
+        continue-on-error: true
+        run: |
+          needed=$(python3 ${{ env.ORGANIC_DIR }}/engine/organic_visual.py needed)
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+
+      - name: Install the screenshot browser
+        if: steps.visual_needed.outputs.needed == 'true'
+        continue-on-error: true
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-save playwright@1.65.1
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Check how the change looks
+        id: visual
+        if: steps.visual_needed.outputs.needed == 'true'
+        continue-on-error: true
+        env:
+          AGENT_KEY: ${{ secrets.CURSOR_API_KEY }}
+          ORGANIC_AGENT_MODEL: ${{ vars.ORGANIC_AGENT_MODEL }}
+          ORGANIC_PLAYWRIGHT_DIR: ${{ runner.temp }}/playwright
+          GH_TOKEN: ""
+          GITHUB_TOKEN: ""
+        run: |
+          export ORGANIC_AGENT_PROMPT="$RUNNER_TEMP/agent-prompt.md" ORGANIC_GUARD_JSON="$RUNNER_TEMP/guard.json"
+          python3 ${{ env.ORGANIC_DIR }}/engine/organic_visual.py run --github-output "$GITHUB_OUTPUT"
+
+      - name: Keep the screenshots
+        if: always() && steps.visual_needed.outputs.needed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: organic-screenshots
+          path: .organic-pr/screenshots
+          include-hidden-files: true
+          if-no-files-found: ignore
+
       # Put the LFS pointers back so only the intended changes are committed.
       - name: Restore Git LFS pointers
         if: always() && steps.cfg.outputs.lfs == 'true'
@@ -447,6 +493,9 @@ jobs:
           CONVERSION: ${{ steps.guard.outputs.conversion }}
           GUARD_OUTCOME: ${{ steps.guard.outcome }}
           CHECKS_OUTCOME: ${{ (steps.checks.outcome == 'success' || steps.repair.outcome == 'success') && 'success' || 'failure' }}
+          VISUAL_NEEDED: ${{ steps.visual_needed.outputs.needed }}
+          VISUAL_RESULT: ${{ steps.visual.outputs.result }}
+          VISUAL_REASON: ${{ steps.visual.outputs.reason }}
         run: |
           set -u
           out() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
@@ -501,11 +550,18 @@ jobs:
             gh label create organic-conversion --color D93F0B --description "Organic loop change aimed at a conversion KPI (see Conversion changes)" --force > /dev/null
             labels+=(--label organic-conversion)
           fi
+          # Fail closed: only a change that is not visual, or passed the visual check, may merge on its own.
+          visual_reason=""
+          if [ "$VISUAL_NEEDED" != "false" ] && [ "$VISUAL_RESULT" != "pass" ] && [ "$VISUAL_RESULT" != "skipped" ]; then
+            visual_reason="${VISUAL_REASON:-the visual check did not finish}"
+            NEEDS_REVIEW=true
+          fi
           if [ "$NEEDS_REVIEW" = "true" ]; then
-            review_reason=$(python3 -c "import json;d=json.load(open('$RUNNER_TEMP/guard.json'));print('; '.join(d.get('review_reasons') or ['review needed']))" 2>/dev/null || echo "review needed")
+            reasons() { python3 -c "import json,sys;d=json.load(open('$RUNNER_TEMP/guard.json'));r=list(d.get('review_reasons') or [])+[a for a in sys.argv[2:] if a];print(sys.argv[1].join(r or ['review needed']))" "$1" "$visual_reason" 2>/dev/null || echo "${visual_reason:-review needed}"; }
+            review_reason=$(reasons '; ')
             {
-              printf '\n## Review needed\n\nNot merged automatically because:\n\n'
-              python3 -c "import json;d=json.load(open('$RUNNER_TEMP/guard.json'));print('\n'.join('- ' + r for r in d.get('review_reasons') or ['review needed']))" 2>/dev/null || echo "- review needed"
+              printf '\n## Review needed\n\nNot merged automatically because:\n\n- '
+              reasons $'\n- '
             } >> .organic-pr/body.md
           fi
           pr_url=$(gh pr create --base "$DEFAULT_BRANCH" --head "$branch" \
@@ -561,6 +617,91 @@ jobs:
         with:
           name: organic-pr-body
           path: .organic-pr/body.md
+          # .organic-pr is a hidden folder, which the action skips by default: the email had no text.
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  # Replays one commit as if the agent had just written it and runs only the visual check on it.
+  visual-test:
+    name: Visual check of one commit
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'visual-test' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Replay the commit as uncommitted changes
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          head=$(git rev-parse HEAD)
+          commit=$(git rev-parse --verify "${COMMIT}^{commit}")
+          git checkout -q --detach "$commit~1"
+          git checkout -q "$head" -- "$ORGANIC_DIR"
+          git -c user.name=visual-test -c user.email=visual-test@localhost commit -qm "visual test base" --allow-empty
+          git diff --binary "$commit~1" "$commit" -- . ":!$ORGANIC_DIR" | git apply
+
+      - name: Read the site config
+        id: cfg
+        run: |
+          get() { python3 ${{ env.ORGANIC_DIR }}/engine/organic_config.py get "$1"; }
+          {
+            echo "node=$(get checks.node_version)"
+            echo "wd=$(get checks.working_directory)"
+            echo "install=$(get checks.install)"
+            echo "lfs=$(get checks.lfs)"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.cfg.outputs.node }}
+
+      - name: Fetch Git LFS files
+        if: steps.cfg.outputs.lfs == 'true'
+        env:
+          GIT_CONFIG_COUNT: "0"
+          LFS_TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$LFS_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" lfs pull
+
+      - name: Install dependencies, the Cursor CLI and the screenshot browser
+        env:
+          INSTALL: ${{ steps.cfg.outputs.install }}
+          WD: ${{ steps.cfg.outputs.wd }}
+        run: |
+          corepack enable
+          (cd "$WD" && bash -c "$INSTALL")
+          curl https://cursor.com/install -fsS | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.cursor/bin" >> "$GITHUB_PATH"
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-save playwright@1.65.1
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Run the site checks
+        run: bash ${{ env.ORGANIC_DIR }}/engine/organic_checks.sh "$RUNNER_TEMP/checks.log"
+
+      - name: Check how the change looks
+        env:
+          AGENT_KEY: ${{ secrets.CURSOR_API_KEY }}
+          ORGANIC_AGENT_MODEL: ${{ vars.ORGANIC_AGENT_MODEL }}
+          ORGANIC_PLAYWRIGHT_DIR: ${{ runner.temp }}/playwright
+        run: |
+          mkdir -p .organic-pr
+          python3 ${{ env.ORGANIC_DIR }}/engine/organic_visual.py run --no-fix --github-output "$RUNNER_TEMP/visual.txt"
+          cat "$RUNNER_TEMP/visual.txt" >> "$GITHUB_STEP_SUMMARY"
+          ! grep -q '^result=fail' "$RUNNER_TEMP/visual.txt"
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: organic-screenshots
+          path: .organic-pr/screenshots
+          include-hidden-files: true
           if-no-files-found: ignore
 
   verify:

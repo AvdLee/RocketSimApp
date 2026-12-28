@@ -1,0 +1,141 @@
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+os.environ["ORGANIC_DIR"] = "organic"
+os.environ["ORGANIC_BRANCH_PREFIX"] = "organic"
+
+ENGINE = Path(__file__).parents[1]
+sys.path.insert(0, str(ENGINE))
+spec = importlib.util.spec_from_file_location("organic_visual", ENGINE / "organic_visual.py")
+assert spec and spec.loader
+visual = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(visual)
+
+SITE = {
+    "id": "demo",
+    "name": "Demo",
+    "base_url": "https://demo.example",
+    "gsc_site": "sc-domain:demo.example",
+    "plausible_site": "demo.example",
+    "agent": {"writable": ["src/**", "organic/**"]},
+    "checks": {"commands": ["true"]},
+    "smoke_urls": ["/", "/llms.txt"],
+}
+
+
+def git(root: Path, *args: str) -> None:
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=root, check=True, capture_output=True)
+
+
+class VisualTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        self.write("organic/site.json", json.dumps(SITE))
+        self.write(".gitignore", ".organic-pr/\n")
+        self.write("src/pages/features/index.astro", "<p>one</p>\n")
+        self.write("src/content/blog/post/index.md", "Prose.\n")
+        git(self.root, "init", "-q")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "base")
+        self.site = visual.organic_config.load_site_config(self.root / "organic/site.json")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, path: str, text: str) -> None:
+        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / path).write_text(text, encoding="utf-8")
+
+    def test_prose_is_not_visual_markup_is(self):
+        self.write("src/content/blog/post/index.md", "Better prose.\n")
+        self.assertEqual(visual.visual_files(self.root, self.site), [])
+        self.write("src/content/blog/post/index.md", "Prose.\n\n<a class='btn'>Get it</a>\n")
+        self.write("src/pages/features/index.astro", "<p>two</p>\n")
+        self.assertEqual(
+            visual.visual_files(self.root, self.site),
+            ["src/content/blog/post/index.md", "src/pages/features/index.astro"],
+        )
+
+    def test_pages_come_from_routes_and_the_agent_and_shared_files_add_smoke_pages(self):
+        self.assertEqual(visual.pages_for(self.root, self.site, ["src/pages/features/index.astro"]), ["/features/"])
+        self.write(".organic-pr/pages.txt", "/blog/post/\n")
+        self.assertEqual(visual.pages_for(self.root, self.site, ["src/components/Cta.astro"]), ["/blog/post/", "/"])
+        self.assertIsNone(visual.static_route("src/pages/blog/[slug].astro"))
+
+    def test_a_smaller_gap_counts_as_a_change(self):
+        before = [[0, 300], [7, 20], [0, 900], [9, 50]]
+        after = [[0, 300], [7, 20], [0, 100], [9, 50]]
+        self.assertEqual(visual.changed_ranges(before, after), [(320, 420)])
+        tiles = [{"file": f"t-{n}.png", "y": n * 700} for n in range(4)]
+        self.assertEqual([t["y"] for t in visual.select_tiles(tiles, [(1500, 1600)], 900)], [0, 700, 1400])
+
+    def test_overflow_and_missing_named_page_are_problems(self):
+        shot = {"status": 200, "overflow": 0, "rows": [[1, 10]], "boxes": [], "width": 390, "tiles": [{"file": "p1-mobile-after-01.png", "y": 0}], "height": 844}
+        results = [
+            {"path": "/a/", "viewport": "mobile", "before": shot, "after": {**shot, "overflow": 40}},
+            {"path": "/b/", "viewport": "mobile", "before": shot, "after": {**shot, "status": 404}},
+        ]
+        _, problems = visual.plan_review(results, ["/b/"])
+        self.assertEqual([p["page"] for p in problems], ["/a/", "/b/"])
+
+    def test_new_crowding_fails_without_a_reviewer(self):
+        def box(cls, top, bottom, parent, surface):
+            return {"tag": "p", "cls": cls, "text": cls, "parent": parent, "surface": surface,
+                    "top": top, "bottom": bottom, "left": 20, "right": 370}
+
+        card = box("card", 500, 600, 1, True)
+        caption = box("caption", 480, 500, 2, False)
+        self.assertEqual(list(visual.crowded([caption, card], 390).values()),
+                         ['<p> "caption" and <p> "card" are only 0px apart'])
+        self.assertEqual(visual.crowded([{**caption, "top": 420, "bottom": 440}, card], 390), {})
+        self.assertEqual(visual.crowded([{**caption, "parent": 1}, card], 390), {})
+        self.assertEqual(visual.new_gaps([card], [caption, card], 390), ['<p> "caption": 0px below (<p> "card")'])
+
+    def test_verdict_is_only_trusted_when_the_images_were_seen(self):
+        views = [{"after": ["a.png"]}]
+        good = {"verdict": "pass", "canary": "123", "images_viewed": [".organic-pr/screenshots/a.png"], "issues": []}
+        self.assertEqual(visual.judge(visual.parse_verdict("text {\"x\": 1}\n" + json.dumps(good)), views, "123"), [])
+        for bad in (None, {**good, "canary": "000"}, {**good, "images_viewed": []}):
+            with self.assertRaises(visual.VisualError):
+                visual.judge(bad, views, "123")
+        self.assertEqual(len(visual.judge({**good, "verdict": "fail"}, views, "123")), 1)
+
+    def test_check_fixes_then_passes_and_fails_closed(self):
+        self.write("src/pages/features/index.astro", "<p>two</p>\n")
+        issue = {"page": "/features/", "viewport": "mobile", "problem": "no gap", "fix": ""}
+        with mock.patch.object(visual, "review", side_effect=[(["/features/"], [issue]), (["/features/"], [])]), \
+                mock.patch.object(visual, "fix", return_value=True):
+            outcome = visual.check(self.root, self.site)
+        self.assertEqual((outcome["result"], len(outcome["fixed"])), ("pass", 1))
+        with mock.patch.object(visual, "review", return_value=(["/features/"], [issue])), \
+                mock.patch.object(visual, "fix", return_value=True):
+            self.assertIn("no gap", visual.check(self.root, self.site)["reason"])
+        with mock.patch.object(visual, "review", side_effect=visual.VisualError("boom")):
+            self.assertEqual(visual.check(self.root, self.site)["result"], "fail")
+
+    def test_a_fix_that_breaks_the_guard_is_undone(self):
+        self.write("src/pages/features/index.astro", "<p>two</p>\n")
+        self.write("src/pages/new.astro", "<p>new</p>\n")
+
+        def agent(root, prompt, permissions):
+            self.write("src/pages/features/index.astro", "<p>broken</p>\n")
+            self.write("outside.txt", "not writable\n")
+            return ""
+
+        with mock.patch.object(visual, "run_agent", side_effect=agent):
+            self.assertFalse(visual.fix(self.root, self.site, []))
+        self.assertEqual((self.root / "src/pages/features/index.astro").read_text(), "<p>two</p>\n")
+        self.assertTrue((self.root / "src/pages/new.astro").exists())
+        self.assertFalse((self.root / "outside.txt").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -89,6 +89,14 @@ The guard enforces the first three and rejects the whole run.
 - The pull request body gets a `## Conversion changes` section (format below). The guard rejects the run when it is missing, empty, a placeholder, or a change lacks a field, a configured KPI id, a baseline rate and window, a `before -> after` change or a read date.
 - Merging follows `conversion.lane.merge_mode`: `auto` merges like any other run when `merge.mode` is also `auto`; `manual` waits for the owner. Either way the pull request gets the `organic-conversion` label and `[conversion]` in the title, and the email and Slack update show the conversion changes right after the summary, marked "auto-merged" or "awaiting your review".
 
+## Visual changes
+
+A change that shows on a page (markup, components, styles, a new button, banner, image or table) is screenshotted on desktop and mobile after the site checks, and a separate reviewer judges it. A change that fails, or cannot be checked, is not merged automatically.
+
+- Copy the spacing, alignment and component classes of the nearest similar block. A new element needs the same gap above and below it as its neighbours have: check what follows it, not only what precedes it.
+- Look at the source of the surrounding layout before you add a wrapper. Sections often carry padding on one side only.
+- Write every page path you changed visually to `.organic-pr/pages.txt`, one per line (for example `/features/`). For a shared component, list the pages that show it best.
+
 ## Pull request rules
 
 - Branch `organic/YYYY-Www`, label `organic-weekly`, assigned to the repository owner. On the first Monday of the month the same pull request also carries the monthly procedure and the label `organic-monthly`.
