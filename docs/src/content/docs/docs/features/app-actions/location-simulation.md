@@ -1,6 +1,6 @@
 ---
-title: "Location Simulation on the iOS Simulator and Devices"
-description: "Simulate GPS locations, custom coordinates, driving routes, and walking routes on the iOS Simulator or a physical iPhone or iPad with RocketSim."
+title: "Xcode Simulator Location Simulation and GPS"
+description: "Simulate location and GPS in the Xcode iOS Simulator or on an iPhone with RocketSim: built-in scenarios, custom coordinates, and driving or walking routes."
 sidebar:
   label: "Location Simulation"
 ---
