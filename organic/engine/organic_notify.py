@@ -30,6 +30,14 @@ LATEST_JSON_PATH = f"{organic_config.ORGANIC_DIR}/reports/latest.json"
 
 PostCallable = Callable[[str, bytes, dict[str, str]], tuple[int, str]]
 
+# Email look: the Mission Control dashboard palette on RocketQ-style table layout (inline styles and
+# bgcolor, no flex or grid), so it holds up in Apple Mail, Gmail and Outlook.
+BG, PANEL, PANEL2, LINE = "#0b0d10", "#14181d", "#1a1f26", "#242b34"
+TEXT, MUTED, ACCENT = "#e8ecf1", "#8a95a3", "#5eb0ff"
+UP, DOWN, WARN = "#4ade80", "#f87171", "#fbbf24"
+FONT = "-apple-system,BlinkMacSystemFont,Inter,Segoe UI,Helvetica,Arial,sans-serif"  # unquoted: used inside style='...'
+TABLE = "<table role='presentation' width='100%' cellpadding='0' cellspacing='0'"
+
 
 class NotifyError(RuntimeError):
     """Raised when organic notify cannot complete safely."""
@@ -99,7 +107,7 @@ def _conversion_section(status: str, changes: Sequence[ConversionChange]) -> tup
             f"<div style='margin:0 0 4px 0;'>{f'<strong>{html.escape(label)}:</strong> ' if label else ''}{_linkify(text)}</div>"
             for label, text in change
         )
-        boxes.append(f"<div style='border-left:3px solid #D93F0B;padding:6px 0 6px 12px;margin:0 0 12px 0;'>{rows}</div>")
+        boxes.append(_card(rows, accent=WARN))
     text_lines = []
     for change in changes:
         for index, (label, text) in enumerate(change):
@@ -129,7 +137,7 @@ def format_delta(
     return f"{formatted} ({sign}{pct:.1f}%)"
 
 
-LIST_STYLE = "margin:0 0 8px 0;padding-left:22px;"
+LIST_STYLE = "margin:0;padding-left:20px;"
 
 
 def _indexing_lines(headline: dict[str, Any]) -> list[str]:
@@ -167,15 +175,65 @@ def _indexing_section(headline: dict[str, Any]) -> tuple[str, str]:
     lines = _indexing_lines(headline)
     if not lines:
         return "", ""
-    items = "".join(f"<li style='margin:0 0 8px 0;'>{html.escape(line)}</li>" for line in lines)
     return (
-        f"{_heading('Search Console indexing')}<ul style='{LIST_STYLE}'>{items}</ul>",
+        f"{_heading('Search Console indexing')}{_list_card([html.escape(line) for line in lines])}",
         "SEARCH CONSOLE INDEXING\n" + "\n".join(f"- {line}" for line in lines) + "\n\n",
     )
 
 
 def _heading(title: str) -> str:
-    return f"<h2 style='font-size:16px;margin:24px 0 8px 0;'>{html.escape(title)}</h2>"
+    return (
+        f"<h2 style='font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:{MUTED};"
+        f"margin:28px 0 10px 0;'>{html.escape(title)}</h2>"
+    )
+
+
+def _card(content: str, *, accent: str | None = None, padding: str = "16px 18px") -> str:
+    edge = f"border-left:3px solid {accent};" if accent else ""
+    return (
+        f"{TABLE} style='border-collapse:separate;margin:0 0 12px 0;'><tr>"
+        f"<td bgcolor='{PANEL}' style='background:{PANEL};border:1px solid {LINE};{edge}border-radius:14px;"
+        f"padding:{padding};color:{TEXT};'>{content}</td></tr></table>"
+    )
+
+
+def _list_card(items: Sequence[str]) -> str:
+    """A card with one bullet per item. Items are already escaped HTML."""
+    rows = "".join(f"<li style='margin:0 0 8px 0;'>{item}</li>" for item in items)
+    return _card(f"<ul style='{LIST_STYLE}'>{rows}</ul>", padding="16px 18px 8px 18px")
+
+
+def _button(label: str, link: str) -> str:
+    return (
+        "<table role='presentation' cellpadding='0' cellspacing='0' style='margin:28px 0 4px 0;'><tr>"
+        f"<td bgcolor='{ACCENT}' style='background:{ACCENT};border-radius:10px;'>"
+        f"<a href=\"{html.escape(link)}\" style=\"display:inline-block;padding:13px 22px;color:{BG};"
+        f"font-weight:700;text-decoration:none;\">{html.escape(label)}</a></td></tr></table>"
+    )
+
+
+def _layout(*, subject: str, title: str, subtitle: str, preheader: str, content: str) -> str:
+    """The shared email document: Mission Control header, content, footer. Dark, like the dashboard."""
+    return (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+        "<meta name='color-scheme' content='dark'><meta name='supported-color-schemes' content='dark'>"
+        f"<title>{html.escape(subject)}</title>"
+        "<style>@media (max-width:480px){.wrap{padding:20px 10px !important;}.num{font-size:12px !important;}}</style>"
+        f"</head><body style='margin:0;padding:0;background:{BG};'>"
+        f"<div style='display:none;max-height:0;overflow:hidden;opacity:0;'>{html.escape(preheader)}</div>"
+        f"{TABLE} bgcolor='{BG}' style='background:{BG};'><tr>"
+        f"<td align='center' class='wrap' style='padding:32px 12px;font-family:{FONT};'>"
+        f"{TABLE} style='max-width:600px;'><tr>"
+        f"<td align='left' style='font-family:{FONT};font-size:15px;line-height:1.5;color:{TEXT};'>"
+        f"<div style='font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:{ACCENT};'>Mission Control</div>"
+        f"<h1 style='font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:8px 0 2px 0;color:{TEXT};'>{html.escape(title)}</h1>"
+        f"<div style='color:{MUTED};margin:0 0 20px 0;'>{html.escape(subtitle)}</div>"
+        f"{content}"
+        f"<div style='border-top:1px solid {LINE};margin:28px 0 0 0;padding:14px 0 0 0;font-size:12px;color:{MUTED};'>"
+        "Sent by the Mission Control organic growth loop.</div>"
+        "</td></tr></table></td></tr></table></body></html>"
+    )
 
 
 def _linkify(text: str) -> str:
@@ -183,7 +241,7 @@ def _linkify(text: str) -> str:
     escaped = html.escape(text)
     return re.sub(
         r"(https?://[^\s<]+?)([.,;:)]*(?:\s|$))",
-        lambda match: f'<a href="{match.group(1)}">{match.group(1)}</a>{match.group(2)}',
+        lambda match: f'<a href="{match.group(1)}" style="color:{ACCENT};">{match.group(1)}</a>{match.group(2)}',
         escaped,
     )
 
@@ -262,6 +320,7 @@ def _numbers_groups(headline: dict[str, Any]) -> list[tuple[str, list[NumbersRow
             "Clicks per day, burst days excluded",
             "clean_clicks_per_day",
             "clean_clicks_per_day_prev",
+            decimals=1,
             optional=True,
         ),
         _metric_row(headline, "Visitors from organic search", "organic_visitors", "organic_visitors_prev", optional=True),
@@ -402,32 +461,33 @@ def _numbers_section(headline: dict[str, Any]) -> tuple[str, str]:
     before_label = _window_label(windows.get("previous")) or "the 28 days before"
     groups = _numbers_groups(headline)
 
-    cell = "padding:6px 10px 6px 0;border-bottom:1px solid #8884;"
-    head = "padding:6px 10px 6px 0;border-bottom:2px solid #8886;text-align:left;font-size:13px;"
+    cell = f"padding:9px 0 9px 10px;border-top:1px solid {LINE};vertical-align:top;font-size:13px;"
+    number = f"{cell}text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;"
+    head = (
+        f"padding:12px 0 8px 10px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;"
+        f"color:{MUTED};vertical-align:bottom;font-weight:600;"
+    )
     html_tables = []
     for title, rows in groups:
         header = (
-            f"<tr><th style='{head}'>{html.escape(title)}</th>"
-            f"<th style='{head}text-align:right;'>Before<br><span style='font-weight:400;'>{html.escape(before_label)}</span></th>"
-            f"<th style='{head}text-align:right;'>Now<br><span style='font-weight:400;'>{html.escape(now_label)}</span></th>"
-            f"<th style='{head}text-align:right;'>Change</th></tr>"
+            f"<tr><th align='left' style='{head}padding-left:0;color:{TEXT};'>{html.escape(title)}</th>"
+            f"<th align='right' style='{head}'>Before</th><th align='right' style='{head}'>Now</th>"
+            f"<th align='right' style='{head}'>Change</th></tr>"
         )
         body = "".join(
-            f"<tr><td style='{cell}'>{html.escape(label)}</td>"
-            f"<td style='{cell}text-align:right;'>{html.escape(before)}</td>"
-            f"<td style='{cell}text-align:right;font-weight:600;'>{html.escape(now)}</td>"
-            f"<td style='{cell}text-align:right;'>{html.escape(change)}</td></tr>"
+            f"<tr><td style='{cell}padding-left:0;'>{html.escape(label)}</td>"
+            f"<td class='num' style='{number}color:{MUTED};'>{html.escape(before)}</td>"
+            f"<td class='num' style='{number}font-weight:700;'>{html.escape(now)}</td>"
+            f"<td class='num' style='{number}font-weight:600;color:{_change_color(change)};'>{html.escape(change)}</td></tr>"
             for label, before, now, change in rows
         )
-        html_tables.append(
-            f"<table style='border-collapse:collapse;font-size:14px;width:100%;margin-bottom:14px;'>{header}{body}</table>"
-        )
+        html_tables.append(_card(f"{TABLE} style='border-collapse:collapse;'>{header}{body}</table>", padding="0 16px 4px 16px"))
     note = ""
     note_text = ""
     previous_impressions = headline.get("gsc_impressions_prev")
     if isinstance(previous_impressions, (int, float)) and previous_impressions < 50:
         note = (
-            "<p style='font-size:13px;margin:8px 0 0 0;'>The earlier period was small "
+            f"<p style='font-size:13px;margin:8px 0 0 0;color:{MUTED};'>The earlier period was small "
             f"({previous_impressions:,.0f} impressions), so percentages swing a lot. "
             "Compare the raw numbers.</p>"
         )
@@ -435,7 +495,11 @@ def _numbers_section(headline: dict[str, Any]) -> tuple[str, str]:
             f"The earlier period was small ({previous_impressions:,.0f} impressions), "
             "so percentages swing a lot. Compare the raw numbers.\n"
         )
-    html_section = f"{_heading('The numbers')}{''.join(html_tables)}{note}"
+    periods = f"Before: {before_label} \u00b7 Now: {now_label}"
+    html_section = (
+        f"{_heading('The numbers')}<p style='font-size:13px;margin:0 0 10px 0;color:{MUTED};'>{html.escape(periods)}</p>"
+        f"{''.join(html_tables)}{note}"
+    )
     text_blocks = []
     for title, rows in groups:
         widths = [max(len(row[index]) for row in rows) for index in range(4)]
@@ -446,6 +510,38 @@ def _numbers_section(headline: dict[str, Any]) -> tuple[str, str]:
         text_blocks.append(f"{title.upper()}  (before: {before_label}, now: {now_label})\n" + "\n".join(lines))
     text_section = "THE NUMBERS\n" + "\n\n".join(text_blocks) + "\n" + note_text + "\n"
     return html_section, text_section
+
+
+def _change_color(change: str) -> str:
+    """Green for a gain, red for a drop, muted otherwise. The sign carries the meaning, color reinforces it."""
+    if change.endswith("(worse)"):
+        return DOWN
+    if change.endswith("(better)") or change.startswith("+"):
+        return UP
+    if change.startswith("-") and len(change) > 1:
+        return DOWN
+    return MUTED
+
+
+def _tiles_section(headline: dict[str, Any]) -> str:
+    """Up to three headline numbers from the search group, shown above the details."""
+    rows = {row[0]: row for _title, group in _numbers_groups(headline)[:1] for row in group}
+    tiles = []
+    for label, short in (("Impressions", "Impressions"), ("Clicks", "Clicks"), ("Visitors from organic search", "From search")):
+        if label not in rows or rows[label][2] == "-":
+            continue
+        _label, _before, now, change = rows[label]
+        tiles.append(
+            f"<td width='33%' valign='top' bgcolor='{PANEL2}' style='background:{PANEL2};border:1px solid {LINE};"
+            f"border-radius:12px;padding:12px;'>"
+            f"<div style='font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:{MUTED};'>{short}</div>"
+            f"<div style='font-size:26px;line-height:1.2;font-weight:700;margin:4px 0;color:{TEXT};'>{html.escape(now)}</div>"
+            f"<div style='font-size:12px;font-weight:600;color:{_change_color(change)};'>{html.escape(change)}</div></td>"
+        )
+    if not tiles:
+        return ""
+    gap = "<td width='8' style='width:8px;font-size:0;'>&nbsp;</td>"
+    return f"{TABLE} style='table-layout:fixed;border-collapse:separate;margin:8px 0 0 0;'><tr>{gap.join(tiles)}</tr></table>"
 
 
 def _section_content_lines(body: str, heading: str) -> list[str] | None:
@@ -511,10 +607,10 @@ def sender_for(site: dict[str, Any]) -> str:
 
 
 STATUS_STYLE = {
-    "merged": ("#2f855a", "Merged automatically", "[Merged]"),
-    "ready": ("#2f855a", "Ready to merge", "[Merge]"),
-    "blocked": ("#c53030", "Not merged", "[Blocked]"),
-    "quiet": ("#2b6cb0", "Quiet week", "[Info]"),
+    "merged": (UP, "Merged automatically", "[Merged]"),
+    "ready": (UP, "Ready to merge", "[Merge]"),
+    "blocked": (DOWN, "Not merged", "[Blocked]"),
+    "quiet": (ACCENT, "Quiet week", "[Info]"),
 }
 
 
@@ -583,33 +679,35 @@ def build_summary_email(
 
     summary_html = ""
     if summary_lines:
-        items = "".join(f"<li style='margin:0 0 8px 0;'>{html.escape(line)}</li>" for line in summary_lines)
-        summary_html = f"{_heading('What changed')}<ul style='{LIST_STYLE}'>{items}</ul>"
+        summary_html = f"{_heading('What changed')}{_list_card([html.escape(line) for line in summary_lines])}"
     needs_html = ""
     needs_text = ""
     if needs:
-        items = "".join(f"<li style='margin:0 0 8px 0;'>{_linkify(item)}</li>" for item in needs)
-        needs_html = f"{_heading('Needs you')}<ul style='{LIST_STYLE}'>{items}</ul>"
+        needs_html = f"{_heading('Needs you')}{_list_card([_linkify(item) for item in needs])}"
         needs_text = "NEEDS YOU\n" + "\n".join(f"- {item}" for item in needs) + "\n\n"
     run_html = ""
     run_text = ""
     if run_url and status == "blocked":
-        run_html = f"<p style='margin:12px 0;'>Workflow run: <a href=\"{html.escape(run_url)}\">{html.escape(run_url)}</a></p>"
+        run_html = (
+            f"<p style='margin:12px 0;'>Workflow run: <a href=\"{html.escape(run_url)}\" style=\"color:{ACCENT};\">"
+            f"{html.escape(run_url)}</a></p>"
+        )
         run_text = f"Workflow run: {run_url}\n\n"
 
-    banner = (
-        f"<div style='border-left:5px solid {color};padding:4px 0 4px 14px;margin:0 0 20px 0;'>"
-        f"<div style='font-size:20px;font-weight:700;'>{html.escape(title)}</div>"
-        f"<div style='margin:4px 0 0 0;'>{html.escape(status_line)}</div></div>"
+    banner = _card(
+        f"<div style='font-size:20px;font-weight:700;color:{color};'>{html.escape(title)}</div>"
+        f"<div style='margin:4px 0 0 0;'>{html.escape(status_line)}</div>",
+        accent=color,
     )
-    button = (
-        f"<p style='margin:24px 0 8px 0;'><a href=\"{html.escape(link)}\" "
-        "style=\"display:inline-block;padding:12px 20px;background:#111;color:#fff;"
-        f"text-decoration:none;border-radius:6px;font-weight:600;\">{html.escape(button_label)}</a></p>"
-    )
-    html_body = (
-        "<div style='max-width:640px;font-size:15px;line-height:1.5;'>"
-        f"{banner}{run_html}{summary_html}{conversion_html}{needs_html}{indexing_html}{numbers_html}{button}</div>"
+    html_body = _layout(
+        subject=subject,
+        title=site_name,
+        subtitle=f"Organic growth, {period}",
+        preheader=status_line,
+        content=(
+            f"{banner}{run_html}{_tiles_section(headline)}{summary_html}{conversion_html}{needs_html}"
+            f"{indexing_html}{numbers_html}{_button(button_label, link)}"
+        ),
     )
     summary_text = ("WHAT CHANGED\n" + "\n".join(f"- {line}" for line in summary_lines) + "\n\n") if summary_lines else ""
     text_body = (
@@ -833,8 +931,15 @@ def build_key_expiry_email(
         "Set the repository variable CURSOR_KEY_CREATED to today's date (YYYY-MM-DD). This stops these reminders.",
     ]
     text = status + "\n\n" + "\n".join(f"{index}. {step}" for index, step in enumerate(steps, 1)) + "\n"
-    items = "".join(f"<li>{html.escape(step)}</li>" for step in steps)
-    return subject, f"<p>{html.escape(status)}</p><ol>{items}</ol>", text
+    items = "".join(f"<li style='margin:0 0 8px 0;'>{_linkify(step)}</li>" for step in steps)
+    html_body = _layout(
+        subject=subject,
+        title=site_name,
+        subtitle="Cursor API key",
+        preheader=status,
+        content=_card(html.escape(status), accent=WARN) + _card(f"<ol style='{LIST_STYLE}'>{items}</ol>"),
+    )
+    return subject, html_body, text
 
 
 def run_key_expiry(*, site: dict[str, Any], dry_run: bool, api_key: str | None, to: str | None, today: dt.date | None = None) -> int:
