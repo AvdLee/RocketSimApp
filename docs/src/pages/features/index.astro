@@ -3,7 +3,10 @@ import { getEntry } from "astro:content";
 
 import config from "@/config/config.json";
 import Base from "@/layouts/Base.astro";
+import { downloadMicrocopy } from "@/lib/homepage";
 import { ogSeo } from "@/lib/og/path";
+import { appStoreUrl } from "@/lib/utils/appStoreUrl";
+import Button from "../../components/home/Button.astro";
 import PageHeader from "@/partials/PageHeader.astro";
 import FeatureGrid from "@/partials/FeatureGrid.astro";
 import CallToAction from "@/partials/CallToAction.astro";
@@ -32,6 +35,17 @@ const structuredData = {
 
 <Base seo={seo} structuredData={structuredData}>
   <PageHeader title={hero.title} isCenter={true} />
+  <div class="container flex flex-col items-center text-center">
+    <Button
+      href={appStoreUrl("features-hero")}
+      class="plausible-event-name=App+Store+Install plausible-event-surface=landing plausible-event-placement=features-hero plausible-event-format=button"
+      target="_blank"
+      rel="noopener"
+    >
+      Download RocketSim for free
+    </Button>
+    <p class="mt-3 text-sm text-text">{downloadMicrocopy}</p>
+  </div>
   <FeatureGrid />
   <CallToAction />
 </Base>
