@@ -33,6 +33,7 @@ const cutter = await browser.newPage();
 function measure() {
   const boxes = [];
   const parents = new Map();
+  const groups = new Map();
   const solid = (color) => !/^(transparent|rgba\(.*, 0\))$/.test(color);
   for (const element of document.body.querySelectorAll("*")) {
     const style = getComputedStyle(element);
@@ -46,20 +47,35 @@ function measure() {
     if (floating || rect.width < 2 || rect.height < 2) continue;
     const surface =
       ["IMG", "VIDEO", "BUTTON", "INPUT", "TEXTAREA", "SELECT", "IFRAME", "TABLE", "PRE"].includes(element.tagName) ||
-      solid(style.backgroundColor) ||
-      ["Top", "Bottom"].some((side) => parseFloat(style[`border${side}Width`]) > 0 && solid(style[`border${side}Color`]));
+      // Inline highlights, such as `code` in a sentence, are text and not a block.
+      (style.display !== "inline" &&
+        (solid(style.backgroundColor) ||
+          ["Top", "Bottom"].some((side) => parseFloat(style[`border${side}Width`]) > 0 && solid(style[`border${side}Color`]))));
     const text =
       style.display !== "inline" &&
       element.tagName !== "LABEL" &&
       [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
     if (!surface && !text) continue;
     if (!parents.has(element.parentElement)) parents.set(element.parentElement, parents.size);
+    // Rows, items and captions inside one of these are meant to sit close.
+    const group = element.parentElement.closest("table, pre, figure, ul, ol, dl");
+    if (group && !groups.has(group)) groups.set(group, groups.size);
+    // A heading that no stylesheet rule reaches reads as body text.
+    const next = element.nextElementSibling;
+    const plain =
+      /^H[2-4]$/.test(element.tagName) &&
+      !!element.closest("main, article") &&
+      !!next &&
+      Number(style.fontWeight) < 500 &&
+      parseFloat(style.fontSize) <= parseFloat(getComputedStyle(next).fontSize);
     boxes.push({
       tag: element.tagName.toLowerCase(),
       cls: element.getAttribute("class") ?? "",
       text: element.textContent.trim().replace(/\s+/g, " ").slice(0, 40),
       parent: parents.get(element.parentElement),
       surface,
+      group: group ? groups.get(group) : null,
+      plain,
       top: Math.round(rect.top + window.scrollY),
       bottom: Math.round(rect.bottom + window.scrollY),
       left: Math.round(rect.left),

@@ -222,6 +222,7 @@ def stacked(boxes: list[dict[str, Any]], width: int) -> Iterator[tuple[dict[str,
             if (
                 gap >= -1
                 and upper["parent"] != lower["parent"]
+                and (upper.get("group") is None or upper.get("group") != lower.get("group"))
                 and min(upper["right"], lower["right"]) - max(upper["left"], lower["left"]) > 8
             ):
                 yield upper, lower, max(gap, 0)
@@ -272,9 +273,12 @@ def plan_review(results: list[dict[str, Any]], named: list[str]) -> tuple[list[d
             problems.append({**where, "problem": f"the page now scrolls sideways by {after['overflow']}px", "fix": ""})
         existed = before["status"] == 200
         was = crowded(before["boxes"], before["width"]) if existed else {}
-        for key, problem in list(crowded(after["boxes"], after["width"]).items())[:5]:
-            if key not in was:
-                problems.append({**where, "problem": problem, "fix": "add the spacing that similar blocks on this site use"})
+        added = [problem for key, problem in crowded(after["boxes"], after["width"]).items() if key not in was]
+        for problem in added[:5]:
+            problems.append({**where, "problem": problem, "fix": "add the spacing that similar blocks on this site use"})
+        known = {(box["tag"], box["text"]) for box in before["boxes"]} if existed else set()
+        for box in [box for box in after["boxes"] if box.get("plain") and (box["tag"], box["text"]) not in known][:5]:
+            problems.append({**where, "problem": f"{label(box)} looks like body text", "fix": "style it like other headings on this site"})
         ranges = changed_ranges(before["rows"], after["rows"]) if existed else [(0, 10**9)]
         if not ranges:
             continue
