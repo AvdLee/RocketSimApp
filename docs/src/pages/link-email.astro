@@ -1,0 +1,102 @@
+---
+import config from "@/config/config.json";
+import Base from "@/layouts/Base.astro";
+
+const {
+  site: { base_url },
+} = config;
+
+const seo = {
+  title: "Link your email | RocketSim",
+  description: "Link your email address to RocketSim on your Mac.",
+  canonical: `${base_url}/link-email`,
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
+const downloadHref =
+  "https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=link-email&mt=8";
+---
+
+<!-- The link carries an email address, so third-party tracking stays off. -->
+<Base seo={seo} tracking={false}>
+  <section
+    class="mx-auto max-w-[640px] px-5 pt-32 pb-section text-center"
+    data-link-email
+  >
+    <img
+      src="/images/rocketsim-app-icon.png"
+      alt=""
+      width="96"
+      height="96"
+      class="mx-auto mb-8 size-24"
+    />
+    <h1 class="text-title-3">Link your email to RocketSim</h1>
+
+    <div data-link-ready hidden>
+      <p class="mx-auto mt-3 max-w-[460px] text-intro text-muted">
+        Open RocketSim on this Mac, so emails about your subscription reach
+        <strong class="break-words text-white" data-link-address></strong>.
+      </p>
+      <a href="#" class="btn btn-primary mt-8 normal-case" data-link-open
+        >Open RocketSim</a
+      >
+      <p class="mt-4 text-small text-muted">
+        RocketSim links the address in the background, so you can close this
+        page afterwards.
+      </p>
+      <p class="mt-8 text-small text-muted">
+        Not installed yet?
+        <a
+          href={downloadHref}
+          class="text-primary underline-offset-2 hover:underline plausible-event-name=App+Store+Install plausible-event-surface=link-email plausible-event-placement=link-email-download plausible-event-format=link"
+          target="_blank"
+          rel="noopener">Download RocketSim</a
+        >, then click Open RocketSim.
+      </p>
+    </div>
+
+    <div data-link-invalid hidden>
+      <p class="mx-auto mt-3 max-w-[460px] text-intro text-muted">
+        This link is incomplete. Open the link from your email again.
+      </p>
+      <a href="/" class="btn btn-primary mt-8 normal-case"
+        >Visit the RocketSim homepage</a
+      >
+    </div>
+
+    <noscript>
+      <p class="mt-3 text-intro text-muted">
+        Enable JavaScript to open RocketSim from this page.
+      </p>
+    </noscript>
+  </section>
+</Base>
+
+<script>
+  const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  document.addEventListener("astro:page-load", () => {
+    const root = document.querySelector<HTMLElement>("[data-link-email]");
+    if (!root) return;
+
+    const ready = root.querySelector<HTMLElement>("[data-link-ready]");
+    const invalid = root.querySelector<HTMLElement>("[data-link-invalid]");
+    const address = root.querySelector<HTMLElement>("[data-link-address]");
+    const open = root.querySelector<HTMLAnchorElement>("[data-link-open]");
+    if (!ready || !invalid || !address || !open) return;
+
+    const email =
+      new URLSearchParams(window.location.search).get("email")?.trim() ?? "";
+    if (!EMAIL_PATTERN.test(email)) {
+      invalid.hidden = false;
+      return;
+    }
+
+    address.textContent = email;
+    open.href = `rocketsim://link-email?email=${encodeURIComponent(email)}`;
+    ready.hidden = false;
+  });
+</script>

@@ -8,16 +8,18 @@ import Footer from "@/partials/Footer.astro";
 import Header from "@/partials/Header.astro";
 import "@/styles/main.css";
 import { ClientRouter } from "astro:transitions";
-import PlausibleAnalytics from "@/components/PlausibleAnalytics.astro";
+import ThirdPartyTracking from "@/components/ThirdPartyTracking.astro";
 // types for frontmatters
 export interface Props {
   seo: SEOProps;
   structuredData?: StructuredDataProps;
   // "home" replaces the site header with the page's own "header" slot.
   header?: "site" | "home";
+  // Off for pages whose URL carries personal data.
+  tracking?: boolean;
 }
 
-const { seo, structuredData, header = "site" } = Astro.props;
+const { seo, structuredData, header = "site", tracking = true } = Astro.props;
 ---
 
 <!doctype html>
@@ -61,22 +63,7 @@ const { seo, structuredData, header = "site" } = Astro.props;
 
     <ClientRouter />
 
-    <!-- Google Tag Manager -->
-    <script is:inline>
-      (function (w, d, s, l, i) {
-        w[l] = w[l] || [];
-        w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
-        var f = d.getElementsByTagName(s)[0],
-          j = d.createElement(s),
-          dl = l != "dataLayer" ? "&l=" + l : "";
-        j.async = true;
-        j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
-        f.parentNode.insertBefore(j, f);
-      })(window, document, "script", "dataLayer", "GTM-59LFW4F4");
-    </script>
-    <!-- End Google Tag Manager -->
-
-    <PlausibleAnalytics />
+    {tracking && <ThirdPartyTracking />}
     <script>
       /// This adds event listeners to our inline forms
       /// and sends an event to Plausible.
@@ -93,47 +80,20 @@ const { seo, structuredData, header = "site" } = Astro.props;
         );
       })();
     </script>
-
-    <!-- ConvertKit Insights -->
-    <script type="text/javascript" is:inline>
-      var _segq = _segq || [];
-      var _segs = _segs || {};
-      (function () {
-        var dc = document.createElement("script");
-        dc.type = "text/javascript";
-        dc.async = true;
-        dc.src = "//insights-tag.convertkit.com/tag/aZB2eA.js";
-        var s = document.getElementsByTagName("script")[0];
-        s.parentNode.insertBefore(dc, s);
-      })();
-    </script>
-    <!-- ConvertKit Insights END -->
-
-    <!-- SegMetrics -->
-    <script type="text/javascript" is:inline>
-      var _segq = _segq || [];
-      var _segs = _segs || {};
-      (function () {
-        var dc = document.createElement("script");
-        dc.type = "text/javascript";
-        dc.async = true;
-        dc.src = "//segabc.avanderlee.com/tag/aEkjjq.js";
-        var s = document.getElementsByTagName("script")[0];
-        s.parentNode.insertBefore(dc, s);
-      })();
-    </script>
-    <!-- SegMetrics END -->
   </head>
   <body class="antialiased">
-    <!-- Google Tag Manager (noscript) -->
-    <noscript
-      ><iframe
-        src="https://www.googletagmanager.com/ns.html?id=GTM-59LFW4F4"
-        height="0"
-        width="0"
-        style="display:none;visibility:hidden"></iframe></noscript
-    >
-    <!-- End Google Tag Manager (noscript) -->
+    {
+      tracking && (
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-59LFW4F4"
+            height="0"
+            width="0"
+            style="display:none;visibility:hidden"
+          />
+        </noscript>
+      )
+    }
     <TwSizeIndicator />
     {header === "home" ? <slot name="header" /> : <Header />}
     <main id="main-content">
