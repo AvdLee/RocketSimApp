@@ -89,14 +89,14 @@ iPhone Duo has two displays. Run `xcrun simctl io booted enumerate` to list them
 
 ## How do you capture App Store screenshots with RocketSim?
 
-RocketSim's **App Preview Optimized** setting converts each screenshot to App Store Connect requirements. It turns the PNG into a JPEG and resizes it to the required resolution for the Simulator device you used. The setting requires [RocketSim Pro](/pricing/).
+RocketSim's **App Store Connect** toggle converts each screenshot to App Store Connect requirements. It turns the PNG into a JPEG and resizes it to the required resolution for the Simulator device you used. The toggle requires [RocketSim Pro](/pricing/).
 
-1. Open **RocketSim Settings → Captures** and enable **App Preview Optimized**.
-2. Open your app in the Simulator and select the **Captures** tab in the Side Window.
+1. Open your app in the Simulator and select the **Captures** tab in the Side Window.
+2. Turn on **App Store Connect**. The same setting is called **Optimise for App Store Connect** under **RocketSim Settings → Captures**.
 3. Click **JPEG Screenshot**.
 4. Drag the floating thumbnail into App Store Connect.
 
-The output follows the Simulator you capture from, so you still choose a device for each display size you want to cover. App Store Connect doesn't accept transparent images, so turn the setting off when you need a transparent background for a design tool.
+The output follows the Simulator you capture from, so you still choose a device for each display size you want to cover. App Store Connect doesn't accept transparent images, so turn the toggle off when you need a transparent background for a design tool.
 
 The [App Store Connect optimization guide](/docs/features/capturing/app-store-connect-optimization/) covers how recordings are converted too, and [Taking Screenshots](/docs/features/capturing/screenshots/) explains bezels and backgrounds. See all [screenshot and recording features](/features/screenshots-recordings/) for the rest of the capture workflow.
 
@@ -118,8 +118,8 @@ You don't, when your interface is consistent across device sizes and localizatio
 
 ### Is RocketSim's App Store Connect optimization free?
 
-App Preview Optimized is a RocketSim Pro feature. The [pricing page](/pricing/) compares what the free and Pro versions include.
+App Store Connect optimization is a RocketSim Pro feature. The [pricing page](/pricing/) compares what the free and Pro versions include.
 
 ## Capture your next set
 
-Pick the Simulator that matches the display size you need, capture without an alpha channel, and check the file before you upload it. If you want RocketSim to handle the conversion on every capture, [install RocketSim from the Mac App Store](https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=app-store-screenshot-sizes&mt=8) and enable App Preview Optimized with RocketSim Pro.
+Pick the Simulator that matches the display size you need, capture without an alpha channel, and check the file before you upload it. If you want RocketSim to handle the conversion on every capture, [install RocketSim from the Mac App Store](https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=app-store-screenshot-sizes&mt=8) and turn on the App Store Connect toggle with RocketSim Pro.
