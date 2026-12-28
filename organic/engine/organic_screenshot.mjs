@@ -36,7 +36,8 @@ function measure() {
   const solid = (color) => !/^(transparent|rgba\(.*, 0\))$/.test(color);
   for (const element of document.body.querySelectorAll("*")) {
     const style = getComputedStyle(element);
-    if (style.visibility === "hidden" || style.opacity === "0") continue;
+    // Also skips the content of a closed <details>.
+    if (!element.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
     let floating = false;
     for (let node = element; node && node !== document.body; node = node.parentElement) {
       if (["fixed", "sticky", "absolute"].includes(getComputedStyle(node).position)) floating = true;
@@ -120,6 +121,8 @@ async function capture(url, [width, height], name) {
     viewport: { width, height },
     colorScheme: config.color_scheme || "dark",
     reducedMotion: "reduce",
+    // A strict policy would block the stylesheet that stills the page.
+    bypassCSP: true,
   });
   // Screenshot runs must not count as visitors.
   await context.route(/plausible|google-analytics|googletagmanager/, (route) => route.abort());

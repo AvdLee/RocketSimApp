@@ -260,6 +260,10 @@ def plan_review(results: list[dict[str, Any]], named: list[str]) -> tuple[list[d
     for item in results:
         before, after = item["before"], item["after"]
         where = {"page": item["path"], "viewport": item["viewport"]}
+        # A capture that broke is not a missing page: comparing against nothing would judge the whole page as new.
+        broken = next((shot for shot in (before, after) if shot["status"] == 0), None)
+        if broken:
+            raise VisualError(f"could not screenshot {item['path']}: {broken.get('error', 'no response')[:200]}")
         if after["status"] != 200:
             if item["path"] in named:
                 problems.append({**where, "problem": f"the page answers {after['status']} on the new build", "fix": ""})
