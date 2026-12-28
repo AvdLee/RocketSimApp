@@ -198,6 +198,9 @@
     ],
     "lfs": true
   },
+  "visual": {
+    "ignore": ["Copy as Markdown"]
+  },
   "merge": {
     "mode": "auto",
     "method": "squash",

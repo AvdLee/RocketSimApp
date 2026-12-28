@@ -99,7 +99,8 @@ DEFAULT_SITE: dict[str, Any] = {
     # Visual check of changes that show on a page (organic_visual.py). `serve` starts a preview of the
     # built site from checks.working_directory on `{port}`; empty means `astro preview` for Astro sites.
     # `paths`: globs that count as visual, empty uses the built-in markup and stylesheet globs.
-    "visual": {"serve": "", "paths": [], "max_pages": 6},
+    # `ignore`: exact texts of elements whose look the owner accepts, so they never block a merge.
+    "visual": {"serve": "", "paths": [], "max_pages": 6, "ignore": []},
     "checks": {
         "working_directory": ".",
         "node_version": "22",
