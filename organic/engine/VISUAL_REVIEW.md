@@ -8,6 +8,7 @@ For every new or changed element, on desktop and on mobile:
 
 - **Spacing.** Compare the gap above and below it with the gaps between similar blocks on the same page. A block that touches or crowds its neighbour, or floats in a much larger gap than everything else, is a failure. Do not estimate from the picture: use the measured gaps listed per page, which are exact, and compare them with the spacing between other blocks.
 - **Alignment.** It follows the same centre line or left edge as the content around it.
+- **Finished.** Headings look like headings: bigger or bolder than body text, with more space above than below. A code block, card or table reads as one piece: no split frame, no text against its edge. Judge this on older blocks in a changed page too.
 - **Fit.** Nothing overlaps, is clipped, runs off the screen or causes sideways scrolling. Text does not wrap awkwardly (a single word on the last line of a button or heading, a button label on two lines).
 - **Consistency.** Type size, colour, contrast, button style and corner radius match the rest of the page.
 - **No duplicates.** It does not repeat a button, link or sentence that is already visible next to it.

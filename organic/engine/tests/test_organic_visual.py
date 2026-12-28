@@ -105,6 +105,26 @@ class VisualTests(unittest.TestCase):
         self.assertEqual(visual.crowded([{**caption, "parent": 1}, card], 390), {})
         self.assertEqual(visual.new_gaps([card], [caption, card], 390), ['<p> "caption": 0px below (<p> "card")'])
 
+    def test_tables_lists_and_captions_are_not_crowding(self):
+        cell = {"tag": "td", "cls": "", "text": "a", "parent": 1, "group": 0, "surface": True,
+                "top": 0, "bottom": 20, "left": 0, "right": 100}
+        below = {**cell, "text": "b", "parent": 2, "top": 20, "bottom": 40}
+        self.assertEqual(visual.crowded([cell, below], 390), {})
+        self.assertEqual(len(visual.crowded([cell, {**below, "group": None}], 390)), 1)
+
+    def test_only_new_problems_count_however_many_old_ones_there_are(self):
+        def box(cls, top, parent, **extra):
+            return {"tag": "p", "cls": cls, "text": cls, "parent": parent, "surface": True,
+                    "top": top, "bottom": top + 20, "left": 20, "right": 370, **extra}
+
+        old = [box(f"old{i}", i * 20, i) for i in range(8)]
+        new = [box("new", 160, 99), box("heading", 900, 100, surface=False, plain=True)]
+        shot = {"status": 200, "overflow": 0, "rows": [], "width": 390, "tiles": [], "height": 844}
+        results = [{"path": "/", "viewport": "mobile", "before": {**shot, "boxes": old}, "after": {**shot, "boxes": old + new}}]
+        _, problems = visual.plan_review(results, ["/"])
+        self.assertEqual([p["problem"] for p in problems],
+                         ['<p> "old7" and <p> "new" are only 0px apart', '<p> "heading" looks like body text'])
+
     def test_verdict_is_only_trusted_when_the_images_were_seen(self):
         views = [{"after": ["a.png"]}]
         good = {"verdict": "pass", "canary": "123", "images_viewed": [".organic-pr/screenshots/a.png"], "issues": []}
