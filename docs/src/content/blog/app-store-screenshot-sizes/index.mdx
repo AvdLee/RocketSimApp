@@ -1,0 +1,125 @@
+---
+title: "App Store Screenshot Sizes for iOS Simulator"
+pageTitle: "App Store Screenshot Sizes and How to Capture Them from the iOS Simulator"
+description: "App Store screenshot sizes for iPhone, iPad, Apple Watch, and more, from Apple's specifications, plus how to capture them from the iOS Simulator."
+publishedTime: 2026-12-28T09:00:00.000Z
+image: ./app-store-connect-toggle.png
+imageAlt: "RocketSim next to an iOS Simulator with the App Store Connect toggle turned on to create correctly sized App Store screenshots."
+imageCaption: "The App Store Connect toggle in RocketSim's Captures tab."
+---
+
+The required App Store screenshot sizes are 1206 × 2622 or 1179 × 2556 pixels for iPhone, and 2064 × 2752 or 2048 × 2732 pixels for 13-inch iPad, in portrait. Capture them on a matching iOS Simulator, or let RocketSim Pro convert each capture to App Store Connect specifications.
+
+The sizes below come from Apple's [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/), checked on December 28, 2026. Apple updates that page when new devices ship, so check it before a release.
+
+## What are the required App Store screenshot sizes?
+
+Apple asks for at least one screenshot for each of these:
+
+| Display                             | Portrait size in pixels    | Required when            |
+| ----------------------------------- | -------------------------- | ------------------------ |
+| iPhone with Dynamic Island (medium) | 1179 × 2556 or 1206 × 2622 | You submit your app      |
+| iPad 13-inch                        | 2064 × 2752 or 2048 × 2732 | Your app supports iPadOS |
+
+For landscape, swap width and height. You can upload 1 to 10 screenshots per device size as `.jpeg`, `.jpg`, or `.png`, and images can't include alpha channels or transparency.
+
+The same Apple page also marks the large Face ID iPhone sizes as required when your app runs on iPhone and you don't provide large Dynamic Island screenshots.
+
+## iPhone and iPad screenshot sizes by display
+
+You can upload screenshots tailored to other displays too:
+
+| Display                             | Accepted portrait sizes in pixels                               |
+| ----------------------------------- | --------------------------------------------------------------- |
+| iPhone Duo, outer display           | 1398 × 2034                                                     |
+| iPhone Duo, inner display           | 2007 × 2853                                                     |
+| iPhone with Dynamic Island (large)  | 1260 × 2736, 1290 × 2796, 1320 × 2868                           |
+| iPhone with Face ID (large)         | 1284 × 2778, 1242 × 2688                                        |
+| iPhone with Dynamic Island (medium) | 1179 × 2556, 1206 × 2622                                        |
+| iPhone with Face ID (medium)        | 1170 × 2532, 1125 × 2436, 1080 × 2340                           |
+| iPad 13-inch                        | 2064 × 2752, 2048 × 2732                                        |
+| iPad 11-inch                        | 1488 × 2266, 1512 × 2316, 1668 × 2420, 1668 × 2388, 1640 × 2360 |
+
+Apple also lists sizes for iPhones with a Home button and for older iPads. If your interface is consistent across device sizes and localizations, you only need the highest required resolution. App Store Connect scales those screenshots down for smaller devices.
+
+For iPhone Duo, Apple states that screenshots will be required starting in April 2027 for apps using the iOS 27.1 SDK or later.
+
+## Screenshot sizes for Apple Watch, Mac, TV, and Vision Pro
+
+| Platform         | Accepted sizes in pixels                                         |
+| ---------------- | ---------------------------------------------------------------- |
+| Apple Watch      | 422 × 514, 410 × 502, 416 × 496, 396 × 484, 368 × 448, 312 × 390 |
+| Mac (16:10)      | 1280 × 800, 1440 × 900, 2560 × 1600, 2880 × 1800                 |
+| Apple TV         | 1920 × 1080, 3840 × 2160                                         |
+| Apple Vision Pro | 3840 × 2160                                                      |
+
+Apple marks screenshots as required for apps on each of these platforms. For Apple Watch, pick one size and use it across all localizations.
+
+## Which iOS Simulator gives you which size?
+
+A Simulator screenshot has the pixel size of the simulated display. These are the sizes of common Simulator devices in Xcode 27.2:
+
+| Simulator                     | Screenshot size          | Apple's display group   |
+| ----------------------------- | ------------------------ | ----------------------- |
+| iPhone 18 Pro, 17 Pro, 17     | 1206 × 2622              | Dynamic Island (medium) |
+| iPhone 18 Pro Max, 17 Pro Max | 1320 × 2868              | Dynamic Island (large)  |
+| iPhone Air                    | 1260 × 2736              | Dynamic Island (large)  |
+| iPhone 17e                    | 1170 × 2532              | Face ID (medium)        |
+| iPhone Duo                    | 1398 × 2034, 2007 × 2853 | iPhone Duo              |
+| iPad Pro 13-inch (M5 and M4)  | 2064 × 2752              | iPad 13-inch            |
+| iPad Air 13-inch (M4, M3, M2) | 2048 × 2732              | iPad 13-inch            |
+
+Watch out for the iPhone 17e. Its screenshots are accepted, but they don't cover the required Dynamic Island size.
+
+## How do you take a screenshot in the iOS Simulator?
+
+In Xcode 27, run your app in Device Hub and click the **Screenshot** button below the device. Apple's guide to [capturing screenshots from devices](https://developer.apple.com/documentation/xcode/capturing-screenshots-and-videos-from-devices) explains that the image has the full resolution of the device, regardless of your Mac's display, and is saved to your Desktop. In Xcode 26 and earlier, press <strong>⌘S</strong> in the Simulator app.
+
+You can also capture from Terminal. `simctl` saves a PNG by default, and that PNG can carry an alpha channel even when nothing looks transparent. Ask for a JPEG instead:
+
+```bash
+# Capture the booted Simulator without an alpha channel
+xcrun simctl io booted screenshot --type=jpeg screenshot.jpg
+
+# Check the size and alpha channel before uploading
+sips -g pixelWidth -g pixelHeight -g hasAlpha screenshot.jpg
+```
+
+iPhone Duo has two displays. Run `xcrun simctl io booted enumerate` to list them, and pass `--display` to the screenshot command to pick one.
+
+## How do you capture App Store screenshots with RocketSim?
+
+RocketSim's **App Store Connect** toggle converts each screenshot to App Store Connect requirements. It turns the PNG into a JPEG and resizes it to the required resolution for the Simulator device you used. The toggle requires [RocketSim Pro](/pricing/).
+
+1. Open your app in the Simulator and select the **Captures** tab in the Side Window.
+2. Turn on **App Store Connect**. The same setting is called **Optimise for App Store Connect** under **RocketSim Settings → Captures**.
+3. Click **JPEG Screenshot**.
+4. Drag the floating thumbnail into App Store Connect.
+
+The output follows the Simulator you capture from, so you still choose a device for each display size you want to cover. App Store Connect doesn't accept transparent images, so turn the toggle off when you need a transparent background for a design tool.
+
+The [App Store Connect optimization guide](/docs/features/capturing/app-store-connect-optimization/) covers how recordings are converted too, and [Taking Screenshots](/docs/features/capturing/screenshots/) explains bezels and backgrounds. See all [screenshot and recording features](/features/screenshots-recordings/) for the rest of the capture workflow.
+
+Do you want headlines and localized variations around your captures? [Generate App Store Screenshots with RocketSim and HTML](https://www.avanderlee.com/workflow/generate-app-store-screenshots-rocketsim-html-template/) shows a template-based setup on SwiftLee.
+
+## Frequently asked questions
+
+### What size should iPhone App Store screenshots be?
+
+Provide at least one screenshot for the medium Dynamic Island display: 1206 × 2622 or 1179 × 2556 pixels in portrait. An iPhone 18 Pro Simulator captures 1206 × 2622.
+
+### Can App Store screenshots have a transparent background?
+
+App Store Connect doesn't accept images with alpha channels or transparency. Export a JPEG or a PNG without an alpha channel.
+
+### Do you need screenshots for every iPhone size?
+
+You don't, when your interface is consistent across device sizes and localizations. Provide the highest required resolution and App Store Connect scales it down. Upload separate screenshots when the layout differs on a device.
+
+### Is RocketSim's App Store Connect optimization free?
+
+App Store Connect optimization is a RocketSim Pro feature. The [pricing page](/pricing/) compares what the free and Pro versions include.
+
+## Capture your next set
+
+Pick the Simulator that matches the display size you need, capture without an alpha channel, and check the file before you upload it. If you want RocketSim to handle the conversion on every capture, [install RocketSim from the Mac App Store](https://apps.apple.com/app/apple-store/id1504940162?pt=117264678&ct=app-store-screenshot-sizes&mt=8) and turn on the App Store Connect toggle with RocketSim Pro.
