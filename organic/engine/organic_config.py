@@ -96,6 +96,10 @@ DEFAULT_SITE: dict[str, Any] = {
         # Text matching `pattern` may not disappear from files under `glob`.
         "forbidden_removals": [],
     },
+    # Visual check of changes that show on a page (organic_visual.py). `serve` starts a preview of the
+    # built site from checks.working_directory on `{port}`; empty means `astro preview` for Astro sites.
+    # `paths`: globs that count as visual, empty uses the built-in markup and stylesheet globs.
+    "visual": {"serve": "", "paths": [], "max_pages": 6},
     "checks": {
         "working_directory": ".",
         "node_version": "22",
