@@ -86,6 +86,12 @@ class VisualTests(unittest.TestCase):
         _, problems = visual.plan_review(results, ["/b/"])
         self.assertEqual([p["page"] for p in problems], ["/a/", "/b/"])
 
+    def test_a_broken_capture_is_not_read_as_a_new_page(self):
+        shot = {"status": 200, "overflow": 0, "rows": [], "boxes": [], "width": 390, "tiles": [], "height": 844}
+        results = [{"path": "/", "viewport": "mobile", "before": {**shot, "status": 0, "error": "blocked"}, "after": shot}]
+        with self.assertRaisesRegex(visual.VisualError, "blocked"):
+            visual.plan_review(results, ["/"])
+
     def test_new_crowding_fails_without_a_reviewer(self):
         def box(cls, top, bottom, parent, surface):
             return {"tag": "p", "cls": cls, "text": cls, "parent": parent, "surface": surface,
