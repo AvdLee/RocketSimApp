@@ -249,7 +249,18 @@ export default defineConfig({
         {
           label: "Agentic Development",
           collapsed: true,
-          autogenerate: { directory: "docs/features/agentic-development" },
+          items: [
+            { slug: "docs/features/agentic-development" },
+            { slug: "docs/features/agentic-development/browser-preview" },
+            {
+              slug: "docs/features/agentic-development/control-simulator-from-another-mac",
+            },
+            { slug: "docs/features/agentic-development/rocketsim-cli" },
+            { slug: "docs/features/agentic-development/agent-skill" },
+            { slug: "docs/features/agentic-development/flows" },
+            { slug: "docs/features/agentic-development/flows/cloud-agents" },
+            { slug: "docs/features/agentic-development/rs1-protocol" },
+          ],
         },
         {
           label: "Screenshots & Recordings",
