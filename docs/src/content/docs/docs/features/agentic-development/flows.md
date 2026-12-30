@@ -12,6 +12,8 @@ Navigation **flows** are available in **RocketSim 17.0.0** and later. They save 
 
 Flows run with the same reliability as `rocketsim do`, including checkpoints that catch wrong turns early. After a successful run, RocketSim can open a **flow review page** with real screenshots, arrows from tapped elements, and tools for visual feedback. When you want someone else to look at a flow, such as a translator or a designer, you can [share it online](#share-a-flow-online) as a read-only page and collect their comments. Sharing is off until you turn it on.
 
+You can also [run flows on cloud agents and CI](/docs/features/agentic-development/flows/cloud-agents/) (Beta).
+
 ## Why flows exist
 
 Agent tasks often restart the app or bounce between branches. Without flows, every session repeats the same login, settings, or onboarding taps. With flows:
@@ -316,7 +318,7 @@ RocketSim also limits how often people can sign in and comment, to prevent abuse
 
 ### Privacy of shared flows
 
-Online sharing only applies when you choose to share a flow. Without it, flow data stays on your Mac, and opening a public flow link does not send anything from your Mac. When you do share, RocketSim processes your email address, the flow content you publish, and the email addresses and comments of reviewers. The [privacy statement](/privacy/#online-sharing) lists what we process, which providers we use, and how long we keep it.
+Online sharing only applies when you choose to share a flow. Without it, flow data stays on your Mac unless your team turns on [Flows on cloud agents](/docs/features/agentic-development/flows/cloud-agents/), and opening a public flow link does not send anything from your Mac. When you do share, RocketSim processes your email address, the flow content you publish, and the email addresses and comments of reviewers. The [privacy statement](/privacy/#online-sharing) lists what we process, which providers we use, and how long we keep it.
 
 ## Record a demo video
 
