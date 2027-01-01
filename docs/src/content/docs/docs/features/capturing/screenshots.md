@@ -46,7 +46,7 @@ This is especially useful when you want to produce several polished variants fro
 ## App Preview Optimized
 
 :::tip
-Your App Store Connect screenshots must conform to [Apple’s Screenshot Specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/). It can be challenging to convert your screenshots into the right format, but RocketSim does this all automatically for you.
+Your App Store Connect screenshots must conform to [Apple’s Screenshot Specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/). It can be challenging to convert your screenshots into the right format, but RocketSim does this all automatically for you. For the exact pixel sizes per device, see [App Store Screenshot Sizes for iOS Simulator](/blog/app-store-screenshot-sizes/).
 :::
 
 Updating your app’s screenshots can be time-consuming, but RocketSim simplifies this process by converting each capture into the right specifications.
