@@ -288,7 +288,9 @@ jobs:
             gh pr merge "$pr_url" "--$METHOD" --delete-branch
           fi
           sha=$(gh pr view "$pr_url" --json mergeCommit --jq .mergeCommit.oid)
-          article status waiting --reason "merged, but the deploy was not verified" --pr-url "$pr_url" --run-url "$run_url"
+          # The article is merged: failing to record that must not stop the deploy, smoke test or revert.
+          article status waiting --reason "merged, but the deploy was not verified" --pr-url "$pr_url" --run-url "$run_url" ||
+            echo "::warning::Could not record the article status"
 
           workflow=$(python3 $ORGANIC_DIR/engine/organic_config.py get deploy_workflow)
           deploy() {
