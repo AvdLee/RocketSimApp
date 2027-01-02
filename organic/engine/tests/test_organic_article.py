@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import argparse
+import contextlib
 import datetime as dt
+import importlib
+import io
 import json
 import os
+import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -204,6 +210,83 @@ class VisualRules(Repo):
         with mock.patch.dict(os.environ, {"ORGANIC_VISUAL_RULES": "ARTICLE_VISUAL.md"}):
             self.assertIn("This change is a new article", organic_visual.review_prompt(self.root, []))
         self.assertNotIn("This change is a new article", organic_visual.review_prompt(self.root, []))
+
+
+class Parsed(Exception):
+    pass
+
+
+def workflow_files() -> list[Path]:
+    engine = Path(__file__).resolve().parents[1]
+    canonical = engine.parent / "workflows"
+    if canonical.is_dir():
+        return sorted(canonical.glob("*.yml"))
+    for parent in engine.parents:  # installed in a site: <repo>/.github/workflows
+        if (parent / ".github" / "workflows").is_dir():
+            return sorted((parent / ".github" / "workflows").glob("organic-*.yml"))
+    return []
+
+
+def engine_calls(text: str) -> list[tuple[str, list[str]]]:
+    """(script, argv) for every engine call, including the `article` and `get` shell helpers."""
+    helpers = {"article": "article", "get": "config"}
+    found: list[tuple[str, list[str]]] = []
+    arrays: list[str] = []
+    for line in text.replace("\\\n", " ").splitlines():
+        array = re.search(r"\bargs(\+?)=\(([^)]*)\)", line)
+        if array:
+            arrays = (arrays if array[1] else []) + array[2].split()
+        if re.match(r"\s*(article|get)\(\)", line):
+            continue
+        for call in re.finditer(r"engine/organic_(\w+)\.py|(?:^\s*|\$\()(article|get) ", line):
+            rest = re.sub(r"\$\{\{.*?\}\}", "X", line[call.end() :])
+            count = 1
+            while count:
+                rest, count = re.subn(r"\$\([^()]*\)", "X", rest)
+            rest = re.sub(r"\$\{\w+:-([^}]*)\}", r"\1", rest)
+            lexer = shlex.shlex(rest, posix=True, punctuation_chars=True)
+            lexer.whitespace_split = True
+            argv: list[str] = ["get"] if call[2] == "get" else []
+            for token in lexer:
+                if token and set(token) <= set("();<>|&"):  # "" is a real argument
+                    break
+                argv += arrays if token == "${args[@]}" else [token]
+            found.append((call[1] or helpers[call[2]], argv))
+    return found
+
+
+class WorkflowCalls(Repo):
+    def check(self, script: str, argv: list[str]) -> None:
+        module = importlib.import_module(f"organic_{script}")
+        if script == "config":
+            with mock.patch.object(module, "default_config_path", return_value=self.root / organic_config.SITE_FILE):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(module.main(["organic_config.py", *argv]), 0)
+            return
+        parse = argparse.ArgumentParser.parse_args
+
+        def parse_only(parser, args=None, namespace=None):
+            raise Parsed(parse(parser, args, namespace))
+
+        with mock.patch.object(argparse.ArgumentParser, "parse_args", parse_only), mock.patch.object(sys, "argv", [script, *argv]):
+            with contextlib.redirect_stderr(io.StringIO()) as errors:
+                try:
+                    module.main(argv) if script != "report" else module.main()
+                except Parsed as parsed:
+                    args = parsed.args[0]
+                except SystemExit:
+                    self.fail(errors.getvalue())
+        if getattr(args, "command", "") == "status" and script == "article":
+            self.assertIsNotNone(args.status)
+
+    def test_every_engine_call_in_the_workflows_parses(self) -> None:
+        files = workflow_files()
+        self.assertTrue(files, "no organic workflows found")
+        calls = [(path.name, *call) for path in files for call in engine_calls(path.read_text(encoding="utf-8"))]
+        self.assertIn("status", [argv[0] for _, script, argv in calls if script == "article"])
+        for name, script, argv in calls:
+            with self.subTest(workflow=name, script=script, argv=argv):
+                self.check(script, argv)
 
 
 class Secrets(unittest.TestCase):

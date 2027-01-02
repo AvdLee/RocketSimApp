@@ -784,7 +784,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-experiment", action="store_true", help="finalize: another organic pull request is open")
     parser.add_argument("--url", action="append", default=[], help="smoke: extra path")
     parser.add_argument("--attempts", type=int, default=3)
-    parser.add_argument("--status", choices=("none", "draft", "published", "waiting", "failed"))
+    parser.add_argument("status", nargs="?", choices=("none", "draft", "published", "waiting", "failed"), help="status: the result to record")
     parser.add_argument("--reason")
     parser.add_argument("--pr-url")
     parser.add_argument("--run-url")
