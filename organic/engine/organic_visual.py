@@ -69,6 +69,9 @@ def visual_files(root: Path, site: dict[str, Any]) -> list[str]:
         if organic_guard.matches_any(path, patterns):
             found.append(path)
             continue
+        lifecycle = site["lifecycle"]
+        if lifecycle["enabled"] and path.startswith(lifecycle["emails_dir"].rstrip("/") + "/"):
+            continue  # Course emails are not pages on the site.
         if path.endswith((".md", ".mdx")) and status != "D":
             changed = organic_guard.added_lines(root, path, status) + organic_guard.removed_lines(root, path)
             if any(MARKDOWN_MARKUP.match(line) for line in changed):
@@ -308,7 +311,11 @@ def review_prompt(root: Path, views: list[dict[str, Any]], ignore: list[str] = [
     diff = subprocess.run(
         ["git", "diff", "HEAD", "--", ".", f":!{organic_config.ORGANIC_DIR}"], cwd=root, capture_output=True, text=True
     ).stdout[:20000]
-    lines = [(ENGINE / "VISUAL_REVIEW.md").read_text(encoding="utf-8"), "## Images", "", f"Canary: `{SHOTS}/canary.png`", ""]
+    lines = [(ENGINE / "VISUAL_REVIEW.md").read_text(encoding="utf-8")]
+    extra = os.environ.get("ORGANIC_VISUAL_RULES")
+    if extra:
+        lines.append((ENGINE / extra).read_text(encoding="utf-8"))
+    lines += ["## Images", "", f"Canary: `{SHOTS}/canary.png`", ""]
     if ignore:
         accepted = ", ".join(f'"{text}"' for text in ignore)
         lines += [f"The owner accepts these elements as they are, do not report them or their spacing: {accepted}", ""]

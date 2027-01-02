@@ -31,6 +31,7 @@ from typing import Any, Callable
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import organic_config  # noqa: E402
 import organic_conversion  # noqa: E402
+import organic_lifecycle  # noqa: E402
 
 SCHEMA_VERSION = 1
 USER_AGENT = "OrganicLoopReport/1.0"
@@ -1569,8 +1570,10 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.append("")
         lines.extend(_conversion_markdown(plausible.get("conversion")))
 
+    lines.extend(organic_lifecycle.render_markdown(report.get("lifecycle")))
+
     unavailable: list[str] = []
-    for section in ("gsc", "index", "indexing", "http", "plausible", "conversion"):
+    for section in ("gsc", "index", "indexing", "http", "plausible", "conversion", "lifecycle"):
         payload = report.get(section)
         if isinstance(payload, dict) and payload.get("status") == "unavailable":
             unavailable.append(f"- {section}: {payload.get('reason', 'unavailable')}")
@@ -3422,6 +3425,9 @@ def main() -> int:
         content_dir=args.content_dir,
         site_config=site,
     )
+    # Skipped on a dry run: it costs one Teachable call per active student.
+    if site["lifecycle"]["enabled"] and not args.dry_run:
+        report["lifecycle"] = organic_lifecycle.build_section(args.root, site["lifecycle"])
     markdown = render_markdown(report)
 
     if args.dry_run:

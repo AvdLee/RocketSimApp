@@ -236,6 +236,9 @@ jobs:
             python3 ${{ env.ORGANIC_DIR }}/engine/organic_config.py render-docs
             printf '\n## Run context\n\n- Today: %s (UTC)\n- ISO week: %s\n- Monthly procedure applies: %s\n- Merge mode: %s\n' \
               "$(date -u +%F)" "$week" "$monthly" "${{ steps.cfg.outputs.mode }}"
+            if [ "$(python3 ${{ env.ORGANIC_DIR }}/engine/organic_config.py get article.enabled)" = "true" ]; then
+              printf '\n## New articles\n\nA separate article writer publishes new articles on this site. Do not create new article files in this run, even when the playbook or backlog allows it (the guard rejects the run). Improving existing articles stays yours. `%s/ARTICLES.md` lists what the writer published: leave those pages alone for 28 days unless something is broken.\n' "${{ env.ORGANIC_DIR }}"
+            fi
             printf '\n## Site checks (must pass)\n\nThe pull request is only merged when these commands pass from `%s`. Dependencies are installed. Run them yourself after your last edit and fix every failure before you finish:\n\n' \
               "${{ steps.cfg.outputs.wd }}"
             python3 ${{ env.ORGANIC_DIR }}/engine/organic_config.py get checks.commands | sed 's/^/- `/; s/$/`/'
@@ -803,9 +806,28 @@ jobs:
             out revert_failed
           fi
 
+  # At most one new article a week, for sites with "article.enabled" in site.json. Runs after the weekly
+  # change is merged and verified, so the two never deploy over each other.
+  article:
+    name: New article
+    needs: [report, preflight, agent, verify]
+    if: >-
+      ${{ always() && needs.report.result != 'skipped' &&
+      ((github.event_name == 'schedule') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'weekly')) }}
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    # site header begin
+    uses: ./.github/workflows/organic-article.yml
+    # site header end
+    with:
+      dry_run: false
+    secrets: inherit
+
   notify:
     name: Summary email
-    needs: [report, preflight, agent, verify]
+    needs: [report, preflight, agent, verify, article]
     if: >-
       ${{ always() && needs.report.result != 'skipped' &&
       ((github.event_name == 'schedule') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'weekly')) }}
@@ -830,6 +852,13 @@ jobs:
           name: organic-pr-body
           path: ${{ runner.temp }}/pr
 
+      - name: Download the article result
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: organic-article
+          path: ${{ runner.temp }}/article
+
       - name: Send the summary
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
@@ -837,6 +866,7 @@ jobs:
           ORGANIC_EMAIL_FROM: ${{ vars.ORGANIC_EMAIL_FROM || secrets.REPORT_FROM_EMAIL }}
           # Optional: also post the summary to a Slack channel (Incoming Webhook).
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          ARTICLE_RESULT: ${{ needs.article.result }}
           REPORT_RESULT: ${{ needs.report.result }}
           OPEN_PRS: ${{ needs.preflight.outputs.open }}
           AGENT_RESULT: ${{ needs.agent.result }}
@@ -870,7 +900,8 @@ jobs:
           if [ -z "$link" ]; then link="https://github.com/${GITHUB_REPOSITORY}/blob/${DEFAULT_BRANCH}/${{ env.ORGANIC_DIR }}/BACKLOG.md"; fi
           if [ "$status" = "blocked" ] && [ -z "$PR_URL" ]; then link="$RUN_URL"; fi
           python ${{ env.ORGANIC_DIR }}/engine/organic_notify.py summary --status "${status:-blocked}" \
-            --body-file "$RUNNER_TEMP/pr/body.md" --link "$link" --run-url "$RUN_URL" --reason "${reason:-unknown}"
+            --body-file "$RUNNER_TEMP/pr/body.md" --link "$link" --run-url "$RUN_URL" --reason "${reason:-unknown}" \
+            --article-file "$(find "$RUNNER_TEMP/article" -name result.json 2>/dev/null | head -n 1)"
 
   key-expiry:
     name: Cursor API key expiry
