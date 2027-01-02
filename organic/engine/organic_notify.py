@@ -21,6 +21,7 @@ from typing import Any, Callable, Sequence
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import organic_article  # noqa: E402
 import organic_config  # noqa: E402
 import organic_guard  # noqa: E402
 
@@ -636,6 +637,7 @@ def build_summary_email(
     link: str,
     run_url: str | None = None,
     reason: str | None = None,
+    articles: Sequence[dict[str, Any]] = (),
     conversion_changes: Sequence[ConversionChange] = (),
 ) -> tuple[str, str, str]:
     """One email per weekly run. `status` is merged, ready, blocked or quiet.
@@ -654,6 +656,8 @@ def build_summary_email(
     if conversion_changes:
         count = len(conversion_changes)
         subject_detail += f", {count} conversion change{'s' if count != 1 else ''}"
+    if any(block["heading"] == "New article" for block in articles):
+        subject_detail += ", new article"
     subject = f"{prefix} {site_name} organic {period}: {subject_detail}"
     status_line = {
         "merged": "The guard and the checks passed, so the pull request was merged and the site is deploying."
@@ -676,6 +680,11 @@ def build_summary_email(
     numbers_html, numbers_text = _numbers_section(headline)
     indexing_html, indexing_text = _indexing_section(headline)
     conversion_html, conversion_text = _conversion_section(status, conversion_changes)
+
+    articles_html = "".join(
+        _heading(block["heading"]) + _card(organic_article.digest_html(block, ACCENT), accent=ACCENT) for block in articles
+    )
+    articles_text = organic_article.digest_text(list(articles))
 
     summary_html = ""
     if summary_lines:
@@ -705,13 +714,13 @@ def build_summary_email(
         subtitle=f"Organic growth, {period}",
         preheader=status_line,
         content=(
-            f"{banner}{run_html}{_tiles_section(headline)}{summary_html}{conversion_html}{needs_html}"
+            f"{banner}{run_html}{articles_html}{_tiles_section(headline)}{summary_html}{conversion_html}{needs_html}"
             f"{indexing_html}{numbers_html}{_button(button_label, link)}"
         ),
     )
     summary_text = ("WHAT CHANGED\n" + "\n".join(f"- {line}" for line in summary_lines) + "\n\n") if summary_lines else ""
     text_body = (
-        f"{title.upper()}: {status_line}\n\n{run_text}{summary_text}{conversion_text}{needs_text}"
+        f"{title.upper()}: {status_line}\n\n{run_text}{articles_text}{summary_text}{conversion_text}{needs_text}"
         f"{indexing_text}{numbers_text}{button_label}:\n{link}\n"
     )
     return subject, html_body, text_body
@@ -746,6 +755,7 @@ def build_slack_summary(
     run_url: str | None = None,
     reason: str | None = None,
     report_url: str | None = None,
+    articles: Sequence[dict[str, Any]] = (),
     conversion_changes: Sequence[ConversionChange] = (),
 ) -> dict[str, Any]:
     """Slack Block Kit message with the same content as the summary email."""
@@ -771,6 +781,10 @@ def build_slack_summary(
         {"type": "header", "text": {"type": "plain_text", "text": f"{site_name} organic {period}"[:150]}},
         {"type": "section", "text": {"type": "mrkdwn", "text": f"{emoji} *{title}*\n{_mrkdwn(status_line)}"}},
     ]
+    for block in articles:
+        heading = f"*{block['heading']}*\n" + (f"<{block['url']}|{_mrkdwn(block['title'])}>" if block["url"] else _mrkdwn(block["title"]))
+        text = heading + "\n" + _slack_bullets(block["lines"])
+        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": text[:SLACK_TEXT_LIMIT]}})
     if summary_lines:
         blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": "*What changed*\n" + _slack_bullets(summary_lines)}})
     for index, change in enumerate(conversion_changes):
@@ -845,6 +859,7 @@ def run_summary(
     slack_webhook: str | None = None,
     report_url: str | None = None,
     post: PostCallable | None = None,
+    articles: Sequence[dict[str, Any]] = (),
 ) -> int:
     body = body_file.read_text(encoding="utf-8") if body_file.is_file() else ""
     week, headline = load_headline(latest_path)
@@ -862,6 +877,7 @@ def run_summary(
         reason=reason,
         report_url=report_url,
         conversion_changes=conversion_changes,
+        articles=articles,
     )
     # Slack first and never fatal: a Slack problem must not stop the email.
     if slack_webhook and not dry_run:
@@ -872,7 +888,7 @@ def run_summary(
             print(f"Slack skipped: {error}", file=sys.stderr)
     elif slack_webhook and dry_run:
         print(json.dumps(slack_payload, indent=2))
-    if status == "quiet" and not [i for i in needs if not i.lower().startswith("nothing")] and not _indexing_lines(headline):
+    if status == "quiet" and not any(block["url"] for block in articles) and not [i for i in needs if not i.lower().startswith("nothing")] and not _indexing_lines(headline):
         print("Quiet week, nothing needs the owner and no indexing requests. No email.")
         return 0
     subject, html_body, text_body = build_summary_email(
@@ -886,6 +902,7 @@ def run_summary(
         run_url=run_url,
         reason=reason,
         conversion_changes=conversion_changes,
+        articles=articles,
     )
     if dry_run:
         print(subject)
@@ -1033,6 +1050,7 @@ def main(argv: list[str] | None = None) -> int:
     summary.add_argument("--link", required=True)
     summary.add_argument("--run-url", default=None)
     summary.add_argument("--reason", default=None)
+    summary.add_argument("--article-file", type=Path, default=None, help="result.json of the article writer")
     subparsers.add_parser("key-expiry", parents=[common], help="Remind before the Cursor API key expires")
     subparsers.add_parser("test-email", parents=[common], help="Send one sample email")
     args = parser.parse_args(argv)
@@ -1048,7 +1066,15 @@ def main(argv: list[str] | None = None) -> int:
     try:
         site = organic_config.load_site_config(args.root / organic_config.SITE_FILE)
         if args.command == "summary":
+            articles = organic_article.digest_blocks(
+                organic_article.read_log(organic_article.log_path(args.root)),
+                organic_article.read_json(args.article_file) if args.article_file else None,
+                os.environ.get("ARTICLE_RESULT", ""),
+                str(site["base_url"]),
+                organic_article.today_utc(),
+            )
             return run_summary(
+                articles=articles,
                 status=args.status,
                 body_file=args.body_file,
                 link=args.link,

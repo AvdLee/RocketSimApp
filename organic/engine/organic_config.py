@@ -125,6 +125,38 @@ DEFAULT_SITE: dict[str, Any] = {
     # DATAFORSEO secrets in its environment. `{month}` becomes YYYY-MM. Must live in a protected path.
     "monthly_command": "",
     "email": {"from": "Organic Growth <onboarding@resend.dev>"},
+    # Article writer (organic_article.py, organic-article.yml): at most one new article per ISO week.
+    # `seeds` are the topics to research. `max_shared_results`: how many of the top 10 search results a
+    # keyword may share with an existing article before it counts as the same page. `sibling_sitemaps`:
+    # the owner's other sites that an article must not compete with.
+    "article": {
+        "enabled": False,
+        "merge_mode": "manual",
+        "seeds": [],
+        "location_code": 2840,
+        "language_code": "en",
+        "min_volume": 100,
+        "max_kd": 35,
+        "max_topics": 5,
+        "max_shared_results": 3,
+        "sibling_sitemaps": [],
+        "url_path": "/articles/{slug}/",
+        "dist_dir": "dist",
+        "date_fields": ["datePublished", "dateModified"],
+        "min_words": 500,
+        "max_words": 2000,
+        "forbidden": [],
+        # 0: no limit. Set it where the site's tables do not fit a phone screen beyond that width.
+        "max_table_columns": 0,
+        "voice_repo": "AvdLee/antoine-writer",
+    },
+}
+
+# Course lifecycle emails (organic_lifecycle.py). Off unless a site enables it.
+DEFAULT_SITE["lifecycle"] = {
+    "enabled": False,
+    "emails_dir": "lifecycle/emails",
+    "report_command": "git show origin/lifecycle-data:report.json",
 }
 
 # Never writable by the agent, whatever the site config says.
@@ -295,6 +327,12 @@ def load_site_config(path: Path) -> dict[str, Any]:
     if config["merge"]["mode"] not in ("auto", "manual"):
         raise ConfigError("merge.mode must be 'auto' or 'manual'")
     validate_conversion(config["conversion"])
+    article = config["article"]
+    if article["enabled"]:
+        if not config.get("content_dir") or not _string_list(article["seeds"], "article.seeds"):
+            raise ConfigError("the article writer needs content_dir and article.seeds")
+        if article["merge_mode"] not in ("auto", "manual"):
+            raise ConfigError("article.merge_mode must be 'auto' or 'manual'")
     config["base_url"] = str(config["base_url"]).rstrip("/")
     config["agent"]["protected"] = list(ENGINE_PROTECTED) + [
         item for item in config["agent"]["protected"] if item not in ENGINE_PROTECTED

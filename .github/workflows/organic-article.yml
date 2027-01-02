@@ -1,0 +1,353 @@
+# site header begin
+name: Organic article
+# site header end
+
+# Writes at most one new article a week and publishes it when every gate passes. The Organic loop calls
+# it on Monday before the summary email. Everything site specific lives in organic/site.json ("article"),
+# so this file is identical in every repository. Canonical copy: Mission Control tools/organic-loop/workflows/.
+#
+# research -> topic agent -> gates (demand, ownership, search result overlap, sources) -> writing agent
+# -> script checks + fresh reviewer -> site build and links -> visual check -> pull request -> merge
+# -> deploy -> smoke test -> revert on failure. "No article this week" is a normal outcome.
+
+on:
+  workflow_call:
+    inputs:
+      dry_run:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Write and check an article but publish nothing (also ignores the weekly limit)
+        required: true
+        default: true
+        type: boolean
+
+concurrency:
+  # site header begin
+  group: organic-article
+  # site header end
+  cancel-in-progress: false
+
+env:
+  # site header begin
+  ORGANIC_DIR: organic
+  ORGANIC_BRANCH_PREFIX: organic
+  # site header end
+  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+  # Same reason as in the organic loop: keep LFS filters out of every git command.
+  GIT_CONFIG_COUNT: "4"
+  GIT_CONFIG_KEY_0: filter.lfs.clean
+  GIT_CONFIG_VALUE_0: cat
+  GIT_CONFIG_KEY_1: filter.lfs.smudge
+  GIT_CONFIG_VALUE_1: cat
+  GIT_CONFIG_KEY_2: filter.lfs.process
+  GIT_CONFIG_VALUE_2: ""
+  GIT_CONFIG_KEY_3: filter.lfs.required
+  GIT_CONFIG_VALUE_3: "false"
+
+jobs:
+  write:
+    name: Write and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Check out main (no git credentials for the agents)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read the site config
+        id: cfg
+        run: |
+          get() { python3 $ORGANIC_DIR/engine/organic_config.py get "$1"; }
+          {
+            echo "enabled=$(get article.enabled)"
+            echo "mode=$(get article.merge_mode)"
+            echo "voice=$(get article.voice_repo)"
+            echo "content=$(get content_dir)"
+            echo "node=$(get checks.node_version)"
+            echo "wd=$(get checks.working_directory)"
+            echo "install=$(get checks.install)"
+            echo "lfs=$(get checks.lfs)"
+            if [ -f "$(get checks.working_directory)/package-lock.json" ]; then echo "cache=npm"; else echo "cache="; fi
+            echo "method=$(get merge.method)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Research keywords
+        id: research
+        if: steps.cfg.outputs.enabled == 'true'
+        env:
+          DATAFORSEO_LOGIN: ${{ secrets.DATAFORSEO_LOGIN }}
+          DATAFORSEO_PASSWORD: ${{ secrets.DATAFORSEO_PASSWORD }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          args=(research)
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--ignore-cap)
+          else
+            open=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json headRefName,url \
+              --jq '[.[] | select(.headRefName | startswith("${{ env.ORGANIC_BRANCH_PREFIX }}-article/"))][0].url // ""')
+            if [ -n "$open" ]; then
+              python3 $ORGANIC_DIR/engine/organic_article.py status waiting --reason "an earlier article pull request is still open" --pr-url "$open"
+              exit 0
+            fi
+          fi
+          python3 $ORGANIC_DIR/engine/organic_article.py "${args[@]}"
+
+      - uses: actions/setup-node@v4
+        if: steps.research.outputs.go == 'true'
+        with:
+          node-version: ${{ steps.cfg.outputs.node }}
+          cache: ${{ steps.cfg.outputs.cache }}
+          cache-dependency-path: ${{ steps.cfg.outputs.wd }}/package-lock.json
+
+      - name: Install dependencies and the Cursor CLI
+        if: steps.research.outputs.go == 'true'
+        env:
+          INSTALL: ${{ steps.cfg.outputs.install }}
+          WD: ${{ steps.cfg.outputs.wd }}
+        run: |
+          corepack enable
+          (cd "$WD" && bash -c "$INSTALL")
+          curl https://cursor.com/install -fsS | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.cursor/bin" >> "$GITHUB_PATH"
+
+      # The owner's writing voice, current on every run. The key is read-only and removed right after.
+      - name: Fetch the writing voice
+        if: steps.research.outputs.go == 'true'
+        env:
+          KEY: ${{ secrets.ANTOINE_WRITER_KEY }}
+          REPO: ${{ steps.cfg.outputs.voice }}
+        run: |
+          key="$RUNNER_TEMP/voice_key"
+          (umask 077; printf '%s\n' "$KEY" > "$key")
+          GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
+            git clone -q --depth 1 "git@github.com:$REPO.git" .organic-pr/voice
+          rm -f "$key"
+          echo "Voice version: $(cat .organic-pr/voice/.version 2>/dev/null || git -C .organic-pr/voice rev-parse --short HEAD)"
+          rm -rf .organic-pr/voice/.git
+
+      - name: Choose a topic
+        id: pick
+        if: steps.research.outputs.go == 'true'
+        env:
+          AGENT_KEY: ${{ secrets.CURSOR_API_KEY }}
+          ORGANIC_AGENT_MODEL: ${{ vars.ORGANIC_AGENT_MODEL }}
+        run: python3 $ORGANIC_DIR/engine/organic_article.py pick
+
+      - name: Check the topic against the gates
+        id: select
+        if: steps.pick.outputs.go == 'true'
+        env:
+          DATAFORSEO_LOGIN: ${{ secrets.DATAFORSEO_LOGIN }}
+          DATAFORSEO_PASSWORD: ${{ secrets.DATAFORSEO_PASSWORD }}
+        run: |
+          # This step holds credentials: run the committed scripts, whatever the agent did.
+          git checkout -q HEAD -- "$ORGANIC_DIR" && git clean -qfd "$ORGANIC_DIR"
+          python3 $ORGANIC_DIR/engine/organic_article.py select
+
+      - name: Write and review
+        id: write
+        if: steps.select.outputs.go == 'true'
+        env:
+          AGENT_KEY: ${{ secrets.CURSOR_API_KEY }}
+          ORGANIC_AGENT_MODEL: ${{ vars.ORGANIC_AGENT_MODEL }}
+        run: python3 $ORGANIC_DIR/engine/organic_article.py write
+
+      - name: Fetch Git LFS files for the checks
+        if: steps.write.outputs.go == 'true' && steps.cfg.outputs.lfs == 'true'
+        env:
+          GIT_CONFIG_COUNT: "0"
+          LFS_TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$LFS_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" lfs pull
+
+      # No token and no secrets: this builds a tree an agent wrote into.
+      - name: Build the site and check the links
+        id: checks
+        if: steps.write.outputs.go == 'true'
+        continue-on-error: true
+        run: |
+          git checkout -q HEAD -- "$ORGANIC_DIR" && git clean -qfd "$ORGANIC_DIR"
+          log="$RUNNER_TEMP/checks.log"
+          bash $ORGANIC_DIR/engine/organic_checks.sh "$log"
+          python3 $ORGANIC_DIR/engine/organic_article.py links | tee -a "$log"; test "${PIPESTATUS[0]}" = 0
+
+      - name: Let the writer fix the build
+        id: repair
+        if: steps.checks.outcome == 'failure'
+        continue-on-error: true
+        env:
+          AGENT_KEY: ${{ secrets.CURSOR_API_KEY }}
+          ORGANIC_AGENT_MODEL: ${{ vars.ORGANIC_AGENT_MODEL }}
+        run: |
+          set -o pipefail
+          python3 $ORGANIC_DIR/engine/organic_article.py fix --log "$RUNNER_TEMP/checks.log"
+          git checkout -q HEAD -- "$ORGANIC_DIR" && git clean -qfd "$ORGANIC_DIR"
+          bash $ORGANIC_DIR/engine/organic_checks.sh "$RUNNER_TEMP/checks.log"
+          python3 $ORGANIC_DIR/engine/organic_article.py links
+
+      - name: Record a failed build
+        if: steps.checks.outcome == 'failure' && steps.repair.outcome != 'success'
+        run: python3 $ORGANIC_DIR/engine/organic_article.py status none --reason "the draft did not pass the site build and link check"
+
+      - name: Prepare the article
+        id: ready
+        if: steps.checks.outcome == 'success' || steps.repair.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # An open weekly pull request edits the experiments table too: leave it alone then.
+          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json headRefName \
+            --jq '[.[] | select(.headRefName | startswith("${{ env.ORGANIC_BRANCH_PREFIX }}/"))] | length')
+          args=(finalize)
+          if [ "$open" != "0" ]; then args+=(--no-experiment); fi
+          python3 $ORGANIC_DIR/engine/organic_article.py "${args[@]}"
+          echo "needed=$(python3 $ORGANIC_DIR/engine/organic_visual.py needed)" >> "$GITHUB_OUTPUT"
+
+      - name: Install the screenshot browser
+        if: steps.ready.outputs.needed == 'true'
+        continue-on-error: true
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-save playwright@1.65.1
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Check how the article looks
+        id: visual
+        if: steps.ready.outputs.needed == 'true'
+        continue-on-error: true
+        env:
+          AGENT_KEY: ${{ secrets.CURSOR_API_KEY }}
+          ORGANIC_AGENT_MODEL: ${{ vars.ORGANIC_AGENT_MODEL }}
+          ORGANIC_PLAYWRIGHT_DIR: ${{ runner.temp }}/playwright
+          ORGANIC_VISUAL_RULES: ARTICLE_VISUAL.md
+        run: python3 $ORGANIC_DIR/engine/organic_visual.py run --no-fix --github-output "$GITHUB_OUTPUT"
+
+      - name: Restore Git LFS pointers
+        if: always() && steps.write.outputs.go == 'true' && steps.cfg.outputs.lfs == 'true'
+        run: git lfs ls-files -n | xargs -d '\n' -r git checkout --
+
+      - name: Publish
+        id: publish
+        if: steps.ready.outcome == 'success' && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ secrets.ORGANIC_PR_TOKEN || github.token }}
+          USING_PAT: ${{ secrets.ORGANIC_PR_TOKEN != '' }}
+          MODE: ${{ steps.cfg.outputs.mode }}
+          METHOD: ${{ steps.cfg.outputs.method }}
+          VISUAL_NEEDED: ${{ steps.ready.outputs.needed }}
+          VISUAL_RESULT: ${{ steps.visual.outputs.result }}
+          VISUAL_REASON: ${{ steps.visual.outputs.reason }}
+        run: |
+          article() { python3 $ORGANIC_DIR/engine/organic_article.py "$@"; }
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          path="${{ steps.cfg.outputs.content }}/$(python3 -c "import json;print(json.load(open('.organic-pr/article/selected.json'))['slug'])").md"
+          url=$(python3 -c "import json;print(json.load(open('.organic-pr/article/result.json'))['url'])")
+          # Which smoke URLs already fail, so an outage never reverts the article.
+          baseline=$(article smoke)
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="${ORGANIC_BRANCH_PREFIX}-article/$(date -u +%G-W%V)"
+          git checkout -q -B "$branch"
+          git add "$path" $ORGANIC_DIR/ARTICLES.md $ORGANIC_DIR/EXPERIMENTS.md
+          git commit -q -m "$(cat .organic-pr/title.txt)"
+          git push -q "$remote" "HEAD:refs/heads/$branch" --force
+          pr_url=$(gh pr create --base "$DEFAULT_BRANCH" --head "$branch" --title "$(cat .organic-pr/title.txt)" \
+            --body-file .organic-pr/body.md --assignee "$GITHUB_REPOSITORY_OWNER")
+
+          hold=""
+          if [ "$MODE" != "auto" ]; then hold="the article writer is set to manual merge"; fi
+          if [ "$VISUAL_NEEDED" != "false" ] && [ "$VISUAL_RESULT" != "pass" ] && [ "$VISUAL_RESULT" != "skipped" ]; then
+            hold="${VISUAL_REASON:-the visual check did not finish}"
+          fi
+          if [ -n "$hold" ]; then
+            article status waiting --reason "$hold" --pr-url "$pr_url"
+            exit 0
+          fi
+
+          if [ -n "$(python3 $ORGANIC_DIR/engine/organic_config.py get merge.required_check_workflow)" ]; then
+            REMOTE="$remote" bash $ORGANIC_DIR/engine/organic_land.sh existing "$pr_url" "$branch" "$METHOD"
+          else
+            gh pr merge "$pr_url" "--$METHOD" --delete-branch
+          fi
+          sha=$(gh pr view "$pr_url" --json mergeCommit --jq .mergeCommit.oid)
+          article status waiting --reason "merged, but the deploy was not verified" --pr-url "$pr_url" --run-url "$run_url"
+
+          workflow=$(python3 $ORGANIC_DIR/engine/organic_config.py get deploy_workflow)
+          deploy() {
+            [ -z "$workflow" ] && return 0
+            local started id=""
+            started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            gh workflow run "$workflow" --ref "$DEFAULT_BRANCH" || return 1
+            for _ in $(seq 1 24); do
+              sleep 5
+              id=$(gh run list --workflow "$workflow" --event workflow_dispatch --branch "$DEFAULT_BRANCH" --limit 5 \
+                --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$started\")] | last | .databaseId // empty")
+              [ -n "$id" ] && break
+            done
+            [ -n "$id" ] && gh run watch "$id" --exit-status
+          }
+          if ! deploy; then
+            article status failed --reason "the deploy failed after the article was merged" --run-url "$run_url"
+            exit 1
+          fi
+
+          failing=$(article smoke --url "${url#"$(python3 $ORGANIC_DIR/engine/organic_config.py get base_url)"}" --attempts 6)
+          new=""
+          for item in ${failing//,/ }; do
+            [[ ",$baseline," == *",$item,"* ]] || new="$new $item"
+          done
+          if [ -z "$new" ]; then
+            article status published --reason "" --pr-url "$pr_url"
+            exit 0
+          fi
+
+          echo "Smoke test failed:$new. Reverting."
+          git fetch -q "$remote" "$DEFAULT_BRANCH"
+          git checkout -q -B revert-article FETCH_HEAD
+          git revert --no-edit "$sha"
+          if git push -q "$remote" HEAD:"$DEFAULT_BRANCH" || REMOTE="$remote" bash $ORGANIC_DIR/engine/organic_land.sh new \
+              "${ORGANIC_BRANCH_PREFIX}-article/revert-${sha:0:8}" "Revert article ${sha:0:8} (smoke test failed)" "$METHOD"; then
+            deploy || true
+            article status failed --reason "the smoke test failed after publishing, so the article was reverted:$new" --run-url "$run_url"
+          else
+            article status failed --reason "the smoke test failed and the revert could not be merged, so the article is still live:$new" --run-url "$run_url"
+          fi
+          exit 1
+
+      - name: Record a failed run
+        if: failure()
+        run: |
+          current=$(python3 -c "import json;print(json.load(open('.organic-pr/article/result.json')).get('status',''))" 2>/dev/null || true)
+          if [ "$current" != "failed" ]; then
+            python3 $ORGANIC_DIR/engine/organic_article.py status failed --reason "a step of the article writer failed" \
+              --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          fi
+
+      - name: Keep the result and the draft
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: organic-article
+          path: |
+            .organic-pr/article
+            .organic-pr/screenshots
+          include-hidden-files: true
+          if-no-files-found: ignore

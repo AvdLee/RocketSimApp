@@ -23,6 +23,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import organic_config  # noqa: E402
+import organic_lifecycle  # noqa: E402
 
 PR_DIR = ".organic-pr"
 
@@ -434,6 +435,11 @@ def evaluate(root: Path, site: dict[str, Any]) -> dict[str, Any]:
             problems.append(f"Path outside the writable list changed: {path}")
         if status == "D" and not path.startswith(f"{organic_config.ORGANIC_DIR}/") and not agent.get("allow_delete", False):
             problems.append(f"Deleting site files is not allowed: {path}")
+    content = str(site.get("content_dir") or "").rstrip("/")
+    if content and site.get("article", {}).get("enabled"):
+        for path, status in sorted(files.items()):
+            if status == "A" and path.startswith(f"{content}/") and path.endswith((".md", ".mdx")):
+                problems.append(f"New articles come from the article writer, not the weekly run: {path}")
     new_files = sum(1 for status in files.values() if status == "A")
     lines = changed_line_count(root, files) if files else 0
     if len(files) > agent["max_files"]:
@@ -472,6 +478,13 @@ def evaluate(root: Path, site: dict[str, Any]) -> dict[str, Any]:
     site_changes = sorted(
         path for path in files if not path.startswith(f"{organic_config.ORGANIC_DIR}/")
     )
+    lifecycle = site["lifecycle"]
+    if lifecycle["enabled"]:
+        blocked, reasons = organic_lifecycle.check(
+            root, files, lifecycle, f"{organic_config.ORGANIC_DIR}/reports/latest.json"
+        )
+        problems.extend(blocked)
+        review_reasons.extend(reasons)
     return {
         "ok": not problems,
         "problems": problems,
