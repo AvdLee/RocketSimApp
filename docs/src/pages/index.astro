@@ -25,7 +25,7 @@ import TeamCta from "../components/home/extras/TeamCta.astro";
 import Terminal from "../components/home/extras/Terminal.astro";
 
 const {
-  site: { base_url, title: siteTitle },
+  site: { base_url },
   metadata: { meta_description },
 } = config;
 
@@ -40,8 +40,10 @@ const chapters = [
   "teams",
 ];
 
+// The homepage title says what RocketSim is. `site.title` stays the brand
+// line that the logo uses as its alt text.
 const seo = {
-  title: siteTitle,
+  title: "RocketSim: iOS Simulator Tools for Xcode and AI Agents",
   description: meta_description,
   canonical: base_url,
 };
