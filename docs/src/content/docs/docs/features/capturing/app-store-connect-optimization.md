@@ -25,7 +25,7 @@ Open **RocketSim Settings → Captures** and enable **App Preview Optimized**. F
 
 ### Screenshots
 
-Screenshots are converted from PNG to JPEG (App Store Connect doesn't accept alpha). They're resized to the exact device resolution required by App Store Connect, so you can drag them in without "invalid resolution" rejections.
+Screenshots are converted from PNG to JPEG (App Store Connect doesn't accept alpha). They're resized to the exact device resolution required by App Store Connect, so you can drag them in without "invalid resolution" rejections. The [App Store screenshot sizes](/blog/app-store-screenshot-sizes/) post lists the required resolution per device.
 
 ### Recordings
 
